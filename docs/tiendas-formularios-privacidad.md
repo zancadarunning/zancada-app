@@ -48,7 +48,16 @@ Notas:
 
 **Permisos sensibles: justificaciones para la declaración**
 - *Ubicación (precisa y aproximada)*: calcular distancia, ritmo y ruta de las carreras mientras el usuario las registra. Durante una carrera la app sigue la ubicación con un **servicio en primer plano de tipo ubicación** (con una notificación visible, para que siga funcionando con la pantalla apagada); la app **no** declara el permiso de ubicación en segundo plano (`ACCESS_BACKGROUND_LOCATION`) y no sigue la ubicación fuera de una carrera ni del clima.
-- *Health Connect (leer ejercicio, distancia, frecuencia cardíaca, elevación, calorías, pasos)*: traer al historial las carreras registradas por el reloj o por otras apps, solo con permiso explícito del usuario.
+- *Health Connect*: traer al historial las carreras registradas por el reloj o por otras apps, solo con permiso explícito del usuario. Un texto por permiso (la app solo lee, nunca escribe):
+  - `READ_EXERCISE`: reconocer las sesiones de carrera (inicio, fin, pausas, nombre) y sumarlas al historial.
+  - `READ_DISTANCE`: distancia total, ritmo y parciales por kilómetro.
+  - `READ_HEART_RATE`: pulso promedio, máximo, gráfico y zonas de cada carrera.
+  - `READ_ELEVATION_GAINED`: desnivel de la carrera.
+  - `READ_TOTAL_CALORIES_BURNED` y `READ_ACTIVE_CALORIES_BURNED`: calorías de la carrera (hay relojes que solo escriben las activas).
+  - `READ_STEPS`: cadencia (pasos por minuto) de la carrera y de cada parcial.
+  - `READ_SPEED`: gráfico de ritmo cuando el reloj no escribe la distancia a lo largo del tiempo.
+  - `READ_POWER`: potencia promedio y máxima de carrera.
+  - `READ_EXERCISE_ROUTES`: dibujar en el detalle de la carrera el mapa del recorrido que grabó el reloj. Android lo autoriza por carrera o desde sus Ajustes.
 - *Notificaciones*: recordatorios del día, aviso de carrera cargada y resumen semanal.
 - *Vibración / almacenamiento (Android 9 o menos)*: respuesta táctil y guardar el video del recorrido.
 

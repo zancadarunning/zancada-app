@@ -153,7 +153,7 @@ Play exige: icono 512×512 (`icon-512.png`, ya existe), **gráfico de funciones 
 
 - **Clasificación de contenido (IARC):** sin violencia, sin contenido sexual, sin juegos de azar, sin lenguaje fuerte; la app tiene un chat con IA (declarar "funciones de IA generativa / chat con IA" si lo pregunta). Resultado esperado: apto para todos o 12+.
 - **Seguridad de los datos y permisos sensibles:** ver `docs/tiendas-formularios-privacidad.md` (respuestas ya redactadas, incluida la justificación del servicio en primer plano de ubicación y de Health Connect).
-- **Declaración de Health Connect:** pide un texto por cada permiso (ejercicio, distancia, frecuencia cardíaca, elevación, calorías, pasos) y la política de privacidad: usar las justificaciones de `tiendas-formularios-privacidad.md`.
+- **Declaración de Health Connect:** pide un texto por cada permiso (ejercicio, distancia, frecuencia cardíaca, elevación, calorías totales y activas, pasos, velocidad, potencia y recorridos) y la política de privacidad: usar las justificaciones de `tiendas-formularios-privacidad.md`.
 - **App de salud:** Play pide declarar si es una app de salud; marcar que ofrece "seguimiento de actividad / estado físico" y que **no** es un dispositivo médico.
 - **Precio de la app:** dejarla **Gratuita** y declarar **"Contiene compras en la app"**. Cambiar una app de gratuita a paga no se puede en la misma ficha, y de todos modos el cobro va por suscripción. Las suscripciones se crean en Play Console → Monetizar → Productos → Suscripciones (ver `docs/suscripciones-plan.md`).
 
