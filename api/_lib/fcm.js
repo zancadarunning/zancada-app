@@ -20,13 +20,15 @@ function getFirebaseApp() {
   if (firebaseApp) return firebaseApp;
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) return null;
-  const admin = require('firebase-admin');
-  if (admin.apps.length) {
-    firebaseApp = admin.apps[0];
+  // API por módulos: desde firebase-admin 14 la vieja (admin.apps / admin.credential / admin.messaging) ya no existe (test/fcm.test.js usa la librería real)
+  const { getApps, initializeApp, cert } = require('firebase-admin/app');
+  const apps = getApps();
+  if (apps.length) {
+    firebaseApp = apps[0];
     return firebaseApp;
   }
   const credentials = JSON.parse(raw);
-  firebaseApp = admin.initializeApp({ credential: admin.credential.cert(credentials) });
+  firebaseApp = initializeApp({ credential: cert(credentials) });
   return firebaseApp;
 }
 
@@ -45,7 +47,7 @@ const DEAD_TOKEN_CODES = new Set([
 async function sendFcmPush(token, title, body, opts) {
   const app = getFirebaseApp();
   if (!app) throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON no está configurada');
-  const admin = require('firebase-admin');
+  const { getMessaging } = require('firebase-admin/messaging');
   try {
     const message = { token, notification: { title, body } };
     // tag / collapse-id: una notificación nueva con la misma etiqueta reemplaza a la anterior en vez de apilarse
@@ -53,7 +55,7 @@ async function sendFcmPush(token, title, body, opts) {
       message.android = { notification: { tag: opts.tag } };
       message.apns = { headers: { 'apns-collapse-id': opts.tag } };
     }
-    await admin.messaging(app).send(message);
+    await getMessaging(app).send(message);
     return false;
   } catch (err) {
     if (DEAD_TOKEN_CODES.has(err && err.code)) return true;
