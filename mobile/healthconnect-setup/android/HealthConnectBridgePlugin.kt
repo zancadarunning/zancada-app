@@ -38,9 +38,18 @@ import android.content.Context
 import androidx.activity.result.ActivityResult
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.contracts.ExerciseRouteRequestContract
 import androidx.health.connect.client.aggregate.AggregationResult
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ExerciseRoute
+import androidx.health.connect.client.records.ExerciseRouteResult
+import androidx.health.connect.client.records.ExerciseSegment
+import androidx.health.connect.client.records.PowerRecord
+import androidx.health.connect.client.records.SpeedRecord
+import androidx.health.connect.client.records.StepsCadenceRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
@@ -85,8 +94,13 @@ class HealthConnectBridgePlugin : Plugin() {
     private val optionalPermissions = setOf(
         HealthPermission.getReadPermission(ElevationGainedRecord::class),
         HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class),
-        HealthPermission.getReadPermission(StepsRecord::class)
+        HealthPermission.getReadPermission(StepsRecord::class),
+        HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class),
+        HealthPermission.getReadPermission(SpeedRecord::class),
+        HealthPermission.getReadPermission(PowerRecord::class)
     )
+    // El recorrido GPS (READ_EXERCISE_ROUTES) NO se puede pedir en este diálogo: Android solo lo da desde sus
+    // Ajustes o con el diálogo por carrera de requestRoute(), más abajo.
     private val permissions = requiredPermissions + optionalPermissions
 
     private fun client(): HealthConnectClient? {
@@ -164,6 +178,9 @@ class HealthConnectBridgePlugin : Plugin() {
                 val canElevation = granted.contains(HealthPermission.getReadPermission(ElevationGainedRecord::class))
                 val canCalories = granted.contains(HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class))
                 val canSteps = granted.contains(HealthPermission.getReadPermission(StepsRecord::class))
+                val canActive = granted.contains(HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class))
+                val canSpeed = granted.contains(HealthPermission.getReadPermission(SpeedRecord::class))
+                val canPower = granted.contains(HealthPermission.getReadPermission(PowerRecord::class))
                 val out = JSArray()
                 for (session in sessions) {
                     val range = TimeRangeFilter.between(session.startTime, session.endTime)
@@ -175,6 +192,8 @@ class HealthConnectBridgePlugin : Plugin() {
                     if (canElevation) metrics.add(ElevationGainedRecord.ELEVATION_GAINED_TOTAL)
                     if (canCalories) metrics.add(TotalCaloriesBurnedRecord.ENERGY_TOTAL)
                     if (canSteps) metrics.add(StepsRecord.COUNT_TOTAL)
+                    if (canActive) metrics.add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
+                    if (canPower) { metrics.add(PowerRecord.POWER_AVG); metrics.add(PowerRecord.POWER_MAX) }
                     val agg: AggregationResult = hc.aggregate(
                         AggregateRequest(metrics = metrics, timeRangeFilter = range)
                     )
@@ -188,12 +207,50 @@ class HealthConnectBridgePlugin : Plugin() {
                     item.put("maxHr", agg[HeartRateRecord.BPM_MAX])
                     val durationMin = java.time.Duration.between(session.startTime, session.endTime).seconds / 60.0
                     if (canElevation) item.put("elevationGainMeters", agg[ElevationGainedRecord.ELEVATION_GAINED_TOTAL]?.inMeters)
-                    if (canCalories) item.put("calories", agg[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories)
-                    // cadencia = pasos por minuto de la sesión (solo si el reloj registró pasos en ese rango)
+                    // calorías: el total de la sesión; hay relojes que solo escriben las "activas"
+                    val totalKcal = if (canCalories) agg[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories else null
+                    val activeKcal = if (canActive) agg[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories else null
+                    (totalKcal ?: activeKcal)?.let { item.put("calories", it) }
+                    if (canPower) {
+                        agg[PowerRecord.POWER_AVG]?.let { item.put("avgPower", it.inWatts) }
+                        agg[PowerRecord.POWER_MAX]?.let { item.put("maxPower", it.inWatts) }
+                    }
+                    // nombre, app y reloj de origen, y pausas
+                    session.title?.let { item.put("title", it) }
+                    val origin = session.metadata.dataOrigin
+                    item.put("originPackage", origin.packageName)
+                    session.metadata.device?.let { d -> item.put("deviceMaker", d.manufacturer ?: ""); item.put("deviceModel", d.model ?: "") }
+                    val pauses = JSArray()
+                    for (seg in session.segments) {
+                        if (seg.segmentType != ExerciseSegment.EXERCISE_SEGMENT_TYPE_PAUSE) continue
+                        val p = JSArray()
+                        p.put(Duration.between(session.startTime, seg.startTime).seconds)
+                        p.put(Duration.between(session.startTime, seg.endTime).seconds)
+                        pauses.put(p)
+                    }
+                    item.put("pauses", pauses)
+                    // recorrido GPS: "ok" viene incluido; "consent" = existe pero hay que pedirlo (requestRoute); "none" = el reloj no lo escribió
+                    when (val rr = session.exerciseRouteResult) {
+                        is ExerciseRouteResult.Data -> { item.put("routeState", "ok"); putRoute(item, rr.exerciseRoute, session.startTime) }
+                        is ExerciseRouteResult.ConsentRequired -> item.put("routeState", "consent")
+                        else -> item.put("routeState", "none")
+                    }
+                    // series de la MISMA app que escribió la carrera: si el teléfono y el reloj escriben la misma distancia, sumar las dos la duplicaba
+                    val own = setOf(origin)
+                    // cadencia: pasos por minuto de la sesión; si el reloj registró la cadencia en sí, esa es mejor
                     val steps = if (canSteps) agg[StepsRecord.COUNT_TOTAL] else null
                     if (steps != null && steps > 0 && durationMin > 0) item.put("avgCadence", steps / durationMin)
+                    if (canSteps) try {
+                        val (cT, cV) = readCadenceSeries(hc, session.startTime, session.endTime, own)
+                        if (cV.isNotEmpty()) item.put("avgCadence", cV.average())
+                        putSeries(item, "cadT", cT, "cadV", cV)
+                    } catch (e: Exception) { /* sin serie de cadencia */ }
+                    if (canSpeed) try {
+                        val (sT, sV) = readSpeedSeries(hc, session.startTime, session.endTime, own)
+                        putSeries(item, "spT", sT, "spMps", sV)
+                    } catch (e: Exception) { /* sin serie de velocidad */ }
                     try {
-                        val (hrT, hrB) = readHrSeries(hc, session.startTime, session.endTime)
+                        val (hrT, hrB) = readHrSeries(hc, session.startTime, session.endTime, own)
                         if (hrT.size >= 10) {
                             val st = strideFor(hrT.size, 360)
                             val a = JSArray(); val b = JSArray()
@@ -203,7 +260,7 @@ class HealthConnectBridgePlugin : Plugin() {
                         }
                     } catch (e: Exception) { /* sin serie de pulso: se importa igual */ }
                     try {
-                        val (dT, dM) = readDistanceSeries(hc, session.startTime, session.endTime)
+                        val (dT, dM) = readDistanceSeries(hc, session.startTime, session.endTime, own)
                         if (dT.size >= 10) {
                             val st = strideFor(dT.size, 360)
                             val a = JSArray(); val b = JSArray()
@@ -218,6 +275,8 @@ class HealthConnectBridgePlugin : Plugin() {
                 }
                 val result = JSObject()
                 result.put("exercises", out)
+                // quien conectó antes de que se sumaran datos tiene permisos sin dar: la app le ofrece darlos
+                result.put("morePermissions", !granted.containsAll(optionalPermissions))
                 call.resolve(result)
             } catch (e: Exception) {
                 call.reject("Error leyendo Health Connect: ${e.message}", e)
@@ -230,7 +289,119 @@ class HealthConnectBridgePlugin : Plugin() {
     // Se achican a ~360 puntos por serie (tiempo en segundos desde el inicio de la sesión) para no inflar lo que se guarda.
     private fun strideFor(n: Int, max: Int): Int = if (n <= max) 1 else (n + max - 1) / max
 
-    private suspend fun readHrSeries(hc: HealthConnectClient, start: Instant, end: Instant): Pair<List<Long>, List<Long>> {
+    // Recorrido a ~900 puntos (el mismo tope que el resto de la app), en listas paralelas: segundos desde el inicio, latitud, longitud y altitud (null si no viene).
+    private fun putRoute(item: JSObject, route: ExerciseRoute, start: Instant) {
+        val locs = route.route.sortedBy { it.time }
+        if (locs.size < 2) return
+        val st = strideFor(locs.size, 900)
+        val t = JSArray(); val lat = JSArray(); val lon = JSArray(); val alt = JSArray()
+        fun add(l: ExerciseRoute.Location) {
+            t.put(Duration.between(start, l.time).seconds)
+            lat.put(l.latitude)
+            lon.put(l.longitude)
+            val a = l.altitude
+            alt.put(if (a != null) a.inMeters else org.json.JSONObject.NULL)
+        }
+        var i = 0
+        while (i < locs.size) { add(locs[i]); i += st }
+        if ((locs.size - 1) % st != 0) add(locs[locs.size - 1])
+        item.put("rT", t); item.put("rLat", lat); item.put("rLon", lon); item.put("rAlt", alt)
+    }
+
+    private fun putSeries(item: JSObject, tKey: String, t: List<Long>, vKey: String, v: List<Double>) {
+        if (t.size < 10) return
+        val st = strideFor(t.size, 360)
+        val a = JSArray(); val b = JSArray()
+        var i = 0
+        while (i < t.size) { a.put(t[i]); b.put(v[i]); i += st }
+        item.put(tKey, a); item.put(vKey, b)
+    }
+
+    private suspend fun readSpeedSeries(hc: HealthConnectClient, start: Instant, end: Instant, own: Set<DataOrigin>): Pair<List<Long>, List<Double>> {
+        val ts = ArrayList<Long>()
+        val v = ArrayList<Double>()
+        var token: String? = null
+        var pages = 0
+        do {
+            val resp = hc.readRecords(
+                ReadRecordsRequest(recordType = SpeedRecord::class, timeRangeFilter = TimeRangeFilter.between(start, end), dataOriginFilter = own, pageToken = token)
+            )
+            for (rec in resp.records) for (s in rec.samples) {
+                val t = Duration.between(start, s.time).seconds
+                if (t >= 0) { ts.add(t); v.add(s.speed.inMetersPerSecond) }
+            }
+            token = resp.pageToken
+            pages++
+        } while (!token.isNullOrEmpty() && pages < 20)
+        return Pair(ts, v)
+    }
+
+    private suspend fun readCadenceSeries(hc: HealthConnectClient, start: Instant, end: Instant, own: Set<DataOrigin>): Pair<List<Long>, List<Double>> {
+        val ts = ArrayList<Long>()
+        val v = ArrayList<Double>()
+        var token: String? = null
+        var pages = 0
+        do {
+            val resp = hc.readRecords(
+                ReadRecordsRequest(recordType = StepsCadenceRecord::class, timeRangeFilter = TimeRangeFilter.between(start, end), dataOriginFilter = own, pageToken = token)
+            )
+            for (rec in resp.records) for (s in rec.samples) {
+                val t = Duration.between(start, s.time).seconds
+                if (t >= 0 && s.rate > 0) { ts.add(t); v.add(s.rate) }
+            }
+            token = resp.pageToken
+            pages++
+        } while (!token.isNullOrEmpty() && pages < 20)
+        return Pair(ts, v)
+    }
+
+    // Pide el recorrido de UNA carrera: Android muestra su propio diálogo (la persona puede decir que no).
+    private var routeSessionStart: Instant? = null
+
+    @PluginMethod
+    fun requestRoute(call: PluginCall) {
+        val hc = client()
+        if (hc == null) { call.reject("Health Connect no está disponible en este dispositivo"); return }
+        val id = call.getString("id")
+        if (id.isNullOrEmpty()) { call.reject("Falta la carrera"); return }
+        activity.lifecycleScope.launch {
+            try {
+                val session = hc.readRecord(ExerciseSessionRecord::class, id).record
+                when (val rr = session.exerciseRouteResult) {
+                    is ExerciseRouteResult.Data -> {
+                        val item = JSObject()
+                        item.put("routeState", "ok"); putRoute(item, rr.exerciseRoute, session.startTime)
+                        call.resolve(item)
+                    }
+                    is ExerciseRouteResult.ConsentRequired -> {
+                        routeSessionStart = session.startTime
+                        saveCall(call)
+                        startActivityForResult(call, ExerciseRouteRequestContract().createIntent(context, id), "handleRouteResult")
+                    }
+                    else -> { val item = JSObject(); item.put("routeState", "none"); call.resolve(item) }
+                }
+            } catch (e: Exception) {
+                call.reject("Error leyendo el recorrido: ${e.message}", e)
+            }
+        }
+    }
+
+    @ActivityCallback
+    private fun handleRouteResult(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        try {
+            val route = ExerciseRouteRequestContract().parseResult(result.resultCode, result.data)
+            val start = routeSessionStart
+            val item = JSObject()
+            if (route == null || start == null) item.put("routeState", "denied")
+            else { item.put("routeState", "ok"); putRoute(item, route, start) }
+            call.resolve(item)
+        } catch (e: Exception) {
+            call.reject("Error leyendo el recorrido: ${e.message}", e)
+        }
+    }
+
+    private suspend fun readHrSeries(hc: HealthConnectClient, start: Instant, end: Instant, own: Set<DataOrigin>): Pair<List<Long>, List<Long>> {
         val ts = ArrayList<Long>()
         val bpm = ArrayList<Long>()
         var token: String? = null
@@ -240,6 +411,7 @@ class HealthConnectBridgePlugin : Plugin() {
                 ReadRecordsRequest(
                     recordType = HeartRateRecord::class,
                     timeRangeFilter = TimeRangeFilter.between(start, end),
+                    dataOriginFilter = own,
                     pageToken = token
                 )
             )
@@ -255,7 +427,7 @@ class HealthConnectBridgePlugin : Plugin() {
         return Pair(ts, bpm)
     }
 
-    private suspend fun readDistanceSeries(hc: HealthConnectClient, start: Instant, end: Instant): Pair<List<Long>, List<Double>> {
+    private suspend fun readDistanceSeries(hc: HealthConnectClient, start: Instant, end: Instant, own: Set<DataOrigin>): Pair<List<Long>, List<Double>> {
         val recs = ArrayList<DistanceRecord>()
         var token: String? = null
         var pages = 0
@@ -264,6 +436,7 @@ class HealthConnectBridgePlugin : Plugin() {
                 ReadRecordsRequest(
                     recordType = DistanceRecord::class,
                     timeRangeFilter = TimeRangeFilter.between(start, end),
+                    dataOriginFilter = own,
                     pageToken = token
                 )
             )

@@ -1068,8 +1068,8 @@ test('Health Connect: el plugin de Android lee las series con paginación y no r
   const b = read('mobile/healthconnect-setup/android/HealthConnectBridgePlugin.kt').replace(/\r\n/g, '\n');
   assert.equal(a, b, 'copias iguales');
   assert.ok(a.includes('readHrSeries(') && a.includes('readDistanceSeries(') && a.includes('pageToken'));
-  assert.equal((a.match(/catch \(e: Exception\) \{ \/\* sin serie/g) || []).length, 2, 'cada serie falla por separado sin romper la carrera');
-  assert.ok(!/READ_EXERCISE_ROUTE|ExerciseRoute/.test(a), 'no pide ruta GPS: no se agregaron permisos nuevos');
+  assert.equal((a.match(/catch \(e: Exception\) \{ \/\* sin serie/g) || []).length, 4, 'cada serie falla por separado sin romper la carrera');
+  assert.ok(!/createRequestPermissionResultContract\(\)\.createIntent\(context, [^)]*ROUTE/.test(a), 'el recorrido no se pide en el diálogo común (Android lo ignora)');
 });
 
 test('pestaña Plan: por distancia cada día con sesión suma la línea de calentamiento y vuelta a la calma; por tiempo no (la cantidad ya trae el total); descanso y carrera no la llevan', () => {

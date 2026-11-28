@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-11-26T21:12:42Z';
+const APP_VERSION = '2026-11-28T20:30:34Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -3628,8 +3628,9 @@ function hcSeriesFromExercise(ex, durationSec){
   const incr = a => a.every((v, i) => i === 0 || v >= a[i - 1]);
   const hasD = nums(ex.distT, 0, maxT) && nums(ex.distM, 0, 500000) && ex.distT.length === ex.distM.length && incr(ex.distT) && incr(ex.distM);
   const hasH = nums(ex.hrT, 0, maxT) && nums(ex.hrBpm, 30, 250) && ex.hrT.length === ex.hrBpm.length && incr(ex.hrT);
-  if(!hasD && !hasH) return null;
-  const t = hasD ? ex.distT.slice() : ex.hrT.slice();
+  const hasS = nums(ex.spT, 0, maxT) && nums(ex.spMps, 0, 15) && ex.spT.length === ex.spMps.length && incr(ex.spT);
+  if(!hasD && !hasH && !hasS) return null;
+  const t = hasD ? ex.distT.slice() : (hasH ? ex.hrT.slice() : ex.spT.slice());
   let hr = null;
   if(hasH){
     hr = new Array(t.length).fill(null);
@@ -3652,33 +3653,172 @@ function hcSeriesFromExercise(ex, durationSec){
     }
     if(paceMin.filter(v => v != null).length < 10) paceMin = null;
   }
+  if(!paceMin && hasS){   // sin distancia en el tiempo, la curva de ritmo sale de la velocidad que registró el reloj
+    paceMin = new Array(t.length).fill(null);
+    let j = 0;
+    for(let i = 0; i < t.length; i++){
+      while(j + 1 < ex.spT.length && Math.abs(ex.spT[j + 1] - t[i]) <= Math.abs(ex.spT[j] - t[i])) j++;
+      if(Math.abs(ex.spT[j] - t[i]) <= 30 && ex.spMps[j] > 0){ const p = 1000 / ex.spMps[j] / 60; if(p >= 2 && p <= 20) paceMin[i] = Math.round(p * 100) / 100; }
+    }
+    if(paceMin.filter(v => v != null).length < 10) paceMin = null;
+  }
   return {t, hr, paceMin, distM};
+}
+/* Pausas que marcó el reloj, en segundos desde el inicio: [[desde, hasta], ...] ordenadas y sin superponerse. */
+function hcPauses(ex, elapsedSec){
+  const list = (ex && Array.isArray(ex.pauses) ? ex.pauses.slice(0, 200) : [])
+    .filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0] >= 0 && p[1] > p[0] && p[1] <= elapsedSec + 120)
+    .map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0]);
+  const out = [];
+  list.forEach(p => { const last = out[out.length - 1]; if(last && p[0] <= last[1]) last[1] = Math.max(last[1], p[1]); else out.push(p); });
+  return out;
+}
+function hcPausedBefore(t, pauses){ return pauses.reduce((a, p) => a + Math.max(0, Math.min(t, p[1]) - p[0]), 0); }
+// Tiempo en movimiento (el que usa el resto de la app para el ritmo). Unas pausas que se comen casi toda la sesión son datos rotos: se ignoran.
+function hcTiming(ex){
+  const elapsed = hcNum((ex && ex.durationSec) || 0, 0, 48 * 3600) || 0;
+  let pauses = hcPauses(ex, elapsed);
+  const paused = hcPausedBefore(elapsed, pauses);
+  if(paused > elapsed * 0.8) pauses = [];
+  return {elapsed, pauses, moving: Math.round(elapsed - hcPausedBefore(elapsed, pauses))};
+}
+/* Recorrido GPS que entrega Health Connect (listas paralelas) -> los mismos puntos {lat, lon, t, alt, gap} que graba la app: t en segundos EN MOVIMIENTO y gap:true en el primero después de una pausa. */
+function hcPointsFromExercise(ex, timing){
+  const t = ex && ex.rT, lat = ex && ex.rLat, lon = ex && ex.rLon, alt = ex && ex.rAlt;
+  if(!Array.isArray(t) || !Array.isArray(lat) || !Array.isArray(lon) || t.length < 2 || t.length > 1000 || lat.length !== t.length || lon.length !== t.length) return [];
+  const maxT = Math.max(60, timing.elapsed + 120);
+  const out = [];
+  let prevT = -Infinity, pausedPrev = 0;
+  for(let i = 0; i < t.length; i++){
+    const s = t[i], la = lat[i], lo = lon[i];
+    if(!Number.isFinite(s) || s < -120 || s > maxT || s < prevT) return [];
+    if(typeof la !== 'number' || typeof lo !== 'number' || !(Math.abs(la) <= 90) || !(Math.abs(lo) <= 180) || (la === 0 && lo === 0)) continue;
+    prevT = s;
+    if(timing.pauses.some(p => s > p[0] && s < p[1])) continue;
+    const paused = hcPausedBefore(s, timing.pauses);
+    const a = Array.isArray(alt) && typeof alt[i] === 'number' && alt[i] >= -500 && alt[i] <= 9000 ? alt[i] : null;
+    const pt = {lat: la, lon: lo, t: Math.max(0, Math.round(s - paused)), alt: a};
+    if(paused > pausedPrev && out.length) pt.gap = true;
+    pausedPrev = paused;
+    out.push(pt);
+  }
+  return out.length >= 2 ? out : [];
+}
+/* Parciales por km. Mandan los de la distancia que midió el reloj (con pulso, cadencia y desnivel de cada tramo); si no vino esa distancia en el tiempo, o no cierra con el total, salen del recorrido. */
+function hcSplits(ex, series, points, distKm, timing){
+  const D = series && series.distM, T = series && series.t;
+  if(D && T && distKm > 0 && Math.abs(D[D.length - 1] - distKm * 1000) <= distKm * 100){
+    const total = D[D.length - 1];
+    const moving = s => s - hcPausedBefore(s, timing.pauses);
+    const timeAtDist = target => {
+      for(let i = 0; i < D.length; i++) if(D[i] >= target){
+        const d0 = i ? D[i - 1] : 0, t0 = i ? T[i - 1] : 0;
+        return D[i] > d0 ? t0 + (T[i] - t0) * (target - d0) / (D[i] - d0) : T[i];
+      }
+      return T[T.length - 1];
+    };
+    const avg = list => list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : null;
+    const cadOk = Array.isArray(ex.cadT) && Array.isArray(ex.cadV) && ex.cadT.length === ex.cadV.length && ex.cadT.length <= 1000;
+    const splits = [];
+    let from = 0, fromM = 0;
+    const add = (toM, label) => {
+      const to = timeAtDist(toM), segKm = (toM - fromM) / 1000, sec = moving(to) - moving(from);
+      const inside = s => s > from && s <= to;
+      const hr = series.hr ? series.hr.filter((v, i) => v != null && inside(T[i])) : [];
+      const cad = cadOk ? ex.cadV.filter((v, i) => typeof v === 'number' && v > 0 && v <= 300 && inside(ex.cadT[i])) : [];
+      const eg = points.length ? elevationGainLoss(points.filter(p => p.t > moving(from) && p.t <= moving(to)).map(p => p.alt)) : null;
+      splits.push({km: label, paceMin: segKm > 0 ? Math.round((sec / 60) / segKm * 100) / 100 : 0, elevGain: eg ? Math.round(eg.gain) : 0, avgHr: avg(hr), avgCadence: avg(cad)});
+      from = to; fromM = toM;
+    };
+    const full = Math.min(Math.floor(total / 1000), 500);
+    for(let km = 1; km <= full; km++) add(km * 1000, km);
+    const rest = total - fromM;
+    if(rest > 50) add(total, Math.min(Math.round(rest / 10) / 100, 0.99));
+    if(splits.every(s => s.paceMin > 0)) return splits;
+  }
+  return points.length ? computeSplitsFromPoints(points) : [];
+}
+// Health Connect guarda lo que le escriban apps de marcas cuyas licencias no dejan pasar sus datos a una IA: esas carreras quedan igual de excluidas que si llegaran por la conexión directa.
+const HC_RESTRICTED_ORIGINS = ['com.strava', 'com.garmin.', 'com.wahoofitness.', 'fi.polar.', 'com.huawei.'];
+function hcRestrictedOrigin(pkg){ return typeof pkg === 'string' && HC_RESTRICTED_ORIGINS.some(p => pkg.indexOf(p) === 0); }
+function hcText(v, max){ return typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) || null : null; }
+function hcDeviceName(ex){
+  const model = hcText(ex.deviceModel, 60), maker = hcText(ex.deviceMaker, 30);
+  if(!model) return null;
+  return (maker && model.toLowerCase().indexOf(maker.toLowerCase()) !== 0 ? maker + ' ' + model : model).slice(0, 60);
 }
 function healthConnectExerciseToRun(ex){
   const hcDistKm = hcNum((ex.distanceMeters || 0) / 1000, 0, 500) || 0;
-  const hcDur = hcNum(ex.durationSec || 0, 0, 48 * 3600) || 0;
+  const timing = hcTiming(ex);
   const hcAvgHr = hcNum(ex.avgHr, 30, 250), hcMaxHr = hcNum(ex.maxHr, 30, 250);
-  return {
+  const series = hcSeriesFromExercise(ex, timing.elapsed);
+  const points = hcPointsFromExercise(ex, timing);
+  const elev = computeElevationFromPoints(points);
+  const avgPower = hcNum(ex.avgPower, 1, 2000), maxPower = hcNum(ex.maxPower, 1, 3000);
+  const run = {
     id: 'healthconnect_' + ex.id,
     healthConnectId: ex.id,
     date: ex.startTime,
-    name: null,
+    name: hcText(ex.title, 80),
     distanceKm: hcDistKm,
-    durationSec: hcDur,
-    elevationGain: ex.elevationGainMeters > 0 ? Math.round(ex.elevationGainMeters) : 0,
-    elevationLoss: null,
+    durationSec: timing.moving,
+    elevationGain: ex.elevationGainMeters > 0 ? Math.round(ex.elevationGainMeters) : (elev.gain || 0),
+    elevationLoss: elev.loss,
     avgHr: hcAvgHr ? Math.round(hcAvgHr) : null,
     maxHr: hcMaxHr ? Math.round(hcMaxHr) : null,
     avgCadence: hcNum(ex.avgCadence, 1, 300) ? Math.round(ex.avgCadence) : null,
     calories: hcNum(ex.calories, 1, 20000) ? Math.round(ex.calories) : null,
+    avgPower: avgPower ? Math.round(avgPower) : null,
+    maxPower: maxPower ? Math.round(maxPower) : null,
+    device: hcDeviceName(ex),
     hrLog: [],
-    points: [],
-    splits: [],
+    points,
+    splits: hcSplits(ex, series, points, hcDistKm, timing),
     splitsV: 3,
-    series: hcSeriesFromExercise(ex, hcDur),
+    series,
     shoeId: null,
     source: 'healthconnect'
   };
+  if(hcRestrictedOrigin(ex.originPackage)) run.aiExcluded = true;
+  if(!points.length && ex.routeState === 'consent') hcMarkRouteAsk(run, timing);
+  return run;
+}
+// El reloj guardó el recorrido pero Android pide permiso para ESA carrera: se anota para ofrecer el botón en su detalle (con las pausas, que hacen falta para armar el mapa después).
+function hcMarkRouteAsk(run, timing){
+  run.routeAsk = true;
+  if(timing.pauses.length) run.hcPauses = timing.pauses;
+}
+function hcApplyRoute(run, points){
+  run.points = points;
+  delete run.routeAsk; delete run.hcPauses;
+  const elev = computeElevationFromPoints(points);
+  if(run.elevationLoss == null) run.elevationLoss = elev.loss;
+  if(!(run.elevationGain > 0) && elev.gain > 0) run.elevationGain = elev.gain;
+  if(!(run.splits && run.splits.length)) run.splits = computeSplitsFromPoints(points);
+}
+/* Completa una carrera ya importada con lo que antes no se leía. Solo rellena lo que falta (así no vuelve a guardar en cada sincronización) y devuelve true si cambió algo.
+   trkN / trkS: el recorrido y las series ya están guardados aparte (run_tracks) aunque acá no estén cargados. */
+function hcEnrichRun(known, ex){
+  const timing = hcTiming(ex);
+  let changed = false;
+  const series = hcSeriesFromExercise(ex, timing.elapsed);
+  if(!known.series && !known.trkS && series){ known.series = series; changed = true; }
+  const hasRoute = (known.points && known.points.length > 1) || Number(known.trkN) > 0;
+  if(!hasRoute){
+    const points = hcPointsFromExercise(ex, timing);
+    if(points.length){ hcApplyRoute(known, points); changed = true; }
+    else if(ex.routeState === 'consent' && !known.routeAsk){ hcMarkRouteAsk(known, timing); changed = true; }
+  }
+  if(!(known.splits && known.splits.length)){
+    const splits = hcSplits(ex, series, known.points || [], known.distanceKm, timing);
+    if(splits.length){ known.splits = splits; known.splitsV = 3; changed = true; }
+  }
+  const fresh = healthConnectExerciseToRun(ex);
+  ['name', 'avgCadence', 'calories', 'avgPower', 'maxPower', 'device'].forEach(k => {
+    if(known[k] == null && fresh[k] != null){ known[k] = fresh[k]; changed = true; }
+  });
+  if(fresh.aiExcluded && !known.aiExcluded){ known.aiExcluded = true; changed = true; }
+  return changed;
 }
 // Antes Historial solo reconocía r.source==='strava' para la insignia y la búsqueda --
 // Polar/Wahoo/Health Connect quedaban con carreras "sin marca" (sin insignia, invisibles
@@ -3763,7 +3903,9 @@ async function syncHealthConnectNow(){
   const HC = getHealthConnectBridge();
   if(!HC) return {synced:false};
   try{
-    const { exercises } = await HC.readExercises();
+    const { exercises, morePermissions } = await HC.readExercises();
+    hcMorePermissions = !!morePermissions;
+    updateHealthConnectStatusDisplay();
     const knownIds = new Set((state.runs||[]).map(r=>r.healthConnectId));
     dismissedIdsFor('healthconnect').forEach(id => knownIds.add(id));   // las que la persona borró a mano no se vuelven a importar
     const hcNow = Date.now();
@@ -3771,13 +3913,13 @@ async function syncHealthConnectNow(){
     (exercises||[]).forEach(ex => {
       if(!ex || typeof ex.id !== 'string') return;
       const known = (state.runs||[]).find(r => r.healthConnectId === ex.id);
-      if(known && !known.series){ const ser = hcSeriesFromExercise(ex, known.durationSec); if(ser){ known.series = ser; hcEnriched = true; } }
+      if(known && hcEnrichRun(known, ex)) hcEnriched = true;
     });
     const newRuns = (exercises||[])
       .filter(ex=>ex && typeof ex.id === 'string' && ex.id.length <= 100)
       .filter(ex=>{ const t0 = Date.parse(ex.startTime); return Number.isFinite(t0) && t0 > Date.UTC(2000,0,1) && t0 < hcNow + 24*3600*1000; })   // fecha creíble: ni de antes del 2000 ni del futuro
       .filter(ex=>!knownIds.has(ex.id))
-      .filter(ex=>!isLikelyDuplicateOfExistingRun(ex.startTime, (ex.distanceMeters||0)/1000, state.runs, ex.durationSec))
+      .filter(ex=>!isLikelyDuplicateOfExistingRun(ex.startTime, (ex.distanceMeters||0)/1000, state.runs, hcTiming(ex).moving))
       .map(healthConnectExerciseToRun);
     if(newRuns.length){
       state.runs = [...(state.runs||[]), ...newRuns];
@@ -3821,6 +3963,8 @@ function updateHealthConnectStatusDisplay(){
   const hintEl = document.getElementById('devices-hint-text');
   if(hintEl) hintEl.textContent = isAndroid ? t('perfil_connectivity_hint_android') : (isNativeApp() ? t('perfil_connectivity_hint_store') : t('perfil_connectivity_hint'));
   if(!isAndroid) return;
+  const more = document.getElementById('healthconnect-more-btn');
+  if(more) more.style.display = state.healthConnectConnected && hcMorePermissions ? '' : 'none';
   const el = document.getElementById('healthconnect-status');
   const btn = document.getElementById('healthconnect-connect-btn');
   if(!el) return;
@@ -3831,6 +3975,44 @@ function updateHealthConnectStatusDisplay(){
     el.textContent = t('perfil_native'); el.className = 'tag tag-quiet';
     if(btn){ btn.textContent = t('healthconnect_connect'); btn.setAttribute('data-on-click', 'connectHealthConnect()'); }
   }
+}
+// Quien conectó antes de que la app leyera más datos solo dio los permisos de entonces: puede dar el resto sin desconectar (desconectar borra o convierte sus carreras).
+let hcMorePermissions = false;
+async function requestMoreHealthConnectPermissions(){
+  const HC = getHealthConnectBridge();
+  if(!HC) return;
+  try{
+    await HC.requestPermissions();
+    const r = await syncHealthConnectNow();
+    if(r && r.synced){ persist(); renderAll(); }
+    updateHealthConnectStatusDisplay();
+  }catch(e){ console.error(e); showToast(t('healthconnect_error'),'error'); }
+}
+// Recorrido de una carrera puntual: Android muestra su propio diálogo y la persona decide.
+let hcRouteBusy = false;
+async function requestHealthConnectRoute(runId){
+  const HC = getHealthConnectBridge();
+  const r = state.runs.find(x => String(x.id) === String(runId));
+  if(!HC || !HC.requestRoute || !r || !r.healthConnectId || hcRouteBusy) return;
+  hcRouteBusy = true;
+  try{
+    const res = await HC.requestRoute({id: r.healthConnectId});
+    const pauses = Array.isArray(r.hcPauses) ? r.hcPauses : [];
+    const elapsed = (r.durationSec || 0) + hcPausedBefore(Infinity, pauses);
+    const points = res && res.routeState === 'ok' ? hcPointsFromExercise(res, {elapsed, pauses}) : [];
+    if(points.length){
+      hcApplyRoute(r, points);
+      persist(); renderHistory(); renderHome();
+      await openRunDetail(r.id);
+    } else if(res && res.routeState === 'denied'){
+      showToast(t('hc_route_denied'),'error');
+    } else {
+      delete r.routeAsk; delete r.hcPauses; persist();
+      showToast(t('hc_route_none'),'error');
+      await openRunDetail(r.id);
+    }
+  }catch(e){ console.error(e); showToast(t('healthconnect_error'),'error'); }
+  finally{ hcRouteBusy = false; }
 }
 async function disconnectHealthConnect(){ return runDisconnect('healthconnect', 'Health Connect', disconnectHealthConnectNow); }
 async function disconnectHealthConnectNow(){
@@ -17270,6 +17452,8 @@ async function openRunDetail(runId){
     <div class="rd-meta">
     <p class="muted">${dateStr}</p>
     ${(r.source === 'garmin' || r.origin === 'garmin') ? `<p class="muted garmin-attr" style="margin-top:4px; font-weight:700; letter-spacing:.02em;">${escapeHtml(garminAttribution(r))}</p>` : ''}
+    ${r.source === 'healthconnect' && r.device ? `<p class="muted" style="margin-top:4px;">Health Connect · ${escapeHtml(r.device)}</p>` : ''}
+    ${r.routeAsk && !hasRoute && getHealthConnectBridge() ? `<button class="btn btn-outline btn-sm" style="margin-top:10px;" data-on-click="requestHealthConnectRoute('${escapeHtml(r.id)}')">${t('hc_route_btn')}</button>` : ''}
     </div>
     ${tabs.map(tb=>`<div class="rd-panel" id="rd-panel-${tb}"></div>`).join('')}
     ${renderRunPlanScore(r)}
