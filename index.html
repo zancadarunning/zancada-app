@@ -2550,7 +2550,7 @@
     --cs:light;
     --asphalt:#F2F4EC; --asphalt-2:#FFFFFF; --asphalt-3:#E8EBDF; --asphalt-4:#D3D8C6;
     --chalk:#171A10; --mist:#586050; --mist-dim:#626A58;
-    --hivis:#D6FF3F; --hivis-dim:rgba(200,240,20,.30); --hivis-text:#476000; --hivis-edge:#8DB600; --hivis-line:#7FAA00; --ink:#14170C; --volt:#D6FF3F;
+    --hivis:#D6FF3F; --hivis-dim:rgba(200,240,20,.30); --hivis-text:#476000; --hivis-edge:#8DB600; --hivis-line:#689000; --ui-edge:#858E7B; --ink:#14170C; --volt:#D6FF3F;
     --clay:#A8501B; --clay-dim:rgba(168,80,27,.14); --clay-text:#A8501B;
     --danger:#D6291C; --danger-dim:rgba(214,41,28,.11); --danger-text:#B3231A;
     --hivis-glow:rgba(140,190,0,.32);
@@ -2647,6 +2647,20 @@
   :root[data-theme="light"] .heat-chip{border-color:var(--asphalt-4); background:#fff; color:var(--chalk);}
   :root[data-theme="light"] .heat-chip.on{background:var(--hivis); border-color:var(--hivis-edge); color:var(--ink);}
   :root[data-theme="light"] .heat-legend i{background:linear-gradient(to right, rgba(94,143,0,.2), #5E8F00);}
+  /* Contraste de lo que no es texto (WCAG 1.4.11, mínimo 3:1): pista del interruptor apagado, bordes de campos y verde oliva de barras/anillo (--hivis-line, --ui-edge) */
+  :root[data-theme="light"] .switch-slider{background:var(--ui-edge);}
+  :root[data-theme="light"] .field input[type=text], :root[data-theme="light"] .field input[type=number], :root[data-theme="light"] .field input[type=date], :root[data-theme="light"] .field input[type=email], :root[data-theme="light"] .field input[type=password], :root[data-theme="light"] .field select, :root[data-theme="light"] .chat-input-bar input{border-color:var(--ui-edge);}
+  :root[data-theme="light"] .field textarea, :root[data-theme="light"] #pain-note, :root[data-theme="light"] #pain-update-note, :root[data-theme="light"] #ob-healthnotes{border-color:var(--ui-edge) !important;}
+  :root[data-theme="light"] .field input:focus, :root[data-theme="light"] .field select:focus, :root[data-theme="light"] .chat-input-bar input:focus{border-color:var(--hivis-line); box-shadow:0 0 0 3px rgba(104,144,0,.22);}
+  :root[data-theme="light"] .field textarea:focus, :root[data-theme="light"] #pain-note:focus, :root[data-theme="light"] #pain-update-note:focus, :root[data-theme="light"] #ob-healthnotes:focus{border-color:var(--hivis-line) !important; box-shadow:0 0 0 3px rgba(104,144,0,.22);}
+  /* Textos chicos que se leían con transparencia */
+  :root[data-theme="light"] .msg-report{color:var(--mist); opacity:1;}
+  :root[data-theme="light"] #app-version-text{opacity:1 !important;}
+  :root[data-theme="light"] .trend-avg{opacity:1; border-top-color:var(--ui-edge);}
+  :root[data-theme="light"] .run-mode-card.active .muted{color:#3F4636 !important;}
+  :root[data-theme="light"] .rd-score-check{background:var(--zone2);}
+  :root[data-theme="light"] #offline-banner{color:#fff;}
+  :root[data-theme="light"] #perfil-name:focus-visible{outline:2px solid var(--hivis-line) !important; outline-offset:4px; border-radius:6px;}
 
   @media (prefers-color-scheme: light){
     :root:not([data-theme="dark"]){
@@ -2656,7 +2670,7 @@
       --cs:light;
       --asphalt:#F2F4EC; --asphalt-2:#FFFFFF; --asphalt-3:#E8EBDF; --asphalt-4:#D3D8C6;
       --chalk:#171A10; --mist:#586050; --mist-dim:#626A58;
-      --hivis:#D6FF3F; --hivis-dim:rgba(200,240,20,.30); --hivis-text:#476000; --hivis-edge:#8DB600; --hivis-line:#7FAA00; --ink:#14170C; --volt:#D6FF3F;
+      --hivis:#D6FF3F; --hivis-dim:rgba(200,240,20,.30); --hivis-text:#476000; --hivis-edge:#8DB600; --hivis-line:#689000; --ui-edge:#858E7B; --ink:#14170C; --volt:#D6FF3F;
       --clay:#A8501B; --clay-dim:rgba(168,80,27,.14); --clay-text:#A8501B;
       --danger:#D6291C; --danger-dim:rgba(214,41,28,.11); --danger-text:#B3231A;
       --hivis-glow:rgba(140,190,0,.32);
@@ -2752,6 +2766,21 @@
     :root:not([data-theme="dark"]) .heat-chip{border-color:var(--asphalt-4); background:#fff; color:var(--chalk);}
     :root:not([data-theme="dark"]) .heat-chip.on{background:var(--hivis); border-color:var(--hivis-edge); color:var(--ink);}
     :root:not([data-theme="dark"]) .heat-legend i{background:linear-gradient(to right, rgba(94,143,0,.2), #5E8F00);}
+    /* Contraste de lo que no es texto (WCAG 1.4.11, mínimo 3:1): pista del interruptor apagado, bordes de campos y verde oliva de barras/anillo (--hivis-line, --ui-edge) */
+    :root:not([data-theme="dark"]) .switch-slider{background:var(--ui-edge);}
+    :root:not([data-theme="dark"]) .field input[type=text], :root:not([data-theme="dark"]) .field input[type=number], :root:not([data-theme="dark"]) .field input[type=date], :root:not([data-theme="dark"]) .field input[type=email], :root:not([data-theme="dark"]) .field input[type=password], :root:not([data-theme="dark"]) .field select, :root:not([data-theme="dark"]) .chat-input-bar input{border-color:var(--ui-edge);}
+    :root:not([data-theme="dark"]) .field textarea, :root:not([data-theme="dark"]) #pain-note, :root:not([data-theme="dark"]) #pain-update-note, :root:not([data-theme="dark"]) #ob-healthnotes{border-color:var(--ui-edge) !important;}
+    :root:not([data-theme="dark"]) .field input:focus, :root:not([data-theme="dark"]) .field select:focus, :root:not([data-theme="dark"]) .chat-input-bar input:focus{border-color:var(--hivis-line); box-shadow:0 0 0 3px rgba(104,144,0,.22);}
+    :root:not([data-theme="dark"]) .field textarea:focus, :root:not([data-theme="dark"]) #pain-note:focus, :root:not([data-theme="dark"]) #pain-update-note:focus, :root:not([data-theme="dark"]) #ob-healthnotes:focus{border-color:var(--hivis-line) !important; box-shadow:0 0 0 3px rgba(104,144,0,.22);}
+    /* Textos chicos que se leían con transparencia */
+    :root:not([data-theme="dark"]) .msg-report{color:var(--mist); opacity:1;}
+    :root:not([data-theme="dark"]) #app-version-text{opacity:1 !important;}
+    :root:not([data-theme="dark"]) .trend-avg{opacity:1; border-top-color:var(--ui-edge);}
+    :root:not([data-theme="dark"]) .run-mode-card.active .muted{color:#3F4636 !important;}
+    :root:not([data-theme="dark"]) .rd-score-check{background:var(--zone2);}
+    :root:not([data-theme="dark"]) #offline-banner{color:#fff;}
+    :root:not([data-theme="dark"]) .pw-checklist li.ok .pw-dot svg{color:#fff;}
+    :root:not([data-theme="dark"]) #perfil-name:focus-visible{outline:2px solid var(--hivis-line) !important; outline-offset:4px; border-radius:6px;}
   
   }
 
