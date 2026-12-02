@@ -1429,7 +1429,7 @@
   .msg-time{display:flex; font-size:11px; color:var(--mist-dim); margin:-4px 0 10px; padding:0 4px;}
   .msg-time.left{justify-content:flex-start; padding-left:14px;}
   .msg-time.right{justify-content:flex-end; padding-right:14px;}
-  .msg-report{background:none; border:0; font:inherit; color:var(--mist-dim); text-decoration:underline; text-underline-offset:2px; margin-left:12px; padding:6px 4px; margin-top:-6px; margin-bottom:-6px; cursor:pointer; opacity:.8;}
+  .msg-report{background:none; border:0; font:inherit; color:var(--mist-dim); text-decoration:underline; text-underline-offset:2px; margin-left:12px; padding:6px 4px; margin-top:-6px; margin-bottom:-6px; cursor:pointer;}
   .msg-report:active{opacity:1;}
   .typing span{display:inline-block; width:6px; height:6px; background:var(--mist); border-radius:50%; margin-right:3px; animation:blink 1s infinite;}
   .typing span:nth-child(2){animation-delay:.15s;} .typing span:nth-child(3){animation-delay:.3s;}
@@ -2899,7 +2899,7 @@
   .trend-stroke{width:min(12px, 62%); border-radius:4px; flex-shrink:0;}
   .trend-lbl{line-height:12px;}
   .trend-stroke.trend-rest{width:2px;}
-  .trend-avg{position:absolute; left:0; right:0; height:0; border-top:1px dashed var(--mist-dim); pointer-events:none; opacity:.7;}
+  .trend-avg{position:absolute; left:0; right:0; height:0; border-top:1px dashed rgba(135,141,144,.7); pointer-events:none;}
   .trend-avg span{position:absolute; right:0; bottom:3px; font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--mist); background:var(--asphalt-2); padding:0 0 0 6px;}
   :root:not([data-theme="light"]) .day-badge .muted, :root:not([data-theme="light"]) .pr-row.achieved small, :root:not([data-theme="light"]) .rp-range-cell.on span, :root:not([data-theme="light"]) .run-mode-card.active .muted{color:#A6ACAF;}
   @media (prefers-color-scheme:light){ :root:not([data-theme="dark"]) .day-badge .muted, :root:not([data-theme="dark"]) .pr-row.achieved small, :root:not([data-theme="dark"]) .rp-range-cell.on span, :root:not([data-theme="dark"]) .run-mode-card.active .muted{color:var(--mist);} }
@@ -5391,7 +5391,7 @@ body{overflow-wrap:break-word;}
 
     <div class="card">
       <h3 data-i18n="perfil_about"></h3>
-      <p class="muted mono" id="app-version-text" style="margin-top:6px; font-size:11px; opacity:.55;"></p>
+      <p class="muted mono" id="app-version-text" style="margin-top:6px; font-size:11px;"></p>
       <p class="muted" style="margin-top:8px;" data-i18n="perfil_data_note"></p>
       <div class="set-list">
         <a class="set-row" href="/privacy.html" target="_blank" rel="noopener"><span data-i18n="legal_privacy_link"></span><span class="icon-sq set-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></a>
