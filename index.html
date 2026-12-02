@@ -102,7 +102,7 @@
        varios pasos más claro, la separación se nota sola por contraste de luminosidad --
        el borde (--overlay-hairline) queda como un detalle apenas insinuado, no como el
        recurso principal. */
-    --asphalt:#0A0A0A; --asphalt-2:#18181B; --asphalt-3:#202023; --asphalt-4:#2C2C30;
+    --asphalt:#0A0A0A; --asphalt-2:#18181B; --asphalt-3:#202023; --asphalt-4:#2C2C30; --ui-edge:#6B6B70;
     --chalk:#EDEFEF; --mist:#8B9296;
     /* #7E8588 daba 4.34:1 contra --asphalt-3 -- por debajo del 4.5:1 que pide AA para
        texto chico. El peor caso real: .pr-medal-locked ("Te faltan X km" en una medalla
@@ -2538,6 +2538,15 @@
   /* Cambio de tema con un fundido corto (solo durante el cambio) */
   html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after{transition:background-color .2s ease, color .2s ease, border-color .2s ease, fill .2s ease, stroke .2s ease, box-shadow .2s ease !important;}
   @media (prefers-reduced-motion:reduce){ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after{transition:none !important;} }
+
+  /* Bordes de campos y pista del interruptor apagado con contraste de 3:1 (WCAG 1.4.11): --ui-edge (en claro lo redefine el bloque de abajo).
+     :not(:focus) para no pisar el borde lima que ya traen al enfocar. */
+  .switch-slider{background:var(--ui-edge);}
+  .field input[type=text]:not(:focus), .field input[type=number]:not(:focus), .field input[type=date]:not(:focus), .field input[type=email]:not(:focus), .field input[type=password]:not(:focus), .field select:not(:focus), .chat-input-bar input:not(:focus){border-color:var(--ui-edge);}
+  .field textarea:not(:focus), #pain-note:not(:focus), #pain-update-note:not(:focus), #ob-healthnotes:not(:focus), select:not(:focus), #feedback-message:not(:focus){border-color:var(--ui-edge) !important;}
+  .zone-input:not(:focus){border-color:var(--ui-edge);}
+  .metric-input:not(:focus){border-bottom-color:var(--ui-edge);}
+  select:focus, #feedback-message:focus{border-color:var(--hivis) !important;}
 
   /* =====================================================================================================================
      TEMA CLARO -- hecho de cero: el mismo diseño que el oscuro, en blanco con el lima de marca como relleno.
