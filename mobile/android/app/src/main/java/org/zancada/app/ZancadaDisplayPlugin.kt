@@ -47,6 +47,8 @@ class ZancadaDisplayPlugin : Plugin() {
             w.statusBarColor = c
             w.navigationBarColor = c
             w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(c))
+            // El WebView arrancaba con el fondo fijo de capacitor.config.json (#0A0A0A): en claro se veía un destello oscuro hasta que pintaba la web.
+            try { (activity as? com.getcapacitor.BridgeActivity)?.bridge?.webView?.setBackgroundColor(c) } catch (e: Exception) { /* sin WebView todavía: no pasa nada */ }
             val ctl = WindowCompat.getInsetsController(w, w.decorView)
             ctl.isAppearanceLightStatusBars = light
             ctl.isAppearanceLightNavigationBars = light
