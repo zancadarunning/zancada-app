@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-02T15:09:03Z';
+const APP_VERSION = '2026-12-02T16:56:14Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -865,12 +865,16 @@ function showConfirm(message, opts){
       <button class="btn btn-outline" id="confirm-cancel-btn">${escapeHtml(cancelText)}</button>
       <button class="btn ${danger?'btn-danger':'btn-primary'}" id="confirm-ok-btn">${escapeHtml(confirmText)}</button>
     </div></div>`;
+    const prevFocus = document.activeElement;   // para devolverle el foco al cerrar
     backdrop.classList.add('show');
     haptic(15);
+    // foco en "Cancelar" (lo que no destruye nada) salvo que haya un campo, que ya se lleva el foco más abajo
+    if(!pwField && !codeField) setTimeout(()=>{ try{ const c = document.getElementById('confirm-cancel-btn'); if(c) c.focus({ preventScroll:true }); }catch(e){} }, 0);
     confirmDismissPrev = ()=>{ disposeCaptcha('captcha-reauth'); resolve(false); };
     const cleanup = (result)=>{
       confirmDismissPrev = null;
       backdrop.classList.remove('show');
+      try{ if(prevFocus && prevFocus !== document.body && prevFocus.isConnected && prevFocus.getClientRects().length) prevFocus.focus({ preventScroll:true }); }catch(e){}
       disposeCaptcha('captcha-reauth');
       setTimeout(()=>{ if(backdrop) backdrop.innerHTML = ''; }, 180);
       resolve(result);
@@ -4384,19 +4388,104 @@ document.addEventListener('keydown', e=>{
 // que no tienen ese botón (login/signup/onboarding, y los modales de confirmar/calificar)
 // se quedan sin Escape a propósito: no tienen un "atrás" al que volver sin perder el
 // progreso, o no deberían cerrarse sin una decisión explícita.
+// 3. Foco (2026-12-02): al abrirse un panel el foco se quedaba en el botón que lo abrió y Tab
+// recorría los controles de ATRÁS, que no se ven. Ahora: al abrir, el foco pasa al panel (el
+// contenedor, sin abrir el teclado del celular); Tab queda dentro del panel de arriba; y al
+// cerrar vuelve al botón que lo abrió. Si hay otra capa encima (confirmar, calendario, paywall)
+// no se toca el Tab: esa capa maneja lo suyo.
+const overlayOpener = new WeakMap();
+const overlayWasOpen = new WeakMap();
+const OVERLAY_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function overlayZ(el){ const z = parseInt(getComputedStyle(el).zIndex, 10); return isNaN(z) ? 0 : z; }
+function overlayFocusables(root){
+  return [...root.querySelectorAll(OVERLAY_FOCUSABLE)].filter(el=>{
+    if(el.closest('[aria-hidden="true"], [inert]')) return false;
+    if(!el.getClientRects().length) return false;
+    return getComputedStyle(el).visibility !== 'hidden';
+  });
+}
+function topOpenOverlay(){
+  let best = null, bestZ = -Infinity;
+  document.querySelectorAll('.overlay.overlay-open, .overlay-sheet.overlay-open').forEach(el=>{
+    const z = overlayZ(el);
+    if(z >= bestZ){ best = el; bestZ = z; }
+  });
+  return best;
+}
+// ¿hay una capa visible por encima del panel (confirmar, calendario, paywall...)?
+function layerAboveOverlay(ov){
+  const zOv = overlayZ(ov);
+  const confirmEl = document.getElementById('confirm-backdrop');
+  if(confirmEl && confirmEl.classList.contains('show')) return true;
+  return [...document.querySelectorAll('.overlay, .overlay-sheet, [role="dialog"]')].some(el=>{
+    if(el === ov || ov.contains(el) || el.contains(ov)) return false;
+    if(el.classList.contains('overlay-sheet') && !el.classList.contains('overlay-open')) return false;   // panel cerrado: queda en display:block pero invisible
+    if(!el.getClientRects().length) return false;
+    return overlayZ(el) > zOv;
+  });
+}
+function onOverlayOpened(el){
+  const a = document.activeElement;
+  if(a && a !== document.body && !el.contains(a)) overlayOpener.set(el, a);
+  if(el.contains(a)) return;
+  if(!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+  try{ el.focus({ preventScroll:true }); }catch(e){}
+}
+function onOverlayClosed(el){
+  const op = overlayOpener.get(el);
+  overlayOpener.delete(el);
+  const a = document.activeElement;
+  if(!op || !op.isConnected || !op.getClientRects().length) return;
+  if(a && a !== document.body && !el.contains(a)) return;   // el foco ya está en otro lado: no se lo quita
+  try{ op.focus({ preventScroll:true }); }catch(e){}
+}
 if(typeof MutationObserver !== 'undefined'){
   new MutationObserver(muts=>{
     muts.forEach(m=>{
       const el = m.target;
-      if(el.classList && el.classList.contains('overlay-open') && (el.classList.contains('overlay') || el.classList.contains('overlay-sheet'))){
+      if(!(el.classList && (el.classList.contains('overlay') || el.classList.contains('overlay-sheet')))) return;
+      const isOpen = el.classList.contains('overlay-open');
+      if(isOpen){
         if(!el.hasAttribute('role')) el.setAttribute('role','dialog');
         if(!el.hasAttribute('aria-modal')) el.setAttribute('aria-modal','true');
       }
+      const was = overlayWasOpen.get(el) === true;
+      if(isOpen && !was){ overlayWasOpen.set(el, true); onOverlayOpened(el); }
+      else if(!isOpen && was){ overlayWasOpen.set(el, false); onOverlayClosed(el); }
     });
   }).observe(document.body, { attributes:true, attributeFilter:['class'], subtree:true });
 }
+// Tarjeta de confirmar abierta: Tab queda dentro de ella (cancelar / aceptar / campos).
+function trapTabInConfirm(e){
+  const card = document.querySelector('#confirm-backdrop.show .confirm-card');
+  if(!card) return false;
+  const f = overlayFocusables(card);
+  if(!f.length) return true;
+  const first = f[0], last = f[f.length - 1], a = document.activeElement;
+  if(!card.contains(a)){ e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  else if(!e.shiftKey && a === last){ e.preventDefault(); first.focus(); }
+  else if(e.shiftKey && a === first){ e.preventDefault(); last.focus(); }
+  return true;
+}
+document.addEventListener('keydown', e=>{
+  if(e.key !== 'Tab' || e.defaultPrevented) return;
+  if(trapTabInConfirm(e)) return;
+  const ov = topOpenOverlay();
+  if(!ov || layerAboveOverlay(ov)) return;
+  const a = document.activeElement;
+  const f = overlayFocusables(ov);
+  if(!f.length){ e.preventDefault(); try{ ov.focus({ preventScroll:true }); }catch(err){} return; }
+  const first = f[0], last = f[f.length - 1];
+  if(a === ov){ if(e.shiftKey){ e.preventDefault(); last.focus(); } return; }   // Tab desde el contenedor ya va al primero
+  if(!a || !ov.contains(a)){ e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }   // el foco quedó atrás del panel: se lo trae
+  if(!e.shiftKey && a === last){ e.preventDefault(); first.focus(); }
+  else if(e.shiftKey && a === first){ e.preventDefault(); last.focus(); }
+});
 document.addEventListener('keydown', e=>{
   if(e.key!=='Escape') return;
+  // con una confirmación abierta, Escape la cancela a ella (antes cerraba el panel de atrás y la confirmación quedaba)
+  const confirmBd = document.getElementById('confirm-backdrop');
+  if(confirmBd && confirmBd.classList.contains('show')){ const c = document.getElementById('confirm-cancel-btn'); if(c){ e.preventDefault(); c.click(); } return; }
   const openOverlay = document.querySelector('.overlay.overlay-open, .overlay-sheet.overlay-open');
   if(!openOverlay) return;
   const backBtn = openOverlay.querySelector('[data-i18n-aria="aria_back"], .share-close');
