@@ -88,7 +88,8 @@ class ZancadaRunNotificationPlugin : Plugin() {
 
             val notif = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_run)
-                .setColor(0xFFD6FF3F.toInt())
+                // Verde oliva (el lima #D6FF3F casi no se ve sobre el panel claro de notificaciones; este se lee en claro y en oscuro).
+                .setColor(0xFF689000.toInt())
                 .setContentTitle(call.getString("title", ""))
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(small)
