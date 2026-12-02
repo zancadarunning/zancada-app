@@ -2553,6 +2553,10 @@
   .zone-input:not(:focus){border-color:var(--ui-edge);}
   .metric-input:not(:focus){border-bottom-color:var(--ui-edge);}
   select:focus, #feedback-message:focus{border-color:var(--hivis) !important;}
+  /* Onboarding (el oscuro y, con su propio --ui-edge, el claro): opciones sin elegir con borde de 3:1 y "Continuar" deshabilitado legible */
+  #onboard .ob-options .choice:not(.active), #onboard .day-pill:not(.active){box-shadow:inset 0 0 0 1px var(--ui-edge), var(--g-shadow);}
+  :root #onboard .ob-cta:disabled, :root #consent-modal .ob-cta:disabled{opacity:1; background:#2C2C30; background-image:none; color:#A6ACAF;}   /* ":root" sube la especificidad: la regla base de .ob-cta:disabled (opacity:.34) viene más abajo */
+  :root #onboard .ob-cta:disabled::before, :root #consent-modal .ob-cta:disabled::before{display:none;}
 
   /* =====================================================================================================================
      TEMA CLARO -- hecho de cero: el mismo diseño que el oscuro, en blanco con el lima de marca como relleno.
@@ -2677,8 +2681,8 @@
   :root[data-theme="light"] #offline-banner{color:#fff;}
   /* Onboarding en claro: opciones sin elegir con borde visible, "Continuar" deshabilitado legible, selector de deporte con el mismo botón negro */
   :root[data-theme="light"] #onboard .ob-options .choice:not(.active), :root[data-theme="light"] #onboard .day-pill:not(.active){box-shadow:inset 0 0 0 1px var(--ui-edge), var(--g-shadow);}
-  :root[data-theme="light"] #onboard .ob-cta:disabled{opacity:1; background:#DCE0D2; color:#5C6358;}
-  :root[data-theme="light"] #onboard .ob-cta:disabled::before{display:none;}
+  :root[data-theme="light"] #onboard .ob-cta:disabled, :root[data-theme="light"] #consent-modal .ob-cta:disabled{opacity:1; background:#DCE0D2; color:#5C6358;}
+  :root[data-theme="light"] #onboard .ob-cta:disabled::before, :root[data-theme="light"] #consent-modal .ob-cta:disabled::before{display:none;}
   :root[data-theme="light"] .sport-row{border-color:var(--ui-edge);}
   :root[data-theme="light"] .sport-row .check-dot{border-color:var(--ui-edge);}
   :root[data-theme="light"] .sport-row.active{border-color:var(--hivis-line);}
@@ -2813,8 +2817,8 @@
     :root:not([data-theme="dark"]) #offline-banner{color:#fff;}
     /* Onboarding en claro: opciones sin elegir con borde visible, "Continuar" deshabilitado legible, selector de deporte con el mismo botón negro */
     :root:not([data-theme="dark"]) #onboard .ob-options .choice:not(.active), :root:not([data-theme="dark"]) #onboard .day-pill:not(.active){box-shadow:inset 0 0 0 1px var(--ui-edge), var(--g-shadow);}
-    :root:not([data-theme="dark"]) #onboard .ob-cta:disabled{opacity:1; background:#DCE0D2; color:#5C6358;}
-    :root:not([data-theme="dark"]) #onboard .ob-cta:disabled::before{display:none;}
+    :root:not([data-theme="dark"]) #onboard .ob-cta:disabled, :root:not([data-theme="dark"]) #consent-modal .ob-cta:disabled{opacity:1; background:#DCE0D2; color:#5C6358;}
+    :root:not([data-theme="dark"]) #onboard .ob-cta:disabled::before, :root:not([data-theme="dark"]) #consent-modal .ob-cta:disabled::before{display:none;}
     :root:not([data-theme="dark"]) .sport-row{border-color:var(--ui-edge);}
     :root:not([data-theme="dark"]) .sport-row .check-dot{border-color:var(--ui-edge);}
     :root:not([data-theme="dark"]) .sport-row.active{border-color:var(--hivis-line);}
