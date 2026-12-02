@@ -194,7 +194,7 @@
      todo lo demas que ahora es focuseable. */
   button:focus-visible, .choice:focus-visible, .day-pill:focus-visible, [role="button"]:focus-visible,
   .card[data-on-click]:focus-visible, a:focus-visible{
-    outline:2px solid var(--hivis); outline-offset:2px; border-radius:inherit;
+    outline:2px solid var(--hivis-line, var(--hivis)); outline-offset:2px; border-radius:inherit;   /* en claro --hivis-line (oliva, 3,7:1); en oscuro no existe y queda el lima */
   }
 
   /* min-height: TERCER intento, ninguna unidad CSS fija alcanza sola. Primero era
