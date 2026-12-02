@@ -6,9 +6,13 @@
 <title>Zancada — Eliminar mi cuenta y mis datos</title>
 <link rel="canonical" href="https://www.zancada.org/eliminar-cuenta.html">
 <meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <link rel="stylesheet" href="/vendor/fonts/fonts.css">
 <style>
   :root{ --paper:#ffffff; --ink:#1a1a1a; --ink-soft:#4a4a4a; --ink-faint:#767676; --line-soft:#e2e2e2; }
+  /* Modo oscuro: sigue el del sistema. Esta página no lleva scripts a propósito (ver test/self-hosted-assets.test.js), así que no lee el tema elegido en la app. */
+  @media (prefers-color-scheme:dark){ :root{ --paper:#0A0A0A; --ink:#EDEFEF; --ink-soft:#B9BFC2; --ink-faint:#878D90; --line-soft:#2C2C30; } }
   *{box-sizing:border-box;}
   html,body{margin:0; padding:0; background:var(--paper);}
   body{font-family:'Source Serif 4', Georgia, 'Times New Roman', serif; color:var(--ink); line-height:1.7; -webkit-font-smoothing:antialiased;}
