@@ -28,7 +28,7 @@ module.exports = withSentry(async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
   const secret = process.env.STRAVA_STATE_SECRET;
-  if (!secret) { res.status(500).json({ error: 'Missing STRAVA_STATE_SECRET' }); return; }
+  if (!secret) { console.error('strava-init: falta STRAVA_STATE_SECRET'); res.status(500).json({ error: 'Internal error' }); return; }
 
   // Verificamos el token contra Supabase Auth: el state solo puede
   // generarse para el usuario que realmente inició sesión, nunca para un

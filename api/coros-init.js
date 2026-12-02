@@ -46,7 +46,7 @@ module.exports = withSentry(async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
   const secret = process.env.COROS_STATE_SECRET;
-  if (!secret) { res.status(500).json({ error: 'Missing COROS_STATE_SECRET' }); return; }
+  if (!secret) { console.error('coros-init: falta COROS_STATE_SECRET'); res.status(500).json({ error: 'Internal error' }); return; }
   // sin clave valida encToken guarda en texto plano: el verifier de PKCE quedaria legible en la URL de autorizacion y PKCE no protegeria nada
   if (!keyIsValid()) { console.error('coros-init: falta una clave de cifrado de tokens valida'); res.status(500).json({ error: 'Not configured' }); return; }
 
