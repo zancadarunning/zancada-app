@@ -367,6 +367,7 @@
     overflow-y:auto; display:none; padding:calc(28px + var(--safe-top)) 24px calc(28px + var(--safe-bottom));}
   /* Al bajar, el contenido de una hoja pasaba por debajo del reloj/batería del teléfono y se pisaba con ellos: una franja del color de la hoja, pegada arriba, lo tapa */
   .overlay{--ov-px:24px;}
+  .overlay:focus, .overlay-sheet:focus{outline:none;}   /* el foco pasa al panel al abrirlo (ver el observer de overlay-open en app.js): el panel entero no lleva contorno */
   #onboard, #session-sheet, #consent-modal{--ov-px:22px;}
   .overlay-sheet:not(#run-detail-modal):not(#onboard)::before{content:''; display:block; position:sticky; top:calc(-28px - var(--safe-top)); z-index:40; height:var(--safe-top); margin:calc(-28px - var(--safe-top)) calc(-1 * var(--ov-px)) 28px; background:inherit; pointer-events:none;}
   textarea{resize:none;}
