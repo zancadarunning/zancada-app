@@ -41,7 +41,7 @@ Después de rotar: probar el login, una sincronización de reloj y el chat.
 
 **Cuenta comprometida (un usuario).** Pedirle que use "Olvidé mi contraseña" en la pantalla de ingreso (eso crea una contraseña nueva). Desde Supabase → Authentication → Users se pueden cerrar sus sesiones en todos los dispositivos y forzar el cambio. La app ya no tiene botones de "cerrar sesión en todos los dispositivos" ni de cambiar contraseña desde el perfil (decisión del dueño, 2026-10-21).
 
-**Ataque de bots al registro o al login.** Verificar que el captcha esté activo (Supabase → Authentication → Attack Protection). Bajar temporalmente los límites de Rate Limits. Revisar el uso de correos de Resend.
+**Ataque de bots al registro o al login.** El captcha está APAGADO a propósito (`CAPTCHA_ENABLED = false` en `app.js`): la app nativa nunca carga el script de Cloudflare (riesgo con el puente de Capacitor), así que **si se activa el captcha en Supabase nadie puede iniciar sesión desde Android**. No prenderlo sin antes resolver eso. Lo que sí se puede hacer: bajar los límites en Supabase → Authentication → Rate Limits (cuidado: muchas personas comparten la misma IP en redes móviles), revisar los registros de Auth (`auth_logs`) y el uso de correos de Resend, y pedir a las cuentas afectadas "Olvidé mi contraseña".
 
 **Abuso del chat con la IA.** Revisar el aviso de Sentry "tope global diario". Bajar `CHAT_DAILY_LIMIT` o `CHAT_GLOBAL_DAILY_LIMIT` en Vercel y volver a desplegar. Si hace falta, desactivar el chat devolviendo el mensaje de "ocupado".
 

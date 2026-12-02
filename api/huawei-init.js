@@ -24,12 +24,13 @@ module.exports = withSentry(async (req, res) => {
   if (isPreflight(req, res)) return;
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
-  const secret = process.env.HUAWEI_STATE_SECRET;
-  if (!secret) { res.status(500).json({ error: 'Missing HUAWEI_STATE_SECRET' }); return; }
-
+  // La sesión se comprueba ANTES que la configuración: sin esto, cualquiera sin cuenta recibía un 500 que decía qué variable de entorno falta (auditoría 2026-12-02)
   const auth = await verifyUser(req);
   if (!auth.ok) { res.status(auth.status).json({ error: auth.error }); return; }
   const userId = auth.userId;
+
+  const secret = process.env.HUAWEI_STATE_SECRET;
+  if (!secret) { console.error('huawei-init: falta HUAWEI_STATE_SECRET'); res.status(500).json({ error: 'Internal error' }); return; }
   // tope de frecuencia: sin esto una cuenta podia pedir states sin limite y usarlos para golpear el intercambio de codigo con la marca
   if (!(await userCooldown(userId, 'huawei-init', 5000))) { res.status(429).json({ error: 'Too many requests' }); return; }
 
