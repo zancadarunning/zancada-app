@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-01T23:17:32Z';
+const APP_VERSION = '2026-12-02T13:40:18Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -4561,6 +4561,7 @@ function removeSelectedSport(ctx, key){
 }
 function openSportPicker(ctx){
   sportPickerCtx = ctx;
+  { const ov = document.getElementById('sport-picker-overlay'); if(ov) ov.classList.toggle('from-onboarding', ctx === 'ob'); }   // en el onboarding "Listo" es negro como "Continuar"
   sportPickerTemp = new Set(sportsDraftFor(ctx));
   const search = document.getElementById('sport-picker-search');
   if(search) search.value = '';

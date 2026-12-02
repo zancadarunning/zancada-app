@@ -2660,6 +2660,14 @@
   :root[data-theme="light"] .run-mode-card.active .muted{color:#3F4636 !important;}
   :root[data-theme="light"] .rd-score-check{background:var(--zone2);}
   :root[data-theme="light"] #offline-banner{color:#fff;}
+  /* Onboarding en claro: opciones sin elegir con borde visible, "Continuar" deshabilitado legible, selector de deporte con el mismo botón negro */
+  :root[data-theme="light"] #onboard .ob-options .choice:not(.active), :root[data-theme="light"] #onboard .day-pill:not(.active){box-shadow:inset 0 0 0 1px var(--ui-edge), var(--g-shadow);}
+  :root[data-theme="light"] #onboard .ob-cta:disabled{opacity:1; background:#DCE0D2; color:#5C6358;}
+  :root[data-theme="light"] #onboard .ob-cta:disabled::before{display:none;}
+  :root[data-theme="light"] .sport-row{border-color:var(--ui-edge);}
+  :root[data-theme="light"] .sport-row .check-dot{border-color:var(--ui-edge);}
+  :root[data-theme="light"] .sport-row.active{border-color:var(--hivis-line);}
+  :root[data-theme="light"] #sport-picker-overlay.from-onboarding .btn-primary{background:#0A0A0A; color:#fff; box-shadow:none; border-color:#0A0A0A;}
   :root[data-theme="light"] #perfil-name:focus-visible{outline:2px solid var(--hivis-line) !important; outline-offset:4px; border-radius:6px;}
 
   @media (prefers-color-scheme: light){
@@ -2779,6 +2787,14 @@
     :root:not([data-theme="dark"]) .run-mode-card.active .muted{color:#3F4636 !important;}
     :root:not([data-theme="dark"]) .rd-score-check{background:var(--zone2);}
     :root:not([data-theme="dark"]) #offline-banner{color:#fff;}
+    /* Onboarding en claro: opciones sin elegir con borde visible, "Continuar" deshabilitado legible, selector de deporte con el mismo botón negro */
+    :root:not([data-theme="dark"]) #onboard .ob-options .choice:not(.active), :root:not([data-theme="dark"]) #onboard .day-pill:not(.active){box-shadow:inset 0 0 0 1px var(--ui-edge), var(--g-shadow);}
+    :root:not([data-theme="dark"]) #onboard .ob-cta:disabled{opacity:1; background:#DCE0D2; color:#5C6358;}
+    :root:not([data-theme="dark"]) #onboard .ob-cta:disabled::before{display:none;}
+    :root:not([data-theme="dark"]) .sport-row{border-color:var(--ui-edge);}
+    :root:not([data-theme="dark"]) .sport-row .check-dot{border-color:var(--ui-edge);}
+    :root:not([data-theme="dark"]) .sport-row.active{border-color:var(--hivis-line);}
+    :root:not([data-theme="dark"]) #sport-picker-overlay.from-onboarding .btn-primary{background:#0A0A0A; color:#fff; box-shadow:none; border-color:#0A0A0A;}
     :root:not([data-theme="dark"]) .pw-checklist li.ok .pw-dot svg{color:#fff;}
     :root:not([data-theme="dark"]) #perfil-name:focus-visible{outline:2px solid var(--hivis-line) !important; outline-offset:4px; border-radius:6px;}
   
