@@ -2689,6 +2689,8 @@
   :root[data-theme="light"] .zone-input:focus{border-color:var(--hivis-line); box-shadow:0 0 0 3px rgba(104,144,0,.22);}
   :root[data-theme="light"] .metric-input{border-bottom-color:var(--ui-edge);}
   :root[data-theme="light"] .metric-input:focus{border-bottom-color:var(--hivis-line);}
+  /* Casillas: relleno oliva (el lima casi no se distingue del fondo crema) */
+  :root[data-theme="light"], :root[data-theme="light"] .legal-checkbox-row input[type="checkbox"]{accent-color:var(--hivis-line);}
   :root[data-theme="light"] #perfil-name:focus-visible{outline:2px solid var(--hivis-line) !important; outline-offset:4px; border-radius:6px;}
 
   @media (prefers-color-scheme: light){
@@ -2823,6 +2825,8 @@
     :root:not([data-theme="dark"]) .zone-input:focus{border-color:var(--hivis-line); box-shadow:0 0 0 3px rgba(104,144,0,.22);}
     :root:not([data-theme="dark"]) .metric-input{border-bottom-color:var(--ui-edge);}
     :root:not([data-theme="dark"]) .metric-input:focus{border-bottom-color:var(--hivis-line);}
+    /* Casillas: relleno oliva (el lima casi no se distingue del fondo crema) */
+    :root:not([data-theme="dark"]), :root:not([data-theme="dark"]) .legal-checkbox-row input[type="checkbox"]{accent-color:var(--hivis-line);}
     :root:not([data-theme="dark"]) .pw-checklist li.ok .pw-dot svg{color:#fff;}
     :root:not([data-theme="dark"]) #perfil-name:focus-visible{outline:2px solid var(--hivis-line) !important; outline-offset:4px; border-radius:6px;}
   
