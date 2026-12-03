@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-03T19:02:52Z';
+const APP_VERSION = '2026-12-03T19:44:38Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -10680,7 +10680,7 @@ function renderHome(){
     document.getElementById('home-race-name').textContent = state.event.name;
     const raceTag = document.getElementById('home-race-type-tag');
     raceTag.className = 'tag tag-' + (state.event.type==='ruta' ? 'asfalto' : state.event.type==='trail' ? 'trail' : 'mixto');
-    raceTag.textContent = t('ev_type_'+state.event.type);
+    raceTag.textContent = t('ev_type_'+(state.event.type||'ruta'));
     const todayMidnight = new Date(); todayMidnight.setHours(0,0,0,0);
     const daysToRace = Math.round((new Date(state.event.date+'T00:00:00') - todayMidnight) / 86400000);
     document.getElementById('home-race-days').textContent = Math.max(0, daysToRace);
@@ -12188,7 +12188,7 @@ function renderPerfil(){
         const tagCls = ev.type === 'ruta' ? 'asfalto' : ev.type === 'trail' ? 'trail' : 'mixto';
         return `<div class="event-card" role="button" tabindex="0" data-on-click="openEventEdit(${ev.id})" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:14px 0; ${idx ? 'border-top:1px solid var(--asphalt-3); ' : ''}cursor:pointer;">
           <div style="min-width:0;">
-            <p style="font-size:15px; font-weight:700; margin:0; overflow-wrap:anywhere;">${escapeHtml(ev.name)} <span class="tag tag-${tagCls}">${t('ev_type_'+ev.type)}</span></p>
+            <p style="font-size:15px; font-weight:700; margin:0; overflow-wrap:anywhere;">${escapeHtml(ev.name)} <span class="tag tag-${tagCls}">${t('ev_type_'+(ev.type||'ruta'))}</span></p>
             <p class="muted" style="margin:4px 0 0; font-size:13px;">${when}${dist}</p>
             ${isPrimary ? `<p style="margin:6px 0 0; font-size:12px; color:var(--hivis-text);">${t('ev_plan_tag')}</p>` : ''}
           </div>
