@@ -108,3 +108,10 @@ test('Android declara los permisos que la app usa y el recorrido no se pide en e
   assert.match(kt, /fun requestRoute\(/);
   assert.match(kt, /ExerciseRouteRequestContract/);
 });
+
+test('si Health Connect revocó los permisos, el plugin lo avisa en vez de fallar en silencio', () => {
+  const kt = read('mobile/android/app/src/main/java/org/zancada/app/HealthConnectBridgePlugin.kt');
+  assert.match(kt, /permissionsLost/);
+  assert.match(kt, /Log\.e\("ZancadaHC"/);
+  assert.ok(kt.indexOf('containsAll(requiredPermissions)') < kt.indexOf('hc.readRecords('), 'se comprueba antes de leer');
+});

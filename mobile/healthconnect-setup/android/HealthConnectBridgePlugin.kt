@@ -166,6 +166,17 @@ class HealthConnectBridgePlugin : Plugin() {
         if (hc == null) { call.reject("Health Connect no está disponible en este dispositivo"); return }
         activity.lifecycleScope.launch {
             try {
+                // Health Connect puede haber revocado los permisos (por ejemplo tras actualizar desde una versión muy vieja de la app): leer fallaría con SecurityException y la app
+                // seguiría diciendo "Conectado". Se avisa a app.js para que ofrezca volver a darlos.
+                val granted = hc.permissionController.getGrantedPermissions()
+                if (!granted.containsAll(requiredPermissions)) {
+                    val lost = JSObject()
+                    lost.put("exercises", JSArray())
+                    lost.put("morePermissions", true)
+                    lost.put("permissionsLost", true)
+                    call.resolve(lost)
+                    return@launch
+                }
                 val since = Instant.now().minus(30, ChronoUnit.DAYS)
                 val sessions = hc.readRecords(
                     ReadRecordsRequest(
@@ -174,7 +185,6 @@ class HealthConnectBridgePlugin : Plugin() {
                     )
                 ).records.filter { it.exerciseType in RUNNING_EXERCISE_TYPES }
 
-                val granted = hc.permissionController.getGrantedPermissions()
                 val canElevation = granted.contains(HealthPermission.getReadPermission(ElevationGainedRecord::class))
                 val canCalories = granted.contains(HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class))
                 val canSteps = granted.contains(HealthPermission.getReadPermission(StepsRecord::class))
@@ -279,6 +289,7 @@ class HealthConnectBridgePlugin : Plugin() {
                 result.put("morePermissions", !granted.containsAll(optionalPermissions))
                 call.resolve(result)
             } catch (e: Exception) {
+                android.util.Log.e("ZancadaHC", "readExercises falló", e)
                 call.reject("Error leyendo Health Connect: ${e.message}", e)
             }
         }
