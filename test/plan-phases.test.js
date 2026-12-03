@@ -2400,7 +2400,7 @@ test('locales: las seis definen las claves de después de la carrera', () => {
       .forEach(k => assert.equal(/\{\w+\}/.test(dict[k]), false, `${loc}.${k}`));
   });
   const es = dictOf('es');
-  assert.equal(es.plan_post_race_banner, 'Tu carrera ya pasó. Elegí una nueva meta para seguir con un plan por fases.');
+  assert.equal(es.plan_post_race_banner, 'Tu carrera ya pasó. Elige una nueva meta para seguir con un plan por fases.');
   assert.equal(es.plan_post_race_cta, 'Elegir nueva meta');
   assert.equal(es.plan_phase_post, 'Recuperación');
   assert.equal(es.plan_phase_maintenance, 'Mantenimiento');

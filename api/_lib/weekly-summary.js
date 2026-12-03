@@ -70,7 +70,7 @@ const L = {
 // Semanas con carreras de Strava o Garmin (o convertidas en manuales conservando su origen): sus datos no se comparten con terceros más allá de Supabase/Vercel, y esta notificación viaja por el servicio de notificaciones
 // del sistema (Firebase/Apple). Para esas semanas el resumen avisa que está listo en la app, SIN kilómetros, salidas ni comparaciones.
 const GENERIC_WEEK = {
-  es: 'Tu resumen de la semana ya está en Zancada. Entrá a verlo.',
+  es: 'Tu resumen de la semana ya está en Zancada. Entra a verlo.',
   en: 'Your weekly summary is ready in Zancada. Open the app to see it.',
   pt: 'Seu resumo da semana já está no Zancada. Abra o app para ver.',
   fr: 'Ton résumé de la semaine est prêt dans Zancada. Ouvre l’appli pour le voir.',

@@ -7,17 +7,17 @@ pegarlo a mano en el Dashboard.
 
 ## Cómo actualizar la plantilla de "Reset Password"
 
-1. Entrá a [supabase.com/dashboard](https://supabase.com/dashboard) → tu proyecto
+1. Entra a [supabase.com/dashboard](https://supabase.com/dashboard) → tu proyecto
    de Zancada.
-2. Andá a **Authentication → Emails** (en versiones más viejas del dashboard es
+2. Ve a **Authentication → Emails** (en versiones más viejas del dashboard es
    **Authentication → Email Templates**).
-3. Abrí la plantilla **Reset Password**.
-4. Si hay un toggle de "Source" / código HTML (`< >`), activalo -- necesitás
+3. Abre la plantilla **Reset Password**.
+4. Si hay un toggle de "Source" / código HTML (`< >`), activalo -- necesitas
    pegar HTML crudo, no usar el editor visual.
-5. Borrá todo el contenido actual y pegá el contenido completo de
+5. Borra todo el contenido actual y pega el contenido completo de
    [`reset-password.html`](reset-password.html).
 6. Guardá.
-7. Mandate un mail de prueba (desde la app: Perfil → Cerrar sesión → "¿Olvidaste
+7. Mándate un mail de prueba (desde la app: Perfil → Cerrar sesión → "¿Olvidaste
    tu contraseña?") para confirmar que se ve bien en tu celular.
 
 No hace falta tocar el asunto del mail salvo que también lo quieras cambiar (por
@@ -26,8 +26,8 @@ defecto suele ser algo como "Reset Your Password").
 ## Cómo actualizar la plantilla de "Confirm signup"
 
 Mismos pasos que arriba, pero en la plantilla **Confirm signup** (o **Confirm
-Signup** según la versión del dashboard) -- pegá el contenido completo de
-[`confirm-signup.html`](confirm-signup.html). Para probarla, registrá una
+Signup** según la versión del dashboard) -- pega el contenido completo de
+[`confirm-signup.html`](confirm-signup.html). Para probarla, registra una
 cuenta nueva con un email que no hayas usado antes.
 
 Esta plantilla en particular tiene una ventaja sobre la de reset: el idioma
@@ -40,7 +40,7 @@ mail.
 ## Otras plantillas
 
 Las que quedan (invitación, cambio de email, magic link) probablemente
-tengan el mismo aspecto genérico sin marca -- si en algún momento las usás,
+tengan el mismo aspecto genérico sin marca -- si en algún momento las usas,
 se puede armar una versión igual de prolija siguiendo el mismo criterio de
 diseño que `reset-password.html`/`confirm-signup.html` (mismos colores,
 misma estructura).
@@ -65,10 +65,10 @@ ya le van a llegar en su idioma.
 **Importante:** esto depende de que Supabase efectivamente exponga
 `.Data.lang` (el `raw_user_meta_data` del usuario) en la plantilla de
 recuperación de contraseña -- no hay forma de confirmarlo sin probarlo en
-vivo. Después de pegar la plantilla, probá cambiando tu idioma en Perfil a,
+vivo. Después de pegar la plantilla, prueba cambiando tu idioma en Perfil a,
 por ejemplo, inglés, y pidiendo un reset de contraseña -- si el mail te llega
 en inglés, quedó funcionando. Si te sigue llegando en español a pesar de
-tener el idioma cambiado, avisame y lo resolvemos por otro camino (Auth Hooks
+tener el idioma cambiado, avísame y lo resolvemos por otro camino (Auth Hooks
 + SMTP propio).
 
 ## IMPORTANTE (2026-10-27): los enlaces ya no usan `{{ .ConfirmationURL }}`

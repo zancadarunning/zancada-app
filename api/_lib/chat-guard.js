@@ -17,13 +17,13 @@ const ALLOWED_TOOLS = new Set([
 // sesiones). Así el cliente puede seguir agregando su contexto (perfil, plan, notas), pero no reemplazar quién es el asistente ni para qué sirve el
 // endpoint: usarlo como un chat libre con Claude queda descartado. test/chat-guard.test.js comprueba que app.js sigue empezando así.
 const SYSTEM_PREFIXES = {
-  coach: 'Sos "Zonda", el entrenador virtual dentro de la app Zancada',
+  coach: 'Eres "Zonda", el entrenador virtual dentro de la app Zancada',
   translate: 'You translate short running-workout texts for a running app.'
 };
 
 // El traductor es una tarea cerrada: el texto de sistema completo es siempre el mismo salvo el idioma de destino (los 6 de app.js, LANG_NAME_EN).
 // Se exige idéntico y se manda el del servidor, así no queda texto del cliente después del arranque para dar otras instrucciones.
-const TRANSLATE_TARGETS = ['Spanish (Rioplatense, voseo)', 'English', 'Brazilian Portuguese', 'French', 'Italian', 'German'];
+const TRANSLATE_TARGETS = ['Spanish (neutral Latin American, tuteo, no voseo)', 'English', 'Brazilian Portuguese', 'French', 'Italian', 'German'];
 function translateSystem(target) {
   return SYSTEM_PREFIXES.translate + ' Translate the "type" and "desc" of every item into ' + target + '. Keep numbers, units, paces, heart-rate zones and line breaks exactly as they are. If a text is already in that language, return it unchanged. Reply with ONLY a JSON array like [{"i":0,"type":"...","desc":"..."}] and nothing else, no markdown.';
 }

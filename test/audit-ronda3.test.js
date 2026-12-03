@@ -34,7 +34,7 @@ test('el test de nivel hecho con una carrera de Strava/Garmin no manda su distan
   const ctx = app.buildContext();
   assert.ok(!ctx.includes('2455'), 'la distancia del test no está en el contexto');
   assert.ok(!/suave \d/.test(ctx.slice(ctx.indexOf('test de nivel'))), 'tampoco los ritmos');
-  assert.match(ctx, /no están disponibles para vos/);
+  assert.match(ctx, /no están disponibles para ti/);
   // carrera propia (sin restricción): se manda como siempre y el pulso sí cuenta
   const app2 = loadApp();
   ready(app2);
@@ -125,7 +125,7 @@ test('iPhone: la voz se desbloquea dentro de un gesto y "solo vibración" no dej
   assert.ok(/function startRun\(\)\{\s*unlockSpeech\(\);/.test(SRC), 'y al tocar Comenzar');
 });
 
-test('la guía de voz del test de nivel es SIEMPRE de 12 minutos, aunque el plan sea por distancia, y no dice "podés seguir"', () => {
+test('la guía de voz del test de nivel es SIEMPRE de 12 minutos, aunque el plan sea por distancia, y no dice "puedes seguir"', () => {
   const app = loadApp();
   ready(app);
   const tr = app.getTracker();
@@ -229,7 +229,7 @@ test('el chequeo de "dijo que aplicó un cambio" solo salta con respuestas que l
   assert.ok(m, 'CLAIM_PATTERN existe');
   const re = eval(m[1]);
   for (const t of ['Listo, ya apliqué los cambios en tu plan.', 'Cambié el martes a un rodaje suave.', 'Ya lo actualicé: el jueves queda en descanso.', 'Moví la tirada al domingo.', 'I already updated your plan.', 'Se actualizó la semana.']) assert.ok(re.test(t), t);
-  for (const t of ['Ya estás corriendo 30 km por semana, eso es una buena base.', 'Tu carrera cargada en Próximos eventos es el 15 de noviembre.', 'Tenés el plan actualizado con los 3 rodajes.', 'Ya está bien así: 3 sesiones suaves y una tirada larga.', 'Con esa carga ya estarías en zona 2.', 'Listo, ¿querés que te arme una sesión de series?', 'El ajuste de volumen es del 10%.']) assert.ok(!re.test(t), t);
+  for (const t of ['Ya estás corriendo 30 km por semana, eso es una buena base.', 'Tu carrera cargada en Próximos eventos es el 15 de noviembre.', 'Tienes el plan actualizado con los 3 rodajes.', 'Ya está bien así: 3 sesiones suaves y una tirada larga.', 'Con esa carga ya estarías en zona 2.', 'Listo, ¿quieres que te arme una sesión de series?', 'El ajuste de volumen es del 10%.']) assert.ok(!re.test(t), t);
 });
 
 test('rechazar los consentimientos también da de baja el aviso push de ese dispositivo (con tope de tiempo)', () => {
@@ -1104,7 +1104,7 @@ test('chat: en el plan por tiempo el contexto le da a Zonda el MISMO total que v
   assert.ok(ctx.includes('35 minutos') || ctx.includes('/35min'), 'el total en el contexto');
   assert.ok(!/easy\/Z2\/25min/.test(ctx), 'ya no el tramo principal suelto');
   assert.match(ctx, /YA INCLUYEN el calentamiento/);
-  assert.match(ctx, /mandá el TOTAL que el corredor ve/);
+  assert.match(ctx, /manda el TOTAL que el corredor ve/);
 });
 
 test('chat: por distancia el contexto aclara que los km son del tramo principal y que el calentamiento y la vuelta a la calma van aparte', () => {
@@ -1244,7 +1244,7 @@ test('chat: después de un cambio real el siguiente pedido del mismo mensaje rec
   assert.ok(SRC.includes('if(ctxFresh && ctxAtStart) systemNow = system.split(ctxAtStart).join(ctxFresh);'), 'se reemplaza el contexto tras un cambio');
   // el reemplazo es exacto: el contexto aparece una sola vez dentro del prompt
   const start = SRC.indexOf('function buildCoachSystem(ctx){');
-  const end = SRC.indexOf('no intentes diagnosticar vos la causa.`;', start);
+  const end = SRC.indexOf('no intentes diagnosticar tú la causa.`;', start);
   assert.equal((SRC.slice(start, end).match(/\$\{ctx\}/g) || []).length, 1);
   assert.ok(SRC.includes('const system = buildCoachSystem(ctxAtStart);'));
 });
@@ -1307,7 +1307,7 @@ test('chat: las descripciones de las herramientas dicen lo que de verdad hacen (
   assert.match(byName('modificar_sesion').description, /No sirve para el día de una carrera/);
   // el pedido REAL (herramientas de la app + un contexto de tamaño normal) tiene que pasar el filtro del servidor: la copia vieja de las herramientas en test/support no lo prueba
   const { sanitizeChatRequest } = require('../api/_lib/chat-guard');
-  const system = 'Sos "Zonda", el entrenador virtual dentro de la app Zancada. ' + 'x'.repeat(15000);
+  const system = 'Eres "Zonda", el entrenador virtual dentro de la app Zancada. ' + 'x'.repeat(15000);
   const r = sanitizeChatRequest({ system, tools: JSON.parse(JSON.stringify(tools)), messages: [{ role: 'user', content: 'hola' }] });
   assert.equal(r.ok, true, r.error || JSON.stringify(r));
 });
@@ -1317,7 +1317,7 @@ test('chat: Zonda usa los mismos nombres que la pantalla (fase "puesta a punto";
   assert.ok(!SRC.includes("taper:'reducción final'"));
   assert.ok(SRC.includes('(la fecha objetivo cargada en Perfil > Datos personales)'));
   const promptStart = SRC.indexOf('function buildCoachSystem(ctx){');
-  const promptEnd = SRC.indexOf('no intentes diagnosticar vos la causa.`;', promptStart);
+  const promptEnd = SRC.indexOf('no intentes diagnosticar tú la causa.`;', promptStart);
   assert.ok(!SRC.slice(promptStart, promptEnd).includes('Perfil > Metas'), 'el prompt no manda a una pantalla que no existe');
   assert.match(read('locales/es.js'), /plan_phase_taper:"Puesta a punto"/);
 });
@@ -1438,7 +1438,7 @@ test('Zonda: el contexto trae la constancia de las últimas semanas cerradas (so
 
 test('Zonda: ante un pedido claro con número aplica directo, sin preguntar lo que el plan ya dice (resultado de evals/coach: preguntaba de más)', () => {
   const start = SRC.indexOf('function buildCoachSystem(ctx){');
-  const end = SRC.indexOf('no intentes diagnosticar vos la causa.`;', start);
+  const end = SRC.indexOf('no intentes diagnosticar tú la causa.`;', start);
   const prompt = SRC.slice(start, end);
   assert.ok(prompt.includes('aplicalo DIRECTO con la herramienta, manteniendo el tipo de sesión, la zona y el terreno que ya tenía ese día'));
   assert.ok(prompt.includes('no discutas si el número es mayor o menor que el actual'));
@@ -1447,13 +1447,13 @@ test('Zonda: ante un pedido claro con número aplica directo, sin preguntar lo q
   assert.ok(prompt.length < 20000, 'largo del texto de instrucciones: ' + prompt.length);
 });
 
-test('Zonda: el prompt trae ejemplos de pedidos claros que se aplican sin preguntar (el modelo chico seguía preguntando "¿querés que lo cambie a 40?")', () => {
+test('Zonda: el prompt trae ejemplos de pedidos claros que se aplican sin preguntar (el modelo chico seguía preguntando "¿quieres que lo cambie a 40?")', () => {
   const start = SRC.indexOf('function buildCoachSystem(ctx){');
-  const end = SRC.indexOf('no intentes diagnosticar vos la causa.`;', start);
+  const end = SRC.indexOf('no intentes diagnosticar tú la causa.`;', start);
   const prompt = SRC.slice(start, end);
-  assert.ok(prompt.includes('"Poné el jueves de 40 minutos" -> modificar_sesion'));
-  assert.ok(prompt.includes('"Cambiame el viernes a 4 km" -> modificar_sesion'));
-  assert.ok(prompt.includes('Si tu respuesta empieza con "¿querés que...?" para algo que el corredor ya pidió con claridad, es un error'));
+  assert.ok(prompt.includes('"Pon el jueves de 40 minutos" -> modificar_sesion'));
+  assert.ok(prompt.includes('"Cámbiame el viernes a 4 km" -> modificar_sesion'));
+  assert.ok(prompt.includes('Si tu respuesta empieza con "¿quieres que...?" para algo que el corredor ya pidió con claridad, es un error'));
   assert.ok(prompt.length < 20000);
 });
 

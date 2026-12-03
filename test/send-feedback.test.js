@@ -1,4 +1,4 @@
-// send-feedback: el mensaje de "Ayudanos a mejorar" solo lo puede mandar una cuenta con el mail confirmado.
+// send-feedback: el mensaje de "Ayúdanos a mejorar" solo lo puede mandar una cuenta con el mail confirmado.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 process.env.SUPABASE_URL = 'https://x.supabase.co';
@@ -76,6 +76,6 @@ test('el feedback común sigue con su asunto y su límite de siempre', async () 
   const res = mkRes();
   await handler({ method: 'POST', headers: { authorization: 'Bearer t', origin: 'https://zancada.org' }, body: { message: 'hola' } }, res);
   assert.equal(res.code, 200);
-  assert.match(sent.subject, /Ayudanos a mejorar/);
+  assert.match(sent.subject, /Ayúdanos a mejorar/);
   assert.equal(sent.key, 'feedback');
 });

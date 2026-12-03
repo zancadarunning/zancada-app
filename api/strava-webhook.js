@@ -31,7 +31,7 @@ async function stravaRefresh(conn) {
 // tiene acceso al diccionario completo de la app (eso vive en app.js, del lado del
 // cliente), así que van hardcodeados acá, mismo estilo que MSGS en send-reminders.js.
 const REVOKED_MSGS = {
-  es: n => `Vi que revocaste el acceso a Strava desde su propia web o app. Por sus políticas, tuve que borrar de tu Historial ${n} carrera${n===1?'':'s'} que ${n===1?'había llegado':'habían llegado'} por ahí — no de Strava, solo de acá. Si fue sin querer, la podés volver a conectar desde Perfil → Relojes.`,
+  es: n => `Vi que revocaste el acceso a Strava desde su propia web o app. Por sus políticas, tuve que borrar de tu Historial ${n} carrera${n===1?'':'s'} que ${n===1?'había llegado':'habían llegado'} por ahí — no de Strava, solo de acá. Si fue sin querer, la puedes volver a conectar desde Perfil → Relojes.`,
   en: n => `I saw you revoked Strava's access from their own site or app. Because of their policy, I had to remove ${n} run${n===1?'':'s'} that came from there from your History — not from Strava, just from here. If that was by mistake, you can reconnect it from Profile → Watches.`,
   pt: n => `Vi que você revogou o acesso ao Strava pelo próprio site ou app deles. Pelas políticas deles, tive que remover ${n} corrida${n===1?'':'s'} que ${n===1?'tinha vindo':'tinham vindo'} de lá do seu Histórico — não do Strava, só daqui. Se foi sem querer, dá pra reconectar em Perfil → Relógios.`,
   fr: n => `J'ai vu que tu as révoqué l'accès à Strava depuis leur propre site ou appli. À cause de leur politique, j'ai dû retirer ${n} course${n===1?'':'s'} venue${n===1?'':'s'} de là de ton historique — pas de Strava, juste d'ici. Si c'était involontaire, tu peux le reconnecter depuis Profil → Montres.`,

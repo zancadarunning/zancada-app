@@ -10,8 +10,8 @@ Textos listos para pegar en Play Console → Presencia en la tienda. Escritos el
 - **Android:** el texto de abajo (Health Connect). Play pide declarar "contiene compras en la app".
 - **iPhone:** otro texto que habla de Apple Health en vez de Health Connect (al final de este archivo). Apple exige que la descripción incluya el nombre de la suscripción, su duración, su precio, la renovación automática y los enlaces a la política de privacidad y a los Términos.
 
-**Antes de publicar, confirmá a mano:**
-- La lista de marcas de relojes del texto largo (Health Connect, Garmin, Suunto, Wahoo, COROS, Polar). Garmin: confirmado por vos el 2026-11-10 que las carreras llegan.
+**Antes de publicar, confirma a mano:**
+- La lista de marcas de relojes del texto largo (Health Connect, Garmin, Suunto, Wahoo, COROS, Polar). Garmin: confirmado por ti el 2026-11-10 que las carreras llegan.
 - Que la app esté publicada con el mismo nombre en `zancada.org` (Play compara la identidad).
 
 ## Datos del listado
@@ -34,7 +34,7 @@ Textos listos para pegar en Play Console → Presencia en la tienda. Escritos el
 **Descripción breve (máx. 80)**
 
 ```
-Tu coach de running: plan que se adapta a vos, registro de carreras y Zonda.
+Tu coach de running: plan que se adapta a ti, registro de carreras y Zonda.
 ```
 
 **Descripción completa (máx. 4000)**
@@ -43,39 +43,39 @@ Tu coach de running: plan que se adapta a vos, registro de carreras y Zonda.
 Zancada es un coach de running en una sola app: un plan de entrenamiento hecho a tu medida, el registro de tus carreras y un coach con inteligencia artificial, Zonda, que ajusta el plan según cómo te va entrenando.
 
 TU PLAN, A TU MEDIDA
-• Plan semanal según tu nivel, tu objetivo (5K, 10K, media maratón, maratón o ultra) y los días que podés entrenar.
-• Entrená por distancia o por tiempo, como prefieras.
+• Plan semanal según tu nivel, tu objetivo (5K, 10K, media maratón, maratón o ultra) y los días que puedes entrenar.
+• Entrena por distancia o por tiempo, como prefieras.
 • Si estás empezando, el plan alterna trote y caminata y va subiendo de a poco.
 • Cada sesión incluye entrada en calor y vuelta a la calma, con el tiempo total que vas a necesitar.
 • Series, cuestas, fartlek, tempo y tiradas largas, con las zonas de pulso que te corresponden.
 • Test de nivel de 12 minutos para calcular tus ritmos y zonas.
 
 UN PLAN QUE NO ES UN PDF
-• El plan se adapta a lo que realmente hiciste: si te perdés sesiones, lo ajusta; si venís bien, te propone avanzar.
-• Elegí una carrera objetivo y el plan se organiza hacia ese día.
+• El plan se adapta a lo que realmente hiciste: si te pierdes sesiones, lo ajusta; si vienes bien, te propone avanzar.
+• Elige una carrera objetivo y el plan se organiza hacia ese día.
 
-CORRÉ CON GUÍA
+CORRE CON GUÍA
 • Registro de carreras con GPS: distancia, ritmo, tiempo y recorrido.
 • Guía por voz durante la sesión: te dice cuándo terminar el calentamiento, cuánto falta de cada serie y cuándo empezar la vuelta a la calma.
-• Notificación en la pantalla bloqueada con km, tiempo y ritmo mientras corrés.
+• Notificación en la pantalla bloqueada con km, tiempo y ritmo mientras corres.
 • Video del recorrido para compartir.
 
 ZONDA, TU COACH CON IA
-• Chateá con Zonda: pedile que mueva una sesión, que baje el volumen de la semana o que te explique un entrenamiento.
-• Zonda conoce tu plan y tus últimas carreras, y podés deshacer cualquier cambio que haga.
+• Chatea con Zonda: pídele que mueva una sesión, que baje el volumen de la semana o que te explique un entrenamiento.
+• Zonda conoce tu plan y tus últimas carreras, y puedes deshacer cualquier cambio que haga.
 
 TUS DATOS DE ENTRENAMIENTO, EN UN SOLO LUGAR
-• Importá tus carreras desde Health Connect y desde relojes compatibles (Garmin, Suunto, Wahoo, COROS, Polar).
-• Enviá el plan de la semana a tu reloj compatible.
+• Importa tus carreras desde Health Connect y desde relojes compatibles (Garmin, Suunto, Wahoo, COROS, Polar).
+• Envía el plan de la semana a tu reloj compatible.
 • Historial de carreras, zapatillas y kilómetros por par.
 • Recordatorios de entrenamiento.
 
 DISPONIBLE EN ESPAÑOL, INGLÉS, PORTUGUÉS, FRANCÉS, ITALIANO Y ALEMÁN.
 
 PRIVACIDAD
-Podés borrar tu cuenta y todos tus datos desde la app. No hay anuncios ni vendemos tus datos.
+Puedes borrar tu cuenta y todos tus datos desde la app. No hay anuncios ni vendemos tus datos.
 
-Aviso: Zancada no es un dispositivo médico ni reemplaza el consejo de un profesional de la salud. Consultá con tu médico antes de empezar a entrenar, sobre todo si tenés una lesión, una condición de salud o estás embarazada o en el posparto.
+Aviso: Zancada no es un dispositivo médico ni reemplaza el consejo de un profesional de la salud. Consulta con tu médico antes de empezar a entrenar, sobre todo si tienes una lesión, una condición de salud o estás embarazada o en el posparto.
 ```
 
 **Novedades de la versión (máx. 500)**
@@ -165,7 +165,7 @@ Play exige: icono 512×512 (`icon-512.png`, ya existe), **gráfico de funciones 
 |---|---|---|
 | Nombre (máx. 30) | `Zancada: coach de running` | `Zancada: running coach` |
 | Subtítulo (máx. 30) | `Plan, carreras y coach con IA` | `Plans, runs and an AI coach` |
-| Texto promocional (máx. 170) | `Un plan de entrenamiento que se adapta a vos, guía por voz en cada salida y Zonda, tu coach con IA. Probalo 14 días gratis.` | `A training plan that adapts to you, voice guidance on every run, and Zonda, your AI coach. Try it free for 14 days.` |
+| Texto promocional (máx. 170) | `Un plan de entrenamiento que se adapta a ti, guía por voz en cada salida y Zonda, tu coach con IA. Pruébalo 14 días gratis.` | `A training plan that adapts to you, voice guidance on every run, and Zonda, your AI coach. Try it free for 14 days.` |
 | Palabras clave (máx. 100, sin espacios) | `running,correr,entrenamiento,maratón,plan,carrera,coach,ritmo,gps,5k,10k,pulso,trotar` | `running,run,training,marathon,plan,coach,pace,gps,5k,10k,half marathon,heart rate` |
 | URL de soporte | `https://www.zancada.org` | igual |
 | URL de privacidad | `https://www.zancada.org/privacy.html` | igual |
@@ -176,9 +176,9 @@ Play exige: icono 512×512 (`icon-512.png`, ya existe), **gráfico de funciones 
 ```
 SUSCRIPCIÓN ZANCADA PRO
 • Mensual: 9,99 USD por mes. Anual: 79,99 USD por año (el precio en tu moneda lo muestra la App Store).
-• 14 días de prueba gratis. No se cobra durante la prueba y podés cancelar cuando quieras.
+• 14 días de prueba gratis. No se cobra durante la prueba y puedes cancelar cuando quieras.
 • El pago se carga a tu cuenta de Apple al confirmar la compra. La suscripción se renueva sola salvo que la canceles al menos 24 horas antes de que termine el período en curso. Se cobra la renovación dentro de las 24 horas previas al fin del período.
-• Podés administrar o cancelar la suscripción en los Ajustes de tu cuenta de Apple, después de la compra.
+• Puedes administrar o cancelar la suscripción en los Ajustes de tu cuenta de Apple, después de la compra.
 
 Política de privacidad: https://www.zancada.org/privacy.html
 Términos de uso: https://www.zancada.org/terms.html

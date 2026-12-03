@@ -56,11 +56,11 @@ const COPY = {
       'Hola,', '',
       'Detectamos un inicio de sesión en tu cuenta de Zancada desde un dispositivo que no habíamos visto antes.', '',
       'Cuándo: ' + when, 'Dispositivo: ' + device, 'Lugar aproximado: ' + place, '',
-      'Si fuiste vos, no tenés que hacer nada.', '',
-      'Si no fuiste vos:',
-      '1. Cambiá tu contraseña ahora: en la pantalla de ingreso tocá «Olvidé mi contraseña».',
-      '2. Escribinos a info@zancada.org y lo revisamos juntos.', '',
-      'Este aviso no tiene enlaces a propósito: entrá siempre desde la app.', '', '— Zancada']
+      'Si fuiste tú, no tienes que hacer nada.', '',
+      'Si no fuiste tú:',
+      '1. Cambia tu contraseña ahora: en la pantalla de ingreso toca «Olvidé mi contraseña».',
+      '2. Escríbenos a info@zancada.org y lo revisamos juntos.', '',
+      'Este aviso no tiene enlaces a propósito: entra siempre desde la app.', '', '— Zancada']
   },
   en: {
     subject: 'New sign-in to your Zancada account',
