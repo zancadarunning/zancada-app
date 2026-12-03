@@ -9,7 +9,7 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').split(S
 const HTML = read('index.html');
 const APP = read('app.js');
 const CSS = [...HTML.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
-const view = (id, next) => HTML.slice(HTML.indexOf('<section class="view" id="view-' + id + '">'), HTML.indexOf('<section class="view" id="view-' + next + '">'));
+const view = (id, next) => HTML.slice(HTML.indexOf('<section class="view" role="main" id="view-' + id + '">'), HTML.indexOf('<section class="view" role="main" id="view-' + next + '">'));
 
 test('Inicio: la sesión de hoy va antes que cualquier aviso (carga, instalar, test, ajustes)', () => {
   const home = view('inicio', 'plan');

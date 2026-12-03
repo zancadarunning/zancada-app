@@ -75,7 +75,7 @@ test('Tendencias: las barras no se aplastan (zona de 70 px + etiqueta) y hay lí
 });
 
 test('Perfil: cuatro grupos con título y una fila por entrada (12 en total), con los mismos destinos e ids de resumen', () => {
-  const perfil = HTML.slice(HTML.indexOf('<section class="view" id="view-perfil">'));
+  const perfil = HTML.slice(HTML.indexOf('<section class="view" role="main" id="view-perfil">'));
   const groups = [...perfil.matchAll(/<div class="home-section-label" data-i18n="(perfil_group_\w+)"><\/div>\n    <div class="card settings-group">/g)].map(m => m[1]);
   assert.deepEqual(groups, ['perfil_group_training', 'perfil_group_gear', 'perfil_group_progress', 'perfil_group_app']);
   const rows = [...perfil.matchAll(/<div class="settile" role="button" tabindex="0" data-on-click="(\w+)\(\)">/g)].map(m => m[1]);

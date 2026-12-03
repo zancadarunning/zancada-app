@@ -341,6 +341,10 @@
   .auth-legal{margin:12px 4px 0; font-size:12px; line-height:1.55; color:var(--mist); text-align:center; text-wrap:balance;}
   .auth-legal a{color:var(--chalk); text-decoration:underline; text-underline-offset:2px;}
   .auth-legal a:active{opacity:.6;}
+  /* zona de toque de los enlaces legales: el texto mide 12 px, el toque llega a ~44 (el padding de un enlace en línea no mueve el texto) */
+  .auth-legal a{padding:13px 4px; margin:-13px -4px;}
+  .auth-legal{min-height:calc(3 * 1.55em);}
+  #splash .tag{min-height:1.4em;}
   /* Pantallas chicas de verdad (celulares viejos/baratos de gama baja, ej. Moto E6 Plus:
      320x619 CSS px -- bastante menos que un celular moderno típico, que ronda 360-412px de
      ancho y 700-900px de alto) -- probado en el dispositivo real. Con los tamaños "normales"
@@ -3321,7 +3325,7 @@ body{overflow-wrap:break-word;}
 
   <div id="offline-banner"><span class="icon-sq" style="width:14px; height:14px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.5a10 10 0 0 1 5-2.7"/><path d="M19 12.5a10 10 0 0 0-2.3-1.9"/><path d="M2 8.5a15 15 0 0 1 4.2-2.8"/><path d="M22 8.5a15 15 0 0 0-9-4.4"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span><span data-i18n="offline_banner"></span></div>
 
-  <div id="splash">
+  <div id="splash" role="main">
     <div class="splash-mid">
       <div class="pulse-strip"><svg viewBox="0 0 300 40" preserveAspectRatio="none"><path d="M0 20 H40 L48 6 L58 34 L66 20 H90 L98 8 L108 32 L116 20 H150 H190 L198 6 L208 34 L216 20 H240 L248 8 L258 32 L266 20 H300 L308 6 L318 34 L326 20 H350 H390 L398 6 L408 34 L416 20 H440 L448 8 L458 32 L466 20 H500 L508 6 L518 34 L526 20 H600" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
       <h1 class="display word">ZANC<span>A</span>DA</h1>
@@ -3333,7 +3337,7 @@ body{overflow-wrap:break-word;}
       <button class="btn btn-social" id="welcome-google-btn" data-on-click="handleGoogleSignIn('welcome-google-btn')"><svg class="btn-glyph" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.81z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.94H1.28v3.09A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.29 14.3A7.2 7.2 0 0 1 4.91 12c0-.8.14-1.57.38-2.3V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4.01-3.09z"/><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4.01 3.09C6.23 6.86 8.88 4.75 12 4.75z"/></svg><span data-i18n="login_google"></span></button>
       <button class="btn btn-social" id="welcome-apple-btn" style="display:none;" data-on-click="handleAppleSignIn('welcome-apple-btn')"><svg class="btn-glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span data-i18n="login_apple"></span></button>
       <button class="btn btn-outline" id="welcome-email-btn" data-on-click="goLogin()"><svg class="btn-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 6 10 7 10-7"/></svg><span data-i18n="welcome_email"></span></button>
-      <p class="auth-legal">
+      <p class="auth-legal" role="contentinfo">
         <span data-i18n="welcome_legal_pre"></span>
         <a href="/terms.html" target="_blank" rel="noopener" data-i18n="legal_terms_link"></a>
         <span data-i18n="signup_legal_and"></span>
@@ -3825,7 +3829,7 @@ body{overflow-wrap:break-word;}
     <span class="icon-sq spin-icon" style="width:14px; height:14px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span><span data-i18n="pull_refreshing"></span>
   </div>
 
-  <section class="view" id="view-inicio">
+  <section class="view" role="main" id="view-inicio">
     <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:14px 0 4px;">
       <p class="greeting" style="margin:0;"><span id="home-hi"></span> <span id="home-name" style="font-weight:800;">—</span></p>
       <div class="streak-badge" id="home-streak-badge" role="button" tabindex="0" style="display:none; cursor:pointer;" data-on-click="openPreferencesOverlay()"></div>
@@ -4054,7 +4058,7 @@ body{overflow-wrap:break-word;}
     </div>
   </section>
 
-  <section class="view" id="view-plan">
+  <section class="view" role="main" id="view-plan">
     <h2 class="display" style="font-size:25px; margin-bottom:4px;" data-i18n="plan_title"></h2>
     <div class="week-nav">
       <button class="week-nav-btn" id="plan-prev-btn" data-on-click="navigateWeek(-1)" data-i18n-aria="aria_week_prev"><span class="icon-sq" style="width:16px; height:16px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg></span></button>
@@ -4105,7 +4109,7 @@ body{overflow-wrap:break-word;}
     <div class="card watch-card" id="home-watch-card" style="display:none; margin-top:14px;"></div>
   </section>
 
-  <section class="view" id="view-correr">
+  <section class="view" role="main" id="view-correr">
     <h2 class="display" style="font-size:25px;" data-i18n="run_title"></h2>
     <p id="geo-warning" role="alert" style="display:none;"></p>
     <!-- Cuenta regresiva de 3 segundos antes de arrancar a correr -- ver el comentario largo
@@ -4305,7 +4309,7 @@ body{overflow-wrap:break-word;}
     </div>
   </section>
 
-  <section class="view" id="view-history" style="padding-bottom:180px;">
+  <section class="view" role="main" id="view-history" style="padding-bottom:180px;">
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:10px;">
       <div style="display:flex; align-items:center; gap:8px; min-width:0;">
         <h2 class="display" style="font-size:25px; margin:0;" data-i18n="hist_title"></h2>
@@ -5186,7 +5190,7 @@ body{overflow-wrap:break-word;}
     <button class="btn btn-gray" style="width:100%; margin-top:24px;" data-on-click="closeCalendar()" data-i18n="cancel_word"></button>
   </div>
 
-  <section class="view" id="view-coach">
+  <section class="view" role="main" id="view-coach">
     <!-- El chat vive en un contenedor propio con posición y alto fijados por JS
          (syncCoachChatLayout, más abajo), en vez de depender del scroll de toda la
          página + una barra "position:fixed" independiente -- ese modelo anterior
@@ -5221,7 +5225,7 @@ body{overflow-wrap:break-word;}
     </div>
   </section>
 
-  <section class="view" id="view-perfil">
+  <section class="view" role="main" id="view-perfil">
     <div class="profile-head">
       <div class="avatar-big-wrap" id="perfil-avatar" role="button" tabindex="0" data-i18n-aria="perfil_change_photo" data-on-click="onAvatarTap()">
         <div class="avatar-big">

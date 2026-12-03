@@ -9,7 +9,7 @@ const html = read('index.html');
 const section = (from, to) => { const a = html.indexOf(from); const b = html.indexOf(to, a + from.length); assert.ok(a > 0 && b > a, from); return html.slice(a, b); };
 
 test('la pantalla de inicio ofrece Google, Apple (oculto salvo iPhone nativo) y correo, con el aviso legal y los enlaces a términos y privacidad', () => {
-  const splash = section('<div id="splash">', '<div class="overlay" id="login">');
+  const splash = section('<div id="splash" role="main">', '<div class="overlay" id="login">');
   assert.ok(splash.includes('id="welcome-google-btn"') && splash.includes("handleGoogleSignIn('welcome-google-btn')"));
   assert.ok(/id="welcome-apple-btn" style="display:none;"/.test(splash), 'Apple arranca oculto');
   assert.ok(splash.includes('id="welcome-email-btn"') && splash.includes('data-on-click="goLogin()"'));
