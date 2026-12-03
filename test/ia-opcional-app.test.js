@@ -92,7 +92,7 @@ test('con la IA apagada, entrar a Zonda muestra la explicación y no abre el cha
   const { app, el, calls } = setup(false);
   el('ai-off-modal').style.display = 'none';
   await app.showView('coach');
-  assert.equal(el('ai-off-modal').style.display, 'block');
+  assert.equal(el('ai-off-modal').style.display, 'flex');
   assert.notEqual(app.document.documentElement.getAttribute('data-view'), 'coach');
   assert.equal(calls.filter((c) => c.u.includes('/api/chat')).length, 0);
 });
@@ -104,7 +104,7 @@ test('con la IA apagada, enviar un mensaje no manda nada ni lo borra de la caja'
   assert.equal(calls.length, 0);
   assert.equal(app.state.chat.length, 0);
   assert.equal(el('chatInput').value, 'hola Zonda');
-  assert.equal(el('ai-off-modal').style.display, 'block');
+  assert.equal(el('ai-off-modal').style.display, 'flex');
 });
 
 test('con la IA apagada, los botones que le piden cambios a Zonda no descartan el aviso', () => {
