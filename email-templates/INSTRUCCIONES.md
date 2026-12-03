@@ -14,10 +14,10 @@ pegarlo a mano en el Dashboard.
 3. Abre la plantilla **Reset Password**.
 4. Si hay un toggle de "Source" / código HTML (`< >`), activalo -- necesitas
    pegar HTML crudo, no usar el editor visual.
-5. Borrá todo el contenido actual y pegá el contenido completo de
+5. Borra todo el contenido actual y pega el contenido completo de
    [`reset-password.html`](reset-password.html).
 6. Guardá.
-7. Mandate un mail de prueba (desde la app: Perfil → Cerrar sesión → "¿Olvidaste
+7. Mándate un mail de prueba (desde la app: Perfil → Cerrar sesión → "¿Olvidaste
    tu contraseña?") para confirmar que se ve bien en tu celular.
 
 No hace falta tocar el asunto del mail salvo que también lo quieras cambiar (por
@@ -26,8 +26,8 @@ defecto suele ser algo como "Reset Your Password").
 ## Cómo actualizar la plantilla de "Confirm signup"
 
 Mismos pasos que arriba, pero en la plantilla **Confirm signup** (o **Confirm
-Signup** según la versión del dashboard) -- pegá el contenido completo de
-[`confirm-signup.html`](confirm-signup.html). Para probarla, registrá una
+Signup** según la versión del dashboard) -- pega el contenido completo de
+[`confirm-signup.html`](confirm-signup.html). Para probarla, registra una
 cuenta nueva con un email que no hayas usado antes.
 
 Esta plantilla en particular tiene una ventaja sobre la de reset: el idioma

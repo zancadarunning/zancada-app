@@ -44,7 +44,7 @@ Zancada es un coach de running en una sola app: un plan de entrenamiento hecho a
 
 TU PLAN, A TU MEDIDA
 • Plan semanal según tu nivel, tu objetivo (5K, 10K, media maratón, maratón o ultra) y los días que puedes entrenar.
-• Entrená por distancia o por tiempo, como prefieras.
+• Entrena por distancia o por tiempo, como prefieras.
 • Si estás empezando, el plan alterna trote y caminata y va subiendo de a poco.
 • Cada sesión incluye entrada en calor y vuelta a la calma, con el tiempo total que vas a necesitar.
 • Series, cuestas, fartlek, tempo y tiradas largas, con las zonas de pulso que te corresponden.
@@ -61,12 +61,12 @@ CORRE CON GUÍA
 • Video del recorrido para compartir.
 
 ZONDA, TU COACH CON IA
-• Chateá con Zonda: pedile que mueva una sesión, que baje el volumen de la semana o que te explique un entrenamiento.
+• Chatea con Zonda: pídele que mueva una sesión, que baje el volumen de la semana o que te explique un entrenamiento.
 • Zonda conoce tu plan y tus últimas carreras, y puedes deshacer cualquier cambio que haga.
 
 TUS DATOS DE ENTRENAMIENTO, EN UN SOLO LUGAR
 • Importa tus carreras desde Health Connect y desde relojes compatibles (Garmin, Suunto, Wahoo, COROS, Polar).
-• Enviá el plan de la semana a tu reloj compatible.
+• Envía el plan de la semana a tu reloj compatible.
 • Historial de carreras, zapatillas y kilómetros por par.
 • Recordatorios de entrenamiento.
 
@@ -165,7 +165,7 @@ Play exige: icono 512×512 (`icon-512.png`, ya existe), **gráfico de funciones 
 |---|---|---|
 | Nombre (máx. 30) | `Zancada: coach de running` | `Zancada: running coach` |
 | Subtítulo (máx. 30) | `Plan, carreras y coach con IA` | `Plans, runs and an AI coach` |
-| Texto promocional (máx. 170) | `Un plan de entrenamiento que se adapta a ti, guía por voz en cada salida y Zonda, tu coach con IA. Probalo 14 días gratis.` | `A training plan that adapts to you, voice guidance on every run, and Zonda, your AI coach. Try it free for 14 days.` |
+| Texto promocional (máx. 170) | `Un plan de entrenamiento que se adapta a ti, guía por voz en cada salida y Zonda, tu coach con IA. Pruébalo 14 días gratis.` | `A training plan that adapts to you, voice guidance on every run, and Zonda, your AI coach. Try it free for 14 days.` |
 | Palabras clave (máx. 100, sin espacios) | `running,correr,entrenamiento,maratón,plan,carrera,coach,ritmo,gps,5k,10k,pulso,trotar` | `running,run,training,marathon,plan,coach,pace,gps,5k,10k,half marathon,heart rate` |
 | URL de soporte | `https://www.zancada.org` | igual |
 | URL de privacidad | `https://www.zancada.org/privacy.html` | igual |
