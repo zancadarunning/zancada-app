@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-03T19:02:52Z';
+const APP_VERSION = '2026-12-03T20:24:06Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -1810,7 +1810,7 @@ async function handleAiToggle(on){
   showToast(t(on ? 'ai_toast_on' : 'ai_toast_off'), 'success');
 }
 // Con la IA apagada, tocar a Zonda muestra qué hace y un botón que lleva al interruptor.
-function openAiOffModal(){ const m = document.getElementById('ai-off-modal'); if(m){ m.style.display = 'block'; m.scrollTop = 0; } }
+function openAiOffModal(){ const m = document.getElementById('ai-off-modal'); if(m){ m.style.display = 'flex'; m.scrollTop = 0; } }
 function closeAiOffModal(){ const m = document.getElementById('ai-off-modal'); if(m) m.style.display = 'none'; }
 function openAiSettings(){
   closeAiOffModal();
