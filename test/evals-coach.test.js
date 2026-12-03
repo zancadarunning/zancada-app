@@ -19,7 +19,7 @@ test('cada caso de evals/coach se arma con el contexto, el prompt y las herramie
     const p = prepareCase(c);
     try {
       assert.ok(p.ctx.length > 1000 && !/undefined|NaN/.test(p.ctx), c.id + ': contexto sano');
-      assert.ok(p.system.includes('REGLAS FIJAS DEL SERVIDOR') && p.system.includes('Sos "Zonda"') && p.system.includes(p.ctx), c.id + ': prompt completo');
+      assert.ok(p.system.includes('REGLAS FIJAS DEL SERVIDOR') && p.system.includes('Eres "Zonda"') && p.system.includes(p.ctx), c.id + ': prompt completo');
       assert.ok(p.tools.length >= 7 && p.tools.every(t => t.name && t.input_schema), c.id + ': herramientas');
       assert.match(p.messages[0].content, /Dato automático de la app/);
     } finally { p.restoreDate(); }

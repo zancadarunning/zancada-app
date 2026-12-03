@@ -6,7 +6,7 @@ const path = require('node:path');
 const { sanitizeChatRequest, SYSTEM_PREFIXES, TRANSLATE_TARGETS, translateSystem } = require('../api/_lib/chat-guard.js');
 const TOOLS = require('./support/coach-tools.json');
 
-const ok = (over) => Object.assign({ system: 'Sos "Zonda", el entrenador virtual dentro de la app Zancada. Perfil: ...', tools: TOOLS, messages: [{ role: 'user', content: 'hola' }] }, over);
+const ok = (over) => Object.assign({ system: 'Eres "Zonda", el entrenador virtual dentro de la app Zancada. Perfil: ...', tools: TOOLS, messages: [{ role: 'user', content: 'hola' }] }, over);
 
 test('acepta exactamente la forma que usa la app (system, las 7 herramientas, texto, tool_use y tool_result)', () => {
   const r = sanitizeChatRequest(ok({ messages: [
@@ -80,7 +80,7 @@ test('endpoint: el tope global diario corta antes de gastar en Anthropic', async
 
 test('endpoint: un pedido con herramientas no permitidas se rechaza sin llamar a Anthropic, y un idioma raro no rompe la respuesta', async () => {
   const c = setup({});
-  const r = await call({ system: 'Sos "Zonda", el entrenador virtual dentro de la app Zancada. Perfil: ...', tools: [{ type: 'web_search_20250305', name: 'web_search' }], messages: [{ role: 'user', content: 'hola' }], lang: 'constructor' });
+  const r = await call({ system: 'Eres "Zonda", el entrenador virtual dentro de la app Zancada. Perfil: ...', tools: [{ type: 'web_search_20250305', name: 'web_search' }], messages: [{ role: 'user', content: 'hola' }], lang: 'constructor' });
   assert.equal(c.anthropic, 0);
   assert.equal(typeof r.body.error.message, 'string');
 });

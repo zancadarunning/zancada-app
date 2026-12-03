@@ -56,7 +56,7 @@ test('principiante por tiempo: trote/caminata que sube un escalón por semana (s
   const w1 = app.generatePlan(p, 1, '2026-09-07').find(d => d.typeKey === 'easy');
   assert.deepEqual(Object.assign({}, w1.runWalk), { reps: 7, runSec: 60, walkSec: 120 });
   assert.equal(w1.durMin, 21);
-  assert.match(app.planLabel(w1).desc, /Alterná 7 veces: 1 min de trote suave y 2 min de caminata/);
+  assert.match(app.planLabel(w1).desc, /Alterna 7 veces: 1 min de trote suave y 2 min de caminata/);
   const w3 = app.generatePlan(p, 3, '2026-09-07').find(d => d.typeKey === 'easy');
   assert.equal(w3.runWalk.runSec, 180);
   // semana 4 (descarga): el trote y caminata ya terminó (solo dura las semanas 1 a 3), corre de corrido

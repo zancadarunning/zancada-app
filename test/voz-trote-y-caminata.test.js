@@ -42,21 +42,21 @@ test('un rodaje común (sin trote y caminata) sigue siendo continuo', () => {
   assert.equal(tr.workout.structure.typeKey, 'continuous');
 });
 
-test('la voz dice caminata en el calentamiento, y después trotá/caminá con el número de tramo, solita y sin tocar nada', () => {
+test('la voz dice caminata en el calentamiento, y después trota/camina con el número de tramo, solita y sin tocar nada', () => {
   const { app, tr, said } = setup('es', RW);
   assert.match(said[0].txt, /caminata tranquila/, 'el calentamiento de quien empieza es caminando');
   run(app, tr, 300 + 7 * 180);   // calentamiento (5 min) + 7 tramos
   const t = said.map(x => x.txt);
-  const runs = t.filter(x => /^Trotá 1 minuto\. Tramo \d de 7\.$/.test(x));
-  const walks = t.filter(x => x === 'Caminá 2 minutos.');
+  const runs = t.filter(x => /^Trota 1 minuto\. Tramo \d de 7\.$/.test(x));
+  const walks = t.filter(x => x === 'Camina 2 minutos.');
   assert.equal(runs.length, 7, 'un aviso de trote por tramo: ' + JSON.stringify(t));
   assert.equal(walks.length, 6, 'después del último trote viene la vuelta a la calma, no otra caminata');
-  assert.equal(runs[0], 'Trotá 1 minuto. Tramo 1 de 7.');
-  assert.equal(runs[6], 'Trotá 1 minuto. Tramo 7 de 7.');
+  assert.equal(runs[0], 'Trota 1 minuto. Tramo 1 de 7.');
+  assert.equal(runs[6], 'Trota 1 minuto. Tramo 7 de 7.');
   assert.ok(!t.some(x => /Empezar repeticiones/.test(x)), 'no le pide tocar un botón: es por tiempo');
   // el primer trote sale justo al terminar el calentamiento, y cada caminata a los 60 s del trote
-  assert.equal(said.find(x => x.txt.startsWith('Trotá')).at, 300);
-  assert.equal(said.find(x => x.txt.startsWith('Caminá')).at, 360);
+  assert.equal(said.find(x => x.txt.startsWith('Trota')).at, 300);
+  assert.equal(said.find(x => x.txt.startsWith('Camina')).at, 360);
   assert.ok(t.some(x => /vuelta a la calma/.test(x)), 'al terminar el último trote arranca la vuelta a la calma');
 });
 

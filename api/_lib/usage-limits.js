@@ -60,7 +60,7 @@ function buildAlertEmail(changed, all) {
   for (const c of changed) lines.push(`- ${NAMES[c.key] || c.key}: ${c.used} de ${c.limit} ${c.unit} (${c.pct} %). ${ADVICE[c.key] || ''}`);
   lines.push('', 'Todos los límites ahora:');
   for (const l of all) lines.push(`- ${NAMES[l.key] || l.key}: ${l.used} de ${l.limit} ${l.unit} (${l.pct} %)`);
-  lines.push('', 'No se puede medir desde la app (mirá las alertas de cada panel): el tráfico de salida de Supabase, el uso de Vercel, el gasto de Anthropic, las cargas de Mapbox y los errores de Sentry. La lista de límites y cuándo conviene pagar cada plan está en docs/limites-y-costos.md.', '', 'Aviso automático diario de Zancada.');
+  lines.push('', 'No se puede medir desde la app (mira las alertas de cada panel): el tráfico de salida de Supabase, el uso de Vercel, el gasto de Anthropic, las cargas de Mapbox y los errores de Sentry. La lista de límites y cuándo conviene pagar cada plan está en docs/limites-y-costos.md.', '', 'Aviso automático diario de Zancada.');
   return { subject, text: lines.join('\n') };
 }
 

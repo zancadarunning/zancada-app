@@ -1,6 +1,6 @@
 # Formularios de privacidad de las tiendas (borrador para copiar)
 
-Respuestas redactadas a partir de `docs/privacidad-inventario-de-datos.md` y del código a 2026-10-21. **Es un borrador, no asesoramiento legal**: revisalo con quien firme el formulario y volvé a revisarlo cada vez que se agregue un dato nuevo o un proveedor nuevo. Mentir u omitir en estos formularios puede hacer que la tienda baje la app. Público: sin claves.
+Respuestas redactadas a partir de `docs/privacidad-inventario-de-datos.md` y del código a 2026-10-21. **Es un borrador, no asesoramiento legal**: revisalo con quien firme el formulario y vuelve a revisarlo cada vez que se agregue un dato nuevo o un proveedor nuevo. Mentir u omitir en estos formularios puede hacer que la tienda baje la app. Público: sin claves.
 
 ## Antes de empezar: lo que las tiendas exigen además del formulario
 
@@ -19,7 +19,7 @@ Respuestas redactadas a partir de `docs/privacidad-inventario-de-datos.md` y del
 **Preguntas generales**
 - ¿La app recopila o comparte datos de usuario? **Sí.**
 - ¿Todos los datos se cifran en tránsito? **Sí** (HTTPS en todo; CSP y HSTS en el sitio).
-- ¿Podés pedir el borrado de datos? **Sí** (en la app y por correo; ver URL pendiente).
+- ¿Puedes pedir el borrado de datos? **Sí** (en la app y por correo; ver URL pendiente).
 
 **Datos recopilados** ("Recopilado" = sale del dispositivo hacia nosotros o nuestros encargados). "Compartido" en Google **no** incluye a los proveedores que tratan los datos por nuestra cuenta (Supabase, Vercel, Sentry, etc.) pero **sí** incluye a quienes los usan para sus propios fines.
 

@@ -15,7 +15,7 @@ const NUDGE_HOUR = 20;           // hora local en que sale (la primera mitad de 
 const MI_PER_KM = 0.621371;
 
 const TEXTS = {
-  es: { title: 'Zancada', body: (what) => `Hoy tenías ${what} y todavía no aparece cargado. Si ya corriste, abrí la app de tu reloj para que se sincronice.` },
+  es: { title: 'Zancada', body: (what) => `Hoy tenías ${what} y todavía no aparece cargado. Si ya corriste, abre la app de tu reloj para que se sincronice.` },
   en: { title: 'Zancada', body: (what) => `Today you had ${what} planned and it hasn't shown up yet. If you already ran, open your watch app so it syncs.` },
   pt: { title: 'Zancada', body: (what) => `Hoje você tinha ${what} no plano e ainda não apareceu. Se você já correu, abra o app do seu relógio para sincronizar.` },
   fr: { title: 'Zancada', body: (what) => `Aujourd'hui, tu avais prévu ${what} et rien n'apparaît encore. Si tu as déjà couru, ouvre l'appli de ta montre pour synchroniser ta course.` },

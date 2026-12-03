@@ -9,7 +9,7 @@ process.env.ANTHROPIC_API_KEY = 'sk-test';
 const handler = require('../api/chat.js');
 const { aiAllowed } = require('../api/_lib/ai-consent.js');
 
-const body = { lang: 'es', system: 'Sos "Zonda", el entrenador virtual dentro de la app Zancada. Perfil: x', messages: [{ role: 'user', content: 'hola' }] };
+const body = { lang: 'es', system: 'Eres "Zonda", el entrenador virtual dentro de la app Zancada. Perfil: x', messages: [{ role: 'user', content: 'hola' }] };
 function mkRes() { const r = { code: null, body: null }; r.setHeader = () => {}; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.end = () => r; return r; }
 
 // consent: lo que devuelve la base para data->consent->ai ('fail' = la base responde error, 'throw' = se corta la red)

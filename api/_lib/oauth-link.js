@@ -38,7 +38,7 @@ function interstitial(webPath, ua) {
 a.btn{display:block;margin:14px auto 0;max-width:320px;padding:15px 22px;border-radius:999px;background:#d6ff3f;color:#121415;font-weight:600;text-decoration:none}
 a.sub{display:block;margin-top:18px;color:#8b9296;font-size:14px}</style></head><body><div>
 <h1 style="font-size:22px;margin:0 0 8px">Terminando de conectar…</h1>
-<p style="color:#8b9296;margin:0 0 6px">Volvé a Zancada para completar la conexión.</p>
+<p style="color:#8b9296;margin:0 0 6px">Vuelve a Zancada para completar la conexión.</p>
 ${android ? `<a class="btn" href="${esc(intent)}">Abrir Zancada</a><a class="sub" href="${esc(web)}">Continuar en la web</a>` : `<a class="btn" href="${esc(web)}">Continuar</a>`}
 </div><script>(function(){var a=${android ? 'true' : 'false'};var u=${JSON.stringify(android ? intent : web)};try{if(a){window.location.href=u;}else{window.location.replace(u);}}catch(e){}})();</script></body></html>`;
 }

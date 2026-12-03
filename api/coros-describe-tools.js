@@ -42,12 +42,12 @@ module.exports = withSentry(async (req, res) => {
   try {
     const connRes = await fetch(`${base}/rest/v1/coros_connections?user_id=eq.${auth.userId}&select=*`, { headers });
     const conns = await connRes.json();
-    if (!Array.isArray(conns) || !conns.length) { res.status(200).json({ error: 'not_connected', hint: 'Conectá COROS en Perfil → Conectividad con esta cuenta y volvé a probar.' }); return; }
+    if (!Array.isArray(conns) || !conns.length) { res.status(200).json({ error: 'not_connected', hint: 'Conecta COROS en Perfil → Conectividad con esta cuenta y vuelve a probar.' }); return; }
     const conn = conns[0];
     let accessToken = decToken(conn.access_token);
     if (conn.expires_at < Math.floor(Date.now() / 1000)) {
       const refreshed = await refreshCorosToken(base, headers, auth.userId, decToken(conn.refresh_token));
-      if (!refreshed) { res.status(200).json({ error: 'token_expired', hint: 'Desconectá y volvé a conectar COROS.' }); return; }
+      if (!refreshed) { res.status(200).json({ error: 'token_expired', hint: 'Desconecta y vuelve a conectar COROS.' }); return; }
       accessToken = refreshed.accessToken;
     }
     // action:'schedule' = qué tiene COROS agendado de verdad (para comprobar fechas e ids): llama a queryTrainingSchedule con la conexión del admin

@@ -17,7 +17,7 @@ const LANGS = ['es', 'en', 'pt', 'fr', 'it', 'de'];
 const pickLang = l => (LANGS.includes(l) ? l : 'es');
 
 const MAIL = {
-  es: { subject: 'Tu código de Zancada: {code}', text: 'Tu código para confirmar el borrado en Zancada es {code}. Vence en 10 minutos.\n\nSi no lo pediste vos, ignorá este mensaje y no compartas el código: alguien podría estar usando tu sesión.' },
+  es: { subject: 'Tu código de Zancada: {code}', text: 'Tu código para confirmar el borrado en Zancada es {code}. Vence en 10 minutos.\n\nSi no lo pediste tú, ignora este mensaje y no compartas el código: alguien podría estar usando tu sesión.' },
   en: { subject: 'Your Zancada code: {code}', text: 'Your code to confirm the deletion in Zancada is {code}. It expires in 10 minutes.\n\nIf you did not ask for it, ignore this message and do not share the code: someone may be using your session.' },
   pt: { subject: 'Seu código do Zancada: {code}', text: 'Seu código para confirmar a exclusão no Zancada é {code}. Expira em 10 minutos.\n\nSe você não pediu, ignore esta mensagem e não compartilhe o código: alguém pode estar usando sua sessão.' },
   fr: { subject: 'Votre code Zancada : {code}', text: 'Votre code pour confirmer la suppression dans Zancada est {code}. Il expire dans 10 minutes.\n\nSi vous ne l’avez pas demandé, ignorez ce message et ne partagez pas le code : quelqu’un utilise peut-être votre session.' },

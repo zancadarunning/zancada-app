@@ -77,7 +77,7 @@ module.exports = withSentry(async (req, res) => {
         // reply_to: así quien lee el mensaje puede simplemente tocar "Responder" en su
         // cliente de mail y que le llegue directo al corredor, sin copiar el email a mano.
         reply_to: auth.email || undefined,
-        subject: isReport ? 'Reporte de una respuesta de Zonda (Zancada)' : 'Nuevo mensaje de "Ayudanos a mejorar" (Zancada)',
+        subject: isReport ? 'Reporte de una respuesta de Zonda (Zancada)' : 'Nuevo mensaje de "Ayúdanos a mejorar" (Zancada)',
         text: `${message}\n\n---\nDe: ${auth.email || auth.userId}`
       })
     });
