@@ -346,10 +346,10 @@ test('mapa de Correr en iPhone (web instalada): la posición guardada se muestra
   assert.ok(js.includes('function locateIdleMap(){'));
 });
 
-test('Correr antes de empezar: mapa y avisos compactos y las dos opciones lado a lado, para que EMPEZAR quede a la vista', () => {
+test('Correr antes de empezar: mapa y avisos compactos y las dos opciones apiladas (la programada arriba de correr libre)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.includes('#runIdle .idle-map-wrap{height:132px;}'));
-  assert.ok(html.includes('#runIdle .run-mode-choice{flex-direction:row; align-items:stretch; margin-top:12px;}'));
+  assert.ok(html.includes('#runIdle .run-mode-choice{flex-direction:column; align-items:stretch; gap:10px; margin-top:12px;}'));
   assert.ok(html.includes('data-i18n="run_bg_warning"'), 'los avisos del GPS siguen estando');
 });
 
@@ -362,12 +362,11 @@ test('detalle de la carrera: volver, nombre, menú y pestañas forman un encabez
   assert.ok(!html.includes('.rd-tabs{position:sticky'), 'las pestañas ya no se pegan solas arriba del todo');
 });
 
-test('Correr: el círculo de las tarjetas no pisa el texto y un ritmo absurdo (casi parado) se muestra como guion', () => {
+test('Correr: las tarjetas apiladas dejan lugar al círculo y un ritmo absurdo (casi parado) se muestra como guion', () => {
   const fs2 = require('node:fs'), p2 = require('node:path');
   const html = fs2.readFileSync(p2.join(__dirname, '..', 'index.html'), 'utf8');
   const js = fs2.readFileSync(p2.join(__dirname, '..', 'app.js'), 'utf8');
-  assert.match(html, /#runIdle \.run-mode-card\{padding:12px 36px 12px 12px;\}/);
-  assert.match(html, /#runIdle \.run-mode-card::after\{right:10px; top:auto; bottom:12px;/);
+  assert.match(html, /#runIdle \.run-mode-card\{width:100%; padding:12px 48px 12px 14px;\}/);
   assert.equal((js.match(/if\(paceMin > 30\) paceMin = 0;/g) || []).length, 2, 'en vivo y en el resumen');
 });
 

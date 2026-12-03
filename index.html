@@ -1166,8 +1166,8 @@
   #runIdle .gps-status-card > .icon-sq{width:16px !important; height:16px !important; margin-top:1px;}
   #runIdle .gps-status-title{margin:0 0 2px; font-size:13px;}
   #runIdle .gps-status-bullet{margin:2px 0 0;}
-  #runIdle .run-mode-choice{flex-direction:row; align-items:stretch; margin-top:12px;}
-  #runIdle .run-mode-card{flex:1 1 0; min-width:0; padding:12px 12px;}
+  #runIdle .run-mode-choice{flex-direction:column; align-items:stretch; gap:10px; margin-top:12px;}
+  #runIdle .run-mode-card{width:100%; padding:12px 48px 12px 14px;}
   #runIdle .run-idle-cta{padding-top:18px;}
   /* Inicio: botón "Empezar" de la sesión de hoy y tarjetas secundarias plegadas en una fila */
   .home-next-start{width:100%; margin-top:14px;}
@@ -2418,9 +2418,6 @@
   .run-mode-card{position:relative; padding-right:48px;}
   .run-mode-card::after{content:''; position:absolute; right:16px; top:50%; width:20px; height:20px; margin-top:-10px; border-radius:50%; border:1.5px solid var(--asphalt-4);}
   .run-mode-card.active::after{border-color:var(--hivis); background:radial-gradient(circle, var(--hivis) 0 5px, transparent 6px);}
-  /* En Correr las dos tarjetas van lado a lado: el círculo sube a la esquina y el texto le deja lugar (con letra grande se pisaban) */
-  #runIdle .run-mode-card{padding:12px 36px 12px 12px;}
-  #runIdle .run-mode-card::after{right:10px; top:auto; bottom:12px; margin-top:0; width:18px; height:18px;}
   /* tamaños táctiles que faltaban */
   .run-mute-btn{width:var(--tap); height:var(--tap); margin:-11px 0 -11px 4px;}
   .pw-toggle{padding:13px; right:0;}
