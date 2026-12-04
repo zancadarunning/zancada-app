@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-04T23:38:18Z';
+const APP_VERSION = '2026-12-04T23:44:37Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -18645,7 +18645,7 @@ function togglePlanLead(force){
 function initPlanLeadOnce(){
   let seen = false;
   try{ seen = localStorage.getItem('zancada_plan_lead_seen') === '1'; }catch(e){}
-  if(seen) return;
+  if(seen){ togglePlanLead(false); return; }   // ya las vio: cada vez que entra a Plan arrancan plegadas
   togglePlanLead(true);
   try{ localStorage.setItem('zancada_plan_lead_seen', '1'); }catch(e){}
 }
