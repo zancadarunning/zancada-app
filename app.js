@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-04T20:41:08Z';
+const APP_VERSION = '2026-12-04T23:38:18Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -13592,7 +13592,7 @@ async function showView(v){
     refreshStateFromServer().then(()=>{ if(document.getElementById('view-history').classList.contains('active')){ renderHistory(); } });
   }
   if(v==='plan'){
-    viewingWeekOffset = 0; renderPlan();
+    viewingWeekOffset = 0; renderPlan(); initPlanLeadOnce();
     refreshStateFromServer().then(()=>{ if(document.getElementById('view-plan').classList.contains('active')){ renderPlan(); } });
   }
   if(v==='perfil'){
@@ -18633,6 +18633,21 @@ function toggleFold(el, key){
   card.classList.toggle('open', open);
   card.querySelector('.pred-body').hidden = !open;
   card.querySelectorAll('[aria-expanded]').forEach(x => x.setAttribute('aria-expanded', String(open)));
+}
+// Instrucciones del plan ("Toca un día…") detrás del icono de información junto al título: se muestran abiertas la primera vez y plegadas después (las lista de días sube y se ve sin deslizar).
+function togglePlanLead(force){
+  const el = document.getElementById('plan-lead'), btn = document.getElementById('plan-lead-btn');
+  if(!el) return;
+  const open = typeof force === 'boolean' ? force : el.style.display === 'none';
+  el.style.display = open ? 'block' : 'none';
+  if(btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function initPlanLeadOnce(){
+  let seen = false;
+  try{ seen = localStorage.getItem('zancada_plan_lead_seen') === '1'; }catch(e){}
+  if(seen) return;
+  togglePlanLead(true);
+  try{ localStorage.setItem('zancada_plan_lead_seen', '1'); }catch(e){}
 }
 function openHistInfo(){ document.getElementById('hist-info-modal').style.display = 'block'; }
 function closeHistInfo(){ document.getElementById('hist-info-modal').style.display = 'none'; }
