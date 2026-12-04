@@ -14,6 +14,7 @@ test('las instrucciones del plan están plegadas por defecto y las abre el icono
   assert.match(HTML, /id="plan-lead-btn"[^>]*aria-controls="plan-lead"[^>]*data-on-click="togglePlanLead\(\)"[^>]*data-i18n-aria="plan_lead_info"/);
   assert.ok(APP.includes('function togglePlanLead('));
   assert.ok(APP.includes("viewingWeekOffset = 0; renderPlan(); initPlanLeadOnce();"), 'se abren solas solo la primera vez que se entra a Plan');
+  assert.ok(APP.includes("if(seen){ togglePlanLead(false); return; }"), 'después de la primera vez arrancan plegadas en cada entrada');
 });
 
 test('los avisos del plan se pliegan a una línea y se abren al tocar (sin código en el HTML)', () => {
