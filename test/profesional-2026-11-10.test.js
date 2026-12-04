@@ -31,10 +31,11 @@ test('una sola acción lima por pantalla: en Inicio solo el test de nivel obliga
   assert.doesNotMatch(home, /id="home-(test-missed|return-card|pain-card|recal-card)" style="[^"]*--hivis/);
 });
 
-test('Zonda flotante: se retira al bajar, vuelve al subir o arriba de todo, y no se retira con un mensaje sin leer', () => {
+test('Zonda flotante: se retira mientras se desliza, vuelve 250 ms después de frenar, y no se retira con un mensaje sin leer', () => {
   assert.match(CSS, /\.coach-fab-wrap\.coach-fab-away \.coach-fab[^{]*\{opacity:0;[^}]*pointer-events:none;\}/);
-  assert.ok(APP.includes("if(y < 48 || pinned || y < lastY - 6) fabWrap.classList.remove('coach-fab-away');"));
-  assert.ok(APP.includes("else if(y > lastY + 6) fabWrap.classList.add('coach-fab-away');"));
+  assert.ok(APP.includes("if(pinned){ fabWrap.classList.remove('coach-fab-away'); lastY = y; return; }"));
+  assert.ok(APP.includes("if(Math.abs(y - lastY) > 6) fabWrap.classList.add('coach-fab-away');"));
+  assert.ok(APP.includes("fabBackTimer = setTimeout(()=>fabWrap.classList.remove('coach-fab-away'), 250);"));
   assert.ok(APP.includes("fabWrapEl.classList.remove('coach-fab-away');"), 'cada pantalla arranca con Zonda a la vista');
   assert.doesNotMatch(APP, /coach-fab-scrolling/);
 });

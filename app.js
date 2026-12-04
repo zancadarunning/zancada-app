@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-04T19:45:36Z';
+const APP_VERSION = '2026-12-04T20:41:08Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -13506,14 +13506,16 @@ function updateCoachFabVisibility(){
   const fabWrap = document.getElementById('coach-fab-wrap');
   if(!fabWrap) return;
   // Antes solo se atenuaba mientras la página se movía y al frenar volvía a tapar lo que quedara debajo (la etiqueta de zona, la columna derecha del plan, las calorías del historial).
-  // Ahora se retira al bajar y vuelve al subir o al llegar arriba; con un mensaje sin leer (o Zonda pensando) se queda a la vista.
-  let lastY = window.scrollY || 0;
+  // Ahora se retira mientras la pantalla se mueve (hacia abajo o hacia arriba) y vuelve 250 ms después de que dejas de deslizar (pedido del dueño 2026-12-04); con un mensaje sin leer (o Zonda pensando) se queda a la vista.
+  let lastY = window.scrollY || 0, fabBackTimer = 0;
   window.addEventListener('scroll', ()=>{
     const y = window.scrollY || 0, bubble = document.getElementById('coach-fab-thinking');
     const pinned = !!bubble && bubble.classList.contains('show');
-    if(y < 48 || pinned || y < lastY - 6) fabWrap.classList.remove('coach-fab-away');
-    else if(y > lastY + 6) fabWrap.classList.add('coach-fab-away');
+    if(pinned){ fabWrap.classList.remove('coach-fab-away'); lastY = y; return; }
+    if(Math.abs(y - lastY) > 6) fabWrap.classList.add('coach-fab-away');
     lastY = y;
+    clearTimeout(fabBackTimer);
+    fabBackTimer = setTimeout(()=>fabWrap.classList.remove('coach-fab-away'), 250);
   }, {passive:true});
 })();
 // Titulo de la pantalla (TU SEMANA, TU HISTORIAL, CORRER) que sube a la barra de arriba cuando el grande sale de la vista.
