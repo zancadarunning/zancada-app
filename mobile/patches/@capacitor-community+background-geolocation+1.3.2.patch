@@ -1,5 +1,5 @@
 diff --git a/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java b/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java
-index 2c5de94..fe5c47c 100644
+index 6d7392c..c4a31a2 100644
 --- a/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java
 +++ b/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java
 @@ -2,14 +2,22 @@ package com.equimaps.capacitor_background_geolocation;
@@ -30,7 +30,7 @@ index 2c5de94..fe5c47c 100644
  import com.google.android.gms.location.LocationServices;
  
 +import java.io.File;
- import java.util.HashSet;
+ import java.util.LinkedHashSet;
  
  import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 @@ -39,6 +48,61 @@ public class BackgroundGeolocationService extends Service {
@@ -93,18 +93,18 @@ index 2c5de94..fe5c47c 100644
 +            if (watcher.systemManager != null && watcher.systemListener != null) watcher.systemManager.removeUpdates(watcher.systemListener);
 +        } catch (Exception ignore) {}
      }
-     private HashSet<Watcher> watchers = new HashSet<Watcher>();
- 
-@@ -54,7 +118,7 @@ public class BackgroundGeolocationService extends Service {
+     // Insertion-ordered, so that the most recently added watcher is known.
+     private LinkedHashSet<Watcher> watchers = new LinkedHashSet<Watcher>();
+@@ -55,7 +119,7 @@ public class BackgroundGeolocationService extends Service {
      @Override
      public boolean onUnbind(Intent intent) {
          for (Watcher watcher : watchers) {
 -            watcher.client.removeLocationUpdates(watcher.locationCallback);
 +            stopUpdates(watcher);
          }
-         watchers = new HashSet<Watcher>();
+         watchers = new LinkedHashSet<Watcher>();
          stopSelf();
-@@ -88,6 +152,22 @@ public class BackgroundGeolocationService extends Service {
+@@ -92,6 +156,22 @@ public class BackgroundGeolocationService extends Service {
                  Notification backgroundNotification,
                  float distanceFilter
          ) {
@@ -127,16 +127,16 @@ index 2c5de94..fe5c47c 100644
              FusedLocationProviderClient client = LocationServices.getFusedLocationProviderClient(
                      BackgroundGeolocationService.this
              );
-@@ -149,7 +229,7 @@ public class BackgroundGeolocationService extends Service {
+@@ -153,7 +233,7 @@ public class BackgroundGeolocationService extends Service {
          void removeWatcher(String id) {
              for (Watcher watcher : watchers) {
                  if (watcher.id.equals(id)) {
 -                    watcher.client.removeLocationUpdates(watcher.locationCallback);
 +                    stopUpdates(watcher);
                      watchers.remove(watcher);
-                     if (getNotification() == null) {
-                         stopForeground(true);
-@@ -163,6 +243,11 @@ public class BackgroundGeolocationService extends Service {
+                     // There is a single notification, last set by 'addWatcher'. If
+                     // it belonged to the removed watcher, it would otherwise keep
+@@ -174,6 +254,11 @@ public class BackgroundGeolocationService extends Service {
              // If permissions were granted while the app was in the background, for example in
              // the Settings app, the watchers need restarting.
              for (Watcher watcher : watchers) {
