@@ -2427,6 +2427,12 @@
   #geo-warning{background:var(--danger-dim); color:var(--danger-text); padding:12px 14px; border-radius:var(--radius-sm); font-size:13px; line-height:1.4; margin:10px 0 0; text-align:left;}
   #onboard .field label{text-transform:none; letter-spacing:0; font-size:14px; line-height:1.4; color:var(--chalk); font-weight:600;}
   #onboard .two-col .field label{text-transform:uppercase; letter-spacing:.07em; font-size:12px; color:var(--mist); font-weight:700;}
+  /* Avisos del plan plegados a una línea (la lista de días queda a la vista sin deslizar); al tocar se abre el texto completo. El chevron es un fondo SVG para no tocar el texto que pone app.js. */
+  .plan-fold{cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:34px !important; position:relative;}
+  .plan-fold::after{content:''; position:absolute; right:12px; top:50%; width:14px; height:14px; margin-top:-7px; background:currentColor; opacity:.7; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") center/contain no-repeat; transition:transform .2s var(--ease-out);}
+  .plan-fold.open{white-space:pre-line; overflow:visible; text-overflow:clip;}
+  .plan-fold.open::after{transform:rotate(180deg);}
+  #plan-phase-note.plan-fold{padding:2px 34px 2px 0 !important; min-height:24px;}
   .ob-callout{background:var(--asphalt-2); border:1px solid var(--hivis-dim); border-radius:var(--radius-sm); padding:12px 14px; color:var(--chalk); font-size:14px; line-height:1.5;}
   .field textarea, #pain-note, #pain-update-note, #ob-healthnotes{width:100%; background:var(--asphalt-2) !important; border:1.5px solid var(--asphalt-4) !important; color:var(--chalk); padding:13px 15px !important; border-radius:var(--radius-sm); font:16px/1.4 inherit !important; resize:none !important; outline:none;}
   .field textarea:focus, #pain-note:focus, #pain-update-note:focus, #ob-healthnotes:focus{border-color:var(--hivis) !important; box-shadow:0 0 0 3px var(--hivis-dim);}
@@ -4071,7 +4077,10 @@ body{overflow-wrap:break-word;}
   </section>
 
   <section class="view" role="main" id="view-plan">
-    <h2 class="display" style="font-size:25px; margin-bottom:4px;" data-i18n="plan_title"></h2>
+    <div style="display:flex; align-items:center; gap:8px; min-width:0; margin-bottom:4px;">
+      <h2 class="display" style="font-size:25px; margin:0;" data-i18n="plan_title"></h2>
+      <button class="info-btn" id="plan-lead-btn" aria-expanded="false" aria-controls="plan-lead" data-on-click="togglePlanLead()" data-i18n-aria="plan_lead_info"><span class="icon-sq" style="width:19px; height:19px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg></span></button>
+    </div>
     <div class="week-nav">
       <button class="week-nav-btn" id="plan-prev-btn" data-on-click="navigateWeek(-1)" data-i18n-aria="aria_week_prev"><span class="icon-sq" style="width:16px; height:16px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg></span></button>
       <p class="week-nav-label" id="plan-week-info"></p>
@@ -4086,19 +4095,19 @@ body{overflow-wrap:break-word;}
          que usan la etiqueta "Semana pasada"). Ahora la etiqueta vive en su propia fila
          aparte, centrada y con lugar de sobra para no recortarse nunca. -->
     <div class="plan-week-tags" id="plan-week-tags" style="display:none;"></div>
-    <p class="muted" style="margin-bottom:14px;" data-i18n="plan_lead"></p>
-    <p class="muted" id="plan-phase-note" style="display:none; margin-bottom:14px;"></p>
+    <p class="muted" id="plan-lead" style="display:none; margin-bottom:14px;" data-i18n="plan_lead"></p>
+    <p class="muted plan-fold" id="plan-phase-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; margin-bottom:10px;"></p>
     <!-- Pasada la carrera objetivo (plan por fases en recuperación/mantenimiento): invita a elegir una
          meta nueva. El botón abre Datos personales, que es donde se eligen objetivo y fecha de carrera. -->
     <div id="plan-post-race" style="display:none; margin-bottom:14px;">
       <p class="muted" style="margin-bottom:10px;" data-i18n="plan_post_race_banner"></p>
       <button class="btn btn-outline btn-sm" data-i18n="plan_post_race_cta" data-on-click="openGoalsOverlay()"></button>
     </div>
-    <p class="muted" id="plan-taper-note" style="display:none; color:var(--hivis-text); margin-bottom:14px;"></p>
-    <p class="muted" id="plan-event-week-note" style="display:none; color:var(--hivis-text); margin-bottom:14px;"></p>
-    <p class="muted" id="plan-cutback-note" style="display:none; color:var(--hivis-text); margin-bottom:14px;"></p>
+    <p class="muted plan-fold" id="plan-taper-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
+    <p class="muted plan-fold" id="plan-event-week-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
+    <p class="muted plan-fold" id="plan-cutback-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
     <p class="muted" id="plan-pain-note" style="display:none; color:var(--hivis-text); margin-bottom:14px;" data-i18n="plan_pain_note"></p>
-    <p class="muted" id="plan-recovery-note" style="display:none; color:var(--hivis-text); margin-bottom:14px;"></p>
+    <p class="muted plan-fold" id="plan-recovery-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
     <div class="card" id="plan-list"></div>
     <div class="plan-secondary-actions">
       <button class="plan-secondary-btn" data-on-click="goCoachWithPrompt('')"><span class="icon-sq" style="width:14px; height:14px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H8l-4 4v-4H4z"/></svg></span><span data-i18n="plan_adjust"></span></button>
