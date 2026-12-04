@@ -293,3 +293,11 @@ A small hand-drawn line — five short climbs and descents ending flat, `viewBox
 - **Don't** repurpose the five effort-zone colors (Zone 1–5) for anything other than heart-rate/pace zone data — they're a fixed semantic scale, not a brand palette to draw from.
 - **Don't** use a sharp 0px corner anywhere; the system's smallest radius is 8px (`rounded.xs`, reserved for compact inline controls — see Shapes), and 14px for anything larger than that.
 - **Don't** put prose or labels in JetBrains Mono, and don't put a measurement in Inter — the mono/sans split is how the interface tells data from language.
+
+### Polish pass (2026-12-04)
+- **Radius scale enforced.** Loose radii (10, 11, 12, 16, 18, 22, 26, 28, 30, 32 px) were folded into the three steps: `8px` for tiny inline controls, `14px` for inputs/chips/secondary surfaces, `20px` for cards and sheets, `999px` for the tab bars (app and boot skeleton). Anything at 7px or below (bars, dots, hairline chips) is a micro-detail and stays as is.
+- **Minimum text size is 11px.** Labels that were 9 or 10px (stat captions, trend labels, week-bar days, progress labels) are 11px now. The two exceptions are legal map attributions (7px Mapbox/OSM, 9px Leaflet), which stay small by convention.
+- **No side-stripe cards.** Callouts that used a 3px lime left border (`.hl-card`, the plan notes, `.ob-callout`) now use a 1px `--hivis-dim` border all around. The `.rd-hl` quote line is not a card and keeps its stripe.
+- **Glow is narrower than the Neon pass said.** The triple lime glow on the Today card, the glow on the user's chat bubbles and on the weekly trend bars were removed (Today card: 1px `--hivis-line` border, no shadow). Glow remains on lime-filled buttons, the weekly ring, the run countdown, the splash wordmark and the typing dots.
+- **One lime signal on Inicio.** The Today card's start button stays `btn-outline` on purpose; the only lime action on Inicio is the raised Correr button.
+- **Known, accepted detector findings.** The light-theme tints (`rgba(140,190,0,.4)`, `#EAF7B4`, `#9CCB00` and friends), the green/red semantic colors for done/missed marks, `Sf Pro Display` in the display stack and the avatar `<img>` without `src` (filled by JS) are intentional. The Zonda button floats over content at scroll top by design: it fades while scrolling (`.coach-fab-away`).
