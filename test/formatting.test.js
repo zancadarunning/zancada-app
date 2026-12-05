@@ -12,15 +12,17 @@ const { loadApp } = require('./support/load-app');
 test('fmtDist: en métrico devuelve los km tal cual, con los decimales pedidos', () => {
   const app = loadApp();
   app.state.profile = { units: 'metric' };
-  assert.equal(app.fmtDist(10, 1), '10.0');
-  assert.equal(app.fmtDist(5.256, 2), '5.26');
+  assert.equal(app.fmtDist(10, 1), '10,0');   // para mostrar: coma decimal en es
+  assert.equal(app.fmtDistRaw(10, 1), '10.0');   // para campos de formulario: siempre punto
+  assert.equal(app.fmtDist(5.256, 2), '5,26');
 });
 
 test('fmtDist: en imperial convierte a millas', () => {
   const app = loadApp();
   app.state.profile = { units: 'imperial' };
   // 10km ~ 6.21 millas
-  assert.equal(app.fmtDist(10, 2), '6.21');
+  assert.equal(app.fmtDist(10, 2), '6,21');
+  assert.equal(app.fmtDistRaw(10, 2), '6.21');
 });
 
 test('parseDistInput: en imperial convierte lo tipeado (millas) a km antes de guardarlo', () => {

@@ -534,7 +534,7 @@ test('frase de la carrera: la más larga hasta ahora gana a todo lo demás', () 
   const cur = hlRun(app, 'n', 0, 10, 6, sp([6, 6, 6, 6, 6, 6, 6, 6, 6, 6]));
   const h = JSON.parse(JSON.stringify(app.computeRunHighlight(cur, hist)));
   assert.equal(h.key, 'hl_longest');
-  assert.equal(h.vars.d, '10.0');
+  assert.equal(h.vars.d, '10,0');   // coma decimal (es)
 });
 
 test('frase de la carrera: ritmo más rápido en distancia parecida, negative split, parejo y tramo más rápido', () => {
@@ -639,7 +639,7 @@ test('seguimiento: dos "peor" seguidas mandan el aviso del coach; el resumen par
   assert.match(txt, /Lu/);
   assert.match(txt, /al bajar escaleras/);
   assert.match(txt, /dolió más/);
-  assert.match(txt, /1 salida \(5\.0 km\)/, 'solo la carrera de dentro del período (y en singular)');
+  assert.match(txt, /1 salida \(5[.,]0 km\)/, 'solo la carrera de dentro del período (y en singular)');
 });
 
 test('regreso gradual: base = promedio de 4 semanas ANTES de la molestia; solo si hay base real, plan por distancia y sin otro regreso', () => {

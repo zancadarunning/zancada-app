@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T03:15:12Z';
+const APP_VERSION = '2026-12-05T14:22:59Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -801,14 +801,14 @@ function animateCountUp(el, target, decimals, duration){
   duration = duration || 650;
   const prevTimer = countUpTimers.get(el);
   if(prevTimer) cancelAnimationFrame(prevTimer);
-  if(!(target > 0)){ el.textContent = (0).toFixed(decimals); return; }
+  if(!(target > 0)){ el.textContent = decimalText((0).toFixed(decimals)); return; }
   const start = performance.now();
   function tick(now){
     const p = Math.min(1, (now-start)/duration);
     const eased = 1 - Math.pow(1-p, 3);
-    el.textContent = (target*eased).toFixed(decimals);
+    el.textContent = decimalText((target*eased).toFixed(decimals));
     if(p < 1){ countUpTimers.set(el, requestAnimationFrame(tick)); }
-    else { el.textContent = target.toFixed(decimals); countUpTimers.delete(el); }
+    else { el.textContent = decimalText(target.toFixed(decimals)); countUpTimers.delete(el); }
   }
   countUpTimers.set(el, requestAnimationFrame(tick));
 }
@@ -969,10 +969,15 @@ const SPORTS_LIST = ['futbol','basquet','voley','criquet','tenis_padel','beisbol
 const MI_PER_KM = 0.621371, KM_PER_MI = 1.609344, LB_PER_KG = 2.20462, FT_PER_CM = 0.0328084, CM_PER_FT = 30.48;
 function isImperial(){ return state.profile && state.profile.units === 'imperial'; }
 function distUnit(){ return isImperial() ? 'mi' : 'km'; }
-function fmtDist(km, decimals=2){
+// Siempre con punto: para los campos de formulario (input type=number) y para comparar con lo que ya hay escrito en ellos.
+function fmtDistRaw(km, decimals=2){
   const val = isImperial() ? km * MI_PER_KM : km;
   return val.toFixed(decimals);
 }
+// Número decimal para mostrar: coma en es/pt/fr/it/de, punto en inglés (antes todos los idiomas mostraban punto).
+function decimalText(str){ return (typeof lang !== 'undefined' && lang !== 'en') ? String(str).replace('.', ',') : String(str); }
+// Distancia para mostrar (con la coma decimal del idioma). Para campos de formulario usa fmtDistRaw.
+function fmtDist(km, decimals=2){ return decimalText(fmtDistRaw(km, decimals)); }
 // stepKm/goalKm llegan siempre en km desde el input (lo que el usuario tipeó, en la unidad
 // que está viendo) -- hay que convertirlos a km ANTES de guardarlos en state.profile, si no
 // se guarda el número tal cual como si fuera km aunque el usuario lo haya escrito en millas.
@@ -4969,7 +4974,7 @@ function savePersonalData(){
     // el que se pobló, no lo tocó -- no lo re-parseamos, para no perder precisión (ej. 20km ->
     // "12.4" mi -> 19.956km) en un guardado que ni siquiera cambió este campo.
     const kmUnchanged = (state.profile.currentWeeklyKm===0 || state.profile.currentWeeklyKm)
-      && currentKmInput.value === fmtDist(state.profile.currentWeeklyKm, 1);
+      && currentKmInput.value === fmtDistRaw(state.profile.currentWeeklyKm, 1);
     state.profile.currentWeeklyKm = kmUnchanged ? state.profile.currentWeeklyKm : Math.min(parseDistInput(currentKmInput.value), MAX_CURRENT_WEEKLY_KM);
     state.profile.runnerType = 'active';
   }
@@ -5038,7 +5043,7 @@ function finishGoalsSave(){
 }
 function saveGoals(){
   const weeklyGoalInput = document.getElementById('perfil-weekly-goal').value;
-  const weeklyGoal = (state.profile.weeklyGoalKm > 0 && weeklyGoalInput === fmtDist(state.profile.weeklyGoalKm, 1)) ? state.profile.weeklyGoalKm : parseDistInput(weeklyGoalInput);
+  const weeklyGoal = (state.profile.weeklyGoalKm > 0 && weeklyGoalInput === fmtDistRaw(state.profile.weeklyGoalKm, 1)) ? state.profile.weeklyGoalKm : parseDistInput(weeklyGoalInput);
   const goalNote = document.getElementById('perfil-goal-note').value.trim();
   // "minutos disponibles por sesión" ahora sí topea las sesiones entre semana del plan real
   // (ver el cap en generatePlan) -- antes esto solo se podía cargar una vez en el onboarding
@@ -12164,7 +12169,7 @@ function renderPerfil(){
     document.getElementById('perfil-height').value = p.height ? fmtHeight(p.height) : '';
     // 0 es un valor real y guardado a propósito (alguien nuevo que arranca desde cero) --
     // "|| ''" lo mostraba como campo vacío, indistinguible de "todavía no se cargó nada".
-    document.getElementById('perfil-current-km').value = (p.currentWeeklyKm===0 || p.currentWeeklyKm) ? fmtDist(p.currentWeeklyKm,1) : '';
+    document.getElementById('perfil-current-km').value = (p.currentWeeklyKm===0 || p.currentWeeklyKm) ? fmtDistRaw(p.currentWeeklyKm,1) : '';
     [...document.getElementById('perfil-terrain-choice').children].forEach(c=>c.classList.toggle('active', c.dataset.v===p.terrain));
     // Sin género guardado todavía (cuentas de antes de este campo, o quien lo dejó sin
     // elegir en el onboarding) no marcamos ninguna opción -- forzar "x" acá pisaría el
@@ -12176,7 +12181,7 @@ function renderPerfil(){
     document.getElementById('perfil-goal').value = p.goal || 'start';
     document.getElementById('perfil-racedate').value = p.raceDate || '';
     dateBoxUpdaters['perfil-racedate'] && dateBoxUpdaters['perfil-racedate']();
-    document.getElementById('perfil-weekly-goal').value = p.weeklyGoalKm ? fmtDist(p.weeklyGoalKm,1) : '';
+    document.getElementById('perfil-weekly-goal').value = p.weeklyGoalKm ? fmtDistRaw(p.weeklyGoalKm,1) : '';
     document.getElementById('perfil-goal-note').value = p.goalNote || '';
     document.getElementById('perfil-availmin').value = p.availableMinPerSession || '';
   }
@@ -12314,7 +12319,7 @@ function openEventEdit(id){
   editingEventId = ev ? ev.id : null;
   document.getElementById('event-edit-title').textContent = t(ev ? 'ev_edit_title' : 'ev_new_title');
   document.getElementById('ev-name').value = ev ? ev.name : '';
-  document.getElementById('ev-distance').value = ev && ev.distanceKm > 0 ? fmtDist(ev.distanceKm, 2) : '';
+  document.getElementById('ev-distance').value = ev && ev.distanceKm > 0 ? fmtDistRaw(ev.distanceKm, 2) : '';
   document.getElementById('ev-date').value = ev ? ev.date : '';
   dateBoxUpdaters['ev-date'] && dateBoxUpdaters['ev-date']();
   document.getElementById('ev-type').value = ev ? ev.type : 'ruta';
@@ -15789,7 +15794,7 @@ function computeRunHighlight(run, history){
     if((p1 - p2) / p1 >= 0.02 && gain >= 3) return {key:'hl_negative', vars:{s: gain, u}};
     // 4) ritmo muy parejo
     const st = pacingStats(splits);
-    if(st && st.cv <= 3) return {key:'hl_even', vars:{cv: st.cv.toFixed(1)}};
+    if(st && st.cv <= 3) return {key:'hl_even', vars:{cv: decimalText(st.cv.toFixed(1))}};
   }
   // 5) el tramo más rápido, si se destaca claramente del resto
   if(splits.length >= 3){
@@ -16973,7 +16978,7 @@ function openPaceCalcModal(){
     document.getElementById('pc-custom-km-field').style.display = 'none';
   } else if(goalKm){
     sel.value = 'custom';
-    document.getElementById('pc-custom-km').value = fmtDist(goalKm,1);
+    document.getElementById('pc-custom-km').value = fmtDistRaw(goalKm,1);
     document.getElementById('pc-custom-km-field').style.display = 'block';
   } else {
     sel.value = '10';
@@ -18592,7 +18597,7 @@ function renderRDDetalles(panel){
   tiles.push([t('run_time'), fmtRunClock(r.durationSec)]);
   tiles.push([t('rd_calories_label'), cal+' kcal']);   // el valor ya dice "kcal": la etiqueta dice "Calorías (est.)" para no repetir la unidad
   tiles.push([`${t('run_pace_word')} /${distUnit()}`, fmtPace(paceMin)]);
-  tiles.push([t('rd_avg_speed'), (isImperial()? (speedKmh*0.621371).toFixed(2)+' mph' : speedKmh.toFixed(2)+' km/h')]);
+  tiles.push([t('rd_avg_speed'), (isImperial()? decimalText((speedKmh*0.621371).toFixed(2))+' mph' : decimalText(speedKmh.toFixed(2))+' km/h')]);
   if(r.avgCadence) tiles.push([t('hist_cadence') + infoBtnHtml('cadence'), Math.round(r.avgCadence)+' spm']);
   if(avgHr) tiles.push([t('hist_avg_hr'), avgHr+' bpm']);
   if(r.maxHr) tiles.push([t('hist_max_hr'), r.maxHr+' bpm']);
@@ -18641,8 +18646,8 @@ function pacingDetailText(splits){
   const st = pacingStats(splits);
   if(!st) return '';
   const abs = Math.abs(st.diffPct);
-  const half = abs < 0.5 ? t('pacing_half_same') : t(st.diffPct < 0 ? 'pacing_half_faster' : 'pacing_half_slower', {p: abs.toFixed(1)});
-  return t('pacing_detail', {cv: st.cv.toFixed(1), half});
+  const half = abs < 0.5 ? t('pacing_half_same') : t(st.diffPct < 0 ? 'pacing_half_faster' : 'pacing_half_slower', {p: decimalText(abs.toFixed(1))});
+  return t('pacing_detail', {cv: decimalText(st.cv.toFixed(1)), half});
 }
 // Carreras que la persona borró a mano: se anota la clave de proveedor (por ejemplo "strava:123") para que Health Connect y los crons de Strava, Polar, Wahoo, Suunto y COROS no la vuelvan a
 // traer en la próxima pasada (traen los últimos 30 días). Tope de 200 y se vencen a los 45 días.
@@ -20090,7 +20095,7 @@ function openEditRun(runId){
   // "(mi)" en modo imperial -- se precarga en la unidad que el corredor está viendo (la misma
   // que ya usa la tarjeta de esta carrera en Historial, ver fmtDist), no en km sin convertir.
   document.getElementById('edit-run-dist-label').textContent = t(isImperial() ? 'hist_manual_dist_mi' : 'hist_manual_dist');
-  document.getElementById('edit-run-dist').value = fmtDist(r.distanceKm, 2);
+  document.getElementById('edit-run-dist').value = fmtDistRaw(r.distanceKm, 2);
   document.getElementById('edit-run-dur').value = fmtRunClock(Math.round(r.durationSec));   // "55:20" o "01:02:40", no "55,3" minutos
   // Releemos los campos que acabamos de escribir (en vez de recalcular la misma fórmula acá
   // aparte) para que la comparación en saveEditRun() sea contra el valor EXACTO que
@@ -20438,7 +20443,7 @@ function buildContext(){
   // ni cruzar nada -- mismo criterio que el aviso de "citá el número exacto" más abajo:
   // cuanto menos tenga que inferir el modelo, menos margen para que se equivoque.
   // Cantidad de cada sesión en los bloques del plan: en plan por tiempo va SOLO en minutos (con los km al lado, el modelo cita los km).
-  const miTag = d => isImperial() ? `(${fmtDist(d.dist,1)}mi)` : '';   // quien usa millas las ve en la app: el chat cita las dos
+  const miTag = d => isImperial() ? `(${fmtDistRaw(d.dist,1)}mi)` : '';   // quien usa millas las ve en la app: el chat cita las dos
   const planCtxAmount = d => isTimeMode() ? `${planTotalMinutes(d)}min` : `${d.dist}km${miTag(d)}(~${planDurationMin(d)}min)`;
   const describePlanDayForCtx = d=>{
     if(!d) return 'sin datos';
@@ -21000,7 +21005,7 @@ function applyPlanChange(input){
     state.nextWeekOverrides[input.dia] = override;
     renderPlan(); persist();
     state.chat.push({role:'system', text:sysMsgWithIcon(ICONS.edit, t('coach_plan_updated')+': '+t('day_'+input.dia)), ts:Date.now()});
-    const amountTxt = typeof input.duracion_min==='number' ? `${input.duracion_min}min (~${fmtDist(effectiveDistKm,1)}${distUnit()})` : (effectiveDistKm!==null ? fmtDist(effectiveDistKm,1)+distUnit() : '');
+    const amountTxt = typeof input.duracion_min==='number' ? `${input.duracion_min}min (~${fmtDistRaw(effectiveDistKm,1)}${distUnit()})` : (effectiveDistKm!==null ? fmtDistRaw(effectiveDistKm,1)+distUnit() : '');
     return `OK, actualicé ${t('day_' + input.dia)} de la semana que viene: ${input.tipo}${amountTxt?', '+amountTxt:''}${zone?', zona '+zone:''}.` + shownAfterNote(getNextWeekPlan().plan.find(x => x.day === input.dia));
   }
   const d = state.plan.find(x=>x.day===input.dia);
@@ -21047,7 +21052,7 @@ function applyPlanChange(input){
   else if(!d.terrain) d.terrain = state.profile.terrain;
   renderPlan(); renderHome(); persist();
   state.chat.push({role:'system', text:sysMsgWithIcon(ICONS.edit, t('coach_plan_updated')+': '+t('day_'+d.day)), ts:Date.now()});
-  const amountTxt = typeof input.duracion_min==='number' ? `${input.duracion_min}min (~${fmtDist(d.dist,1)}${distUnit()})` : `${fmtDist(d.dist,1)}${distUnit()}`;
+  const amountTxt = typeof input.duracion_min==='number' ? `${input.duracion_min}min (~${fmtDistRaw(d.dist,1)}${distUnit()})` : `${fmtDistRaw(d.dist,1)}${distUnit()}`;
   return `OK, actualizado ${t('day_' + d.day)}: ${d.type}, ${amountTxt}${d.zone?', zona '+d.zone:''}.` + shownAfterNote(d);
 }
 // Lo que el corredor VE para esa sesión después de un cambio hecho por el chat: se le devuelve al modelo para que cite ese número y no el que cree haber mandado.
