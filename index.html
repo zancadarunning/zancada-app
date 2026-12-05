@@ -1395,6 +1395,16 @@
   .rd-seg-table th:first-child, .rd-seg-table td:first-child{text-align:left;}
   .rd-seg-table td{text-align:right; padding:8px 0 8px 12px; border-top:1px solid var(--asphalt-3); font-weight:700; white-space:nowrap;}
   .rd-seg-table td:first-child{padding-left:0; padding-right:4px;}
+  .hist-pace-strip{display:flex; align-items:flex-end; gap:2px; height:20px; margin-top:12px;}
+  .hist-pace-strip i{flex:1; min-width:2px; max-width:14px; border-radius:2px; opacity:.9;}
+  .rd-seg-table tr.seg-pick{cursor:pointer;}
+  .rd-seg-table tr.seg-pick:active td{background:var(--press);}
+  .rd-seg-table tr.seg-best td:first-child{box-shadow:inset 3px 0 0 var(--hivis-line); padding-left:8px;}
+  .rd-seg-table tr.seg-worst td:first-child{box-shadow:inset 3px 0 0 var(--clay); padding-left:8px;}
+  .rd-seg-legend{display:flex; gap:18px; margin-top:12px; font-size:12px; color:var(--mist);}
+  .rd-seg-legend span{display:inline-flex; align-items:center; gap:6px;}
+  .seg-sw{display:inline-block; width:3px; height:14px; border-radius:2px;}
+  .seg-sw-best{background:var(--hivis-line);} .seg-sw-worst{background:var(--clay);}
   .rd-seg-table tr:last-child td{font-weight:800; color:var(--hivis-text);}
   .rd-chart-card{margin-bottom:16px;}
   .rd-chart-svg{width:100%; height:110px; display:block;}
@@ -1570,7 +1580,8 @@
   .shoe-info .n{font-weight:700; font-size:14px;}
   .wearbar{height:6px; background:var(--asphalt-3); border-radius:999px; margin-top:6px; overflow:hidden;}
   .wearbar > div{height:100%; background:var(--hivis);}
-  .wearbar.warn > div{background:var(--danger);}
+  .wearbar.warn > div{background:var(--clay);}
+  .wearbar.over > div{background:var(--danger);}
 
 
 
@@ -2005,8 +2016,8 @@
   nav.tabbar::before{content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; background:radial-gradient(110% 80% at 10% -30%, var(--liq-sheen), transparent 55%);}
   /* (2) Gráfico de Tendencias: globito al tocar una barra y hoy encendido */
   .trend-bars{position:relative;}
-  .trend-range{display:flex; gap:6px; margin:0 0 14px;}
-  .trend-range-btn{flex:1; min-height:32px; padding:0 8px; border-radius:999px; border:1.5px solid var(--ui-edge); background:none; color:var(--mist); font:600 12px inherit; font-family:inherit; cursor:pointer; transition:background .13s ease, color .13s ease, border-color .13s ease;}
+  .trend-range{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px;}
+  .trend-range-btn{flex:1 1 auto; white-space:nowrap; min-height:32px; padding:0 12px; border-radius:999px; border:1.5px solid var(--ui-edge); background:none; color:var(--mist); font:600 12px inherit; font-family:inherit; cursor:pointer; transition:background .13s ease, color .13s ease, border-color .13s ease;}
   .trend-range-btn.on{background:var(--hivis-soft, var(--asphalt-3)); border-color:var(--hivis-text); color:var(--hivis-text);}
   .trend-range-btn:active{transform:scale(.97);}
   .trend-col{cursor:pointer;}
@@ -2459,7 +2470,7 @@
   .plan-fold.open::after{transform:rotate(180deg);}
   #plan-phase-note.plan-fold{padding:2px 34px 2px 0 !important; min-height:24px;}
   /* la línea de fase puede ocupar 2 líneas (antes se cortaba justo donde decía la carrera) */
-  #plan-phase-note.plan-fold:not(.open){white-space:normal; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  #plan-phase-note.plan-fold:not(.open){white-space:pre-line; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
   #plan-phase-note.plan-fold.open{-webkit-line-clamp:unset;}
   .ob-callout{background:var(--asphalt-2); border:1px solid var(--hivis-dim); border-radius:var(--radius-sm); padding:12px 14px; color:var(--chalk); font-size:14px; line-height:1.5;}
   .field textarea, #pain-note, #pain-update-note, #ob-healthnotes{width:100%; background:var(--asphalt-2) !important; border:1.5px solid var(--asphalt-4) !important; color:var(--chalk); padding:13px 15px !important; border-radius:var(--radius-sm); font:16px/1.4 inherit !important; resize:none !important; outline:none;}
@@ -2613,6 +2624,7 @@
   .field input[type=text]:not(:focus), .field input[type=number]:not(:focus), .field input[type=date]:not(:focus), .field input[type=email]:not(:focus), .field input[type=password]:not(:focus), .field select:not(:focus), .chat-input-bar input:not(:focus){border-color:var(--ui-edge);}
   .field textarea:not(:focus), #pain-note:not(:focus), #pain-update-note:not(:focus), #ob-healthnotes:not(:focus), select:not(:focus), #feedback-message:not(:focus){border-color:var(--ui-edge) !important;}
   .zone-input:not(:focus){border-color:var(--ui-edge);}
+  .date-box:not(.focused):not(:focus-within){border-color:var(--ui-edge);}
   .metric-input:not(:focus){border-bottom-color:var(--ui-edge);}
   select:focus, #feedback-message:focus{border-color:var(--hivis) !important;}
   /* Onboarding (el oscuro y, con su propio --ui-edge, el claro): opciones sin elegir con borde de 3:1 y "Continuar" deshabilitado legible */
@@ -2711,6 +2723,8 @@
   :root[data-theme="light"] .rd-map-fade{background:linear-gradient(to bottom, rgba(10,12,13,.16), rgba(10,12,13,0));}
   /* Lo que en oscuro es lima fino sobre negro, acá en oliva profundo */
   :root[data-theme="light"] .week-ring-fig .wr-fill{stroke:var(--hivis-line);}
+  
+  :root[data-theme="light"] .wearbar.warn > div{background:var(--clay) !important;} :root[data-theme="light"] .wearbar.over > div{background:var(--danger) !important;}
   :root[data-theme="light"] .ob-progress-fill, :root[data-theme="light"] .wearbar > div, :root[data-theme="light"] #goal-progress-bar, :root[data-theme="light"] #workout-guide-progress-bar{background:var(--hivis-line) !important;}
   :root[data-theme="light"] .trend-stroke.trend-today, :root[data-theme="light"] .week-days .wd-col.today .wd-bar{background:var(--hivis-line); box-shadow:none;}
   :root[data-theme="light"] header.top .brand .dot{background:var(--hivis-edge); box-shadow:0 0 0 3px rgba(140,190,0,.2);}
@@ -2847,7 +2861,9 @@
     :root:not([data-theme="dark"]) .rd-map-fade{background:linear-gradient(to bottom, rgba(10,12,13,.16), rgba(10,12,13,0));}
       /* Lo que en oscuro es lima fino sobre negro, acá en oliva profundo */
     :root:not([data-theme="dark"]) .week-ring-fig .wr-fill{stroke:var(--hivis-line);}
-    :root:not([data-theme="dark"]) .ob-progress-fill, :root:not([data-theme="dark"]) .wearbar > div, :root:not([data-theme="dark"]) #goal-progress-bar, :root:not([data-theme="dark"]) #workout-guide-progress-bar{background:var(--hivis-line) !important;}
+    
+  :root:not([data-theme="dark"]) .wearbar.warn > div{background:var(--clay) !important;} :root:not([data-theme="dark"]) .wearbar.over > div{background:var(--danger) !important;}
+  :root:not([data-theme="dark"]) .ob-progress-fill, :root:not([data-theme="dark"]) .wearbar > div, :root:not([data-theme="dark"]) #goal-progress-bar, :root:not([data-theme="dark"]) #workout-guide-progress-bar{background:var(--hivis-line) !important;}
     :root:not([data-theme="dark"]) .trend-stroke.trend-today, :root:not([data-theme="dark"]) .week-days .wd-col.today .wd-bar{background:var(--hivis-line); box-shadow:none;}
     :root:not([data-theme="dark"]) header.top .brand .dot{background:var(--hivis-edge); box-shadow:0 0 0 3px rgba(140,190,0,.2);}
     :root:not([data-theme="dark"]) .switch input:checked + .switch-slider{background:var(--hivis-line);}

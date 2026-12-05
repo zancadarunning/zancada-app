@@ -46,7 +46,18 @@ test('Ritmo: las barras llevan al tramo en el mapa; la fase del plan ocupa 2 lí
   assert.ok(APP.includes('data-on-click="rdPickSegment(${si})"'));
   assert.ok(APP.includes('splitIdx:i'));
   assert.match(HTML, /\.rd-seg-chip\{position:absolute;/);
-  assert.match(HTML, /#plan-phase-note\.plan-fold:not\(\.open\)\{white-space:normal; -webkit-line-clamp:2;/);
+  assert.match(HTML, /#plan-phase-note\.plan-fold:not\(\.open\)\{white-space:pre-line; -webkit-line-clamp:2;/);
   assert.match(HTML, /\.idle-map-wrap\{[^}]*animation:skeletonShine/);
   assert.ok(APP.includes('vt.finished.then(done, done)'));
+});
+
+test('Segmentos tocables con mejor/peor km, tira de ritmo en el Historial, desgaste de zapatillas por niveles y vibración en la sonda', () => {
+  assert.ok(APP.includes('data-on-click="rdPickSegment(${si})"') && APP.includes("' seg-best'") && APP.includes("' seg-worst'"));
+  assert.match(HTML, /\.rd-seg-table tr\.seg-best td:first-child\{box-shadow:inset 3px 0 0 var\(--hivis-line\)/);
+  assert.ok(APP.includes('function histPaceStripHtml(r, paceMin){') && APP.includes('${histPaceStripHtml(r, paceMin)}'));
+  assert.match(HTML, /\.hist-pace-strip\{display:flex; align-items:flex-end;/);
+  assert.ok(APP.includes("pct>=100?'over':pct>80?'warn':''") && APP.includes('min-width:6px;'));
+  assert.match(HTML, /\.wearbar\.warn > div\{background:var\(--clay\);\}/);
+  assert.match(HTML, /:root\[data-theme="light"\] \.wearbar\.warn > div\{background:var\(--clay\) !important;\}/);
+  assert.ok(APP.includes('if(atExt && !inExtreme) hapticTap();'));
 });
