@@ -1071,7 +1071,8 @@
      el contenido visualmente, pero no alcanza para contener el stacking/compositing;
      isolation:isolate sí lo encierra del todo, así nada de adentro puede pintarse por
      encima de hermanos de afuera sin importar qué transform/z-index tenga Leaflet. */
-  .idle-map-wrap{position:relative; z-index:0; isolation:isolate; height:180px; border-radius:var(--radius); overflow:hidden; margin-top:10px; border:1px solid var(--overlay-hairline); background:var(--asphalt-3);}
+  .idle-map-wrap{position:relative; z-index:0; isolation:isolate; height:180px; border-radius:var(--radius); overflow:hidden; margin-top:10px; border:1px solid var(--overlay-hairline); background:linear-gradient(90deg, var(--asphalt-3) 25%, var(--asphalt-4) 37%, var(--asphalt-3) 63%); background-size:400% 100%; animation:skeletonShine 1.4s ease infinite;}
+  @media (prefers-reduced-motion:reduce){ .idle-map-wrap{animation:none;} }
   .idle-map{height:100%; width:100%;}
   /* Crédito del mapa como texto chico, igual que en las miniaturas de Historial (.hist-map::after): sin cartel gris encima del mapa */
   .idle-map-wrap::after{content:'\00A9  Mapbox  \00A9  OpenStreetMap'; position:absolute; right:6px; bottom:3px; z-index:1000; pointer-events:none; font-size:7px; line-height:1; letter-spacing:.02em; color:rgba(20,20,20,.6); text-shadow:0 0 2px rgba(255,255,255,.9);}
@@ -1349,6 +1350,10 @@
   .rd-stat-row.rd-stat-row-2{margin-top:0; border-top:none; padding-top:14px;}
   .pace-bar-row{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
   .pace-bar-row .pace-bar-label{width:18px; font-size:13px; color:var(--mist); flex-shrink:0;}
+  .pace-bar-pick{cursor:pointer; border-radius:8px;}
+  .pace-bar-pick:active{background:var(--press);}
+  .rd-seg-chip{position:absolute; left:12px; top:12px; z-index:6; display:flex; align-items:center; gap:8px; padding:5px 6px 5px 12px; border-radius:999px; background:var(--asphalt-2); border:1.5px solid var(--hivis-line); color:var(--chalk); font-size:13px; font-weight:700; box-shadow:var(--shadow-lg);}
+  .rd-seg-chip button{width:26px; height:26px; border-radius:50%; border:none; background:var(--asphalt-3); color:var(--chalk); font-size:18px; line-height:1; cursor:pointer;}
   .pace-bar-track{flex:1; height:26px; border-radius:8px; background:var(--asphalt-3); overflow:hidden; position:relative;}
   /* A pedido del usuario, las barras de ritmo de la pestaña Ritmo se ven más
      intensas/vivas que el resto de los usos de --zoneN (mapa de la ruta,
@@ -2453,6 +2458,9 @@
   .plan-fold.open{white-space:pre-line; overflow:visible; text-overflow:clip;}
   .plan-fold.open::after{transform:rotate(180deg);}
   #plan-phase-note.plan-fold{padding:2px 34px 2px 0 !important; min-height:24px;}
+  /* la línea de fase puede ocupar 2 líneas (antes se cortaba justo donde decía la carrera) */
+  #plan-phase-note.plan-fold:not(.open){white-space:normal; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  #plan-phase-note.plan-fold.open{-webkit-line-clamp:unset;}
   .ob-callout{background:var(--asphalt-2); border:1px solid var(--hivis-dim); border-radius:var(--radius-sm); padding:12px 14px; color:var(--chalk); font-size:14px; line-height:1.5;}
   .field textarea, #pain-note, #pain-update-note, #ob-healthnotes{width:100%; background:var(--asphalt-2) !important; border:1.5px solid var(--asphalt-4) !important; color:var(--chalk); padding:13px 15px !important; border-radius:var(--radius-sm); font:16px/1.4 inherit !important; resize:none !important; outline:none;}
   .field textarea:focus, #pain-note:focus, #pain-update-note:focus, #ob-healthnotes:focus{border-color:var(--hivis) !important; box-shadow:0 0 0 3px var(--hivis-dim);}

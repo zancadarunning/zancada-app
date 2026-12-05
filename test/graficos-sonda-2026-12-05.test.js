@@ -40,3 +40,13 @@ test('franjas de zona, punto sobre la curva, contador, selector de rango y avata
 test('Correr en tema claro: la opción elegida es blanca con borde verde oliva (no gris más oscuro)', () => {
   assert.match(HTML, /:root\[data-theme="light"\] \.run-mode-card\.active\{background:var\(--asphalt-2\); border-color:var\(--hivis-line\);\}/);
 });
+
+test('Ritmo: las barras llevan al tramo en el mapa; la fase del plan ocupa 2 líneas; el mapa de Correr tiene brillo de carga; las barras del sistema cambian al terminar el fundido', () => {
+  assert.ok(APP.includes('function rdPickSegment(i){') && APP.includes('function rdApplyHighlight(idx){') && APP.includes('function rdClearHighlight(){'));
+  assert.ok(APP.includes('data-on-click="rdPickSegment(${si})"'));
+  assert.ok(APP.includes('splitIdx:i'));
+  assert.match(HTML, /\.rd-seg-chip\{position:absolute;/);
+  assert.match(HTML, /#plan-phase-note\.plan-fold:not\(\.open\)\{white-space:normal; -webkit-line-clamp:2;/);
+  assert.match(HTML, /\.idle-map-wrap\{[^}]*animation:skeletonShine/);
+  assert.ok(APP.includes('vt.finished.then(done, done)'));
+});
