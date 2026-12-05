@@ -2030,6 +2030,13 @@
   nav.tabbar::before{content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; background:radial-gradient(110% 80% at 10% -30%, var(--liq-sheen), transparent 55%);}
   /* (2) Gráfico de Tendencias: globito al tocar una barra y hoy encendido */
   .trend-bars{position:relative;}
+  .trend-delta{margin:12px 0 0; font-size:13px; font-weight:600; color:var(--mist);}
+  .trend-delta.up{color:var(--hivis-text);}
+  .hist-filters{display:flex; gap:8px; margin:0 0 14px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px;}
+  .hist-filters::-webkit-scrollbar{display:none;}
+  .hist-chip{flex:0 0 auto; white-space:nowrap; min-height:34px; padding:0 14px; border-radius:999px; border:1.5px solid var(--ui-edge); background:none; color:var(--mist); font:600 13px inherit; font-family:inherit; cursor:pointer; max-width:170px; overflow:hidden; text-overflow:ellipsis; transition:background .13s ease, color .13s ease, border-color .13s ease;}
+  .hist-chip.on{background:var(--hivis-soft, var(--asphalt-3)); border-color:var(--hivis-text); color:var(--hivis-text);}
+  .hist-chip:active{transform:scale(.97);}
   .trend-range{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px;}
   .trend-range-btn{flex:1 1 auto; white-space:nowrap; min-height:32px; padding:0 12px; border-radius:999px; border:1.5px solid var(--ui-edge); background:none; color:var(--mist); font:600 12px inherit; font-family:inherit; cursor:pointer; transition:background .13s ease, color .13s ease, border-color .13s ease;}
   .trend-range-btn.on{background:var(--hivis-soft, var(--asphalt-3)); border-color:var(--hivis-text); color:var(--hivis-text);}
@@ -4441,7 +4448,8 @@ body{overflow-wrap:break-word;}
          los inputs evita a propósito con 16px (ver el comentario grande de .field input).
          Mantiene la forma píldora (999px, un token válido) pero ahora respeta el mismo
          borde/padding/tamaño de fuente que cualquier otro campo de texto de la app. -->
-    <input type="text" id="hist-search" data-i18n-ph="hist_search_ph" data-i18n-aria="hist_search_ph" data-on-input="renderHistory()" style="width:100%; margin-bottom:14px; background:var(--asphalt-2); border:1.5px solid var(--asphalt-4); color:var(--chalk); padding:12px 16px; border-radius:999px; font-size:16px; font-family:inherit;">
+    <input type="text" id="hist-search" data-i18n-ph="hist_search_ph" data-i18n-aria="hist_search_ph" data-on-input="renderHistory()" style="width:100%; margin-bottom:10px; background:var(--asphalt-2); border:1.5px solid var(--asphalt-4); color:var(--chalk); padding:12px 16px; border-radius:999px; font-size:16px; font-family:inherit;">
+    <div class="hist-filters" id="hist-filters" role="group" style="display:none;"></div>
     <div id="history-list"></div>
   </section>
 

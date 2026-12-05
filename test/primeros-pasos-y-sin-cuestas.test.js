@@ -292,7 +292,7 @@ test('historial vacío: sin buscador ni Tendencias, solo la invitación a salir 
   const js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
   assert.ok(js.includes("el.innerHTML = stravaSyncCard + `<div class=\"card empty-card\">"));
   assert.ok(!js.includes('stravaSyncCard + trendsCard + `<div class="card empty-card">'));
-  assert.ok(js.includes("if(s) s.style.display = (state.runs && state.runs.length) ? '' : 'none';"));
+  assert.ok(js.includes("if(s) s.style.display = hasRuns ? '' : 'none';"));   // el buscador y los filtros rápidos se esconden juntos si no hay carreras
 });
 
 test('desplegables con el estilo de la app: zapatilla del detalle en pastilla y flecha propia en los formularios', () => {
