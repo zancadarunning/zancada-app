@@ -1307,6 +1307,8 @@
      referencia en vez de quedar como una tarjeta más. */
   .rd-tabs{display:flex; gap:4px; margin:0 -24px 14px; padding:0 24px 2px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; border-bottom:1px solid var(--asphalt-4);}
   .rd-tabs::-webkit-scrollbar{display:none;}
+  /* Si hay más pestañas a la derecha, el borde se desvanece (señal de que se desliza); desaparece al llegar al final. */
+  .rd-tabs.rd-tabs-more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);}
   .rd-tab-btn{background:none; border:none; color:var(--chalk); font-family:inherit; font-size:14px; font-weight:700; padding:8px 12px 12px; cursor:pointer; white-space:nowrap; border-bottom:2.5px solid transparent; flex-shrink:0;}
   .rd-tab-btn.active{color:var(--hivis-text); border-bottom-color:var(--hivis);}
   .rd-panel{display:none;}
@@ -1343,6 +1345,7 @@
   .rd-legend-labels{display:flex; justify-content:space-between; font-size:12px; color:var(--mist);}
   .rd-stat-row{display:flex; justify-content:space-around; text-align:center; margin-top:18px; padding-top:16px; border-top:1px solid var(--asphalt-3);}
   .rd-stat-row div span{display:block; font-size:19px; font-weight:800; margin-bottom:2px;}
+  .rd-stat-row.rd-stat-row-2{margin-top:0; border-top:none; padding-top:14px;}
   .pace-bar-row{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
   .pace-bar-row .pace-bar-label{width:18px; font-size:13px; color:var(--mist); flex-shrink:0;}
   .pace-bar-track{flex:1; height:26px; border-radius:8px; background:var(--asphalt-3); overflow:hidden; position:relative;}
@@ -2975,6 +2978,8 @@
   .hist-date{display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0;}
   .hist-top-right{flex:none;}
   .hist-date .tag{margin:0;}
+  /* La marca de origen (Strava, Garmin…) es un dato secundario: texto chico sin píldora, para no competir con la distancia y el ritmo. */
+  .hist-date .tag.tag-asfalto{background:none; border:none; padding:0; font-size:11px; font-weight:600; letter-spacing:.06em; color:var(--mist);}
   .hist-time{font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; color:var(--chalk); font-variant-numeric:tabular-nums;}
   /* Primeros pasos: cierre al completar los tres */
   .fs-alldone{margin-bottom:0; gap:14px;}
