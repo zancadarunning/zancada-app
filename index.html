@@ -1397,6 +1397,8 @@
   .rd-seg-table td:first-child{padding-left:0; padding-right:4px;}
   .hist-pace-strip{display:flex; align-items:flex-end; gap:2px; height:20px; margin-top:12px;}
   .hist-pace-strip i{flex:1; min-width:2px; max-width:14px; border-radius:2px; opacity:.9;}
+  /* azul de Garmin para el km más rápido: se ve igual en claro y en oscuro (antes usaba un verde que solo existía en el tema claro y en oscuro desaparecía) */
+  :root{--garmin-blue:#007CC3;}
   .rd-stat-tile.rd-stat-tile-wide{grid-column:1 / -1;}
   /* sin el contorno naranja que pone el sistema al enfocar: el campo ya cambia de borde (verde) */
   input:focus, textarea:focus, select:focus{outline:none;}
@@ -1412,12 +1414,12 @@
   @media (prefers-reduced-motion:reduce){ .plan-check-anim path{animation:none; stroke-dashoffset:0;} }
   .rd-seg-table tr.seg-pick{cursor:pointer;}
   .rd-seg-table tr.seg-pick:active td{background:var(--press);}
-  .rd-seg-table tr.seg-best td:first-child{box-shadow:inset 3px 0 0 var(--hivis-line); padding-left:8px;}
+  .rd-seg-table tr.seg-best td:first-child{box-shadow:inset 3px 0 0 var(--garmin-blue); padding-left:8px;}
   .rd-seg-table tr.seg-worst td:first-child{box-shadow:inset 3px 0 0 var(--clay); padding-left:8px;}
   .rd-seg-legend{display:flex; gap:18px; margin-top:12px; font-size:12px; color:var(--mist);}
   .rd-seg-legend span{display:inline-flex; align-items:center; gap:6px;}
   .seg-sw{display:inline-block; width:3px; height:14px; border-radius:2px;}
-  .seg-sw-best{background:var(--hivis-line);} .seg-sw-worst{background:var(--clay);}
+  .seg-sw-best{background:var(--garmin-blue);} .seg-sw-worst{background:var(--clay);}
   .rd-seg-table tr:last-child td{font-weight:800; color:var(--hivis-text);}
   .rd-chart-card{margin-bottom:16px;}
   .rd-chart-svg{width:100%; height:110px; display:block;}
