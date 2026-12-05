@@ -36,6 +36,11 @@ colors:
   light-zone3: "#7B6014"
   light-zone4: "#8B5023"
   light-zone5: "#96382C"
+  hivis-edge: "#8DB600"
+  hivis-line: "#689000"
+  zone5-fill: "#E2736A"
+  hivis-pale: "#EAF7B4"
+  ink-on-lime: "#101200"
 typography:
   display:
     fontFamily: "'Bebas Neue', sans-serif"
@@ -301,3 +306,7 @@ A small hand-drawn line — five short climbs and descents ending flat, `viewBox
 - **Glow is narrower than the Neon pass said.** The triple lime glow on the Today card, the glow on the user's chat bubbles and on the weekly trend bars were removed (Today card: 1px `--hivis-line` border, no shadow). Glow remains on lime-filled buttons, the weekly ring, the run countdown, the splash wordmark and the typing dots.
 - **One lime signal on Inicio.** The Today card's start button stays `btn-outline` on purpose; the only lime action on Inicio is the raised Correr button.
 - **Known, accepted detector findings.** The light-theme tints (`rgba(140,190,0,.4)`, `#EAF7B4`, `#9CCB00` and friends), the green/red semantic colors for done/missed marks, `Sf Pro Display` in the display stack and the avatar `<img>` without `src` (filled by JS) are intentional. The Zonda button floats over content at scroll top by design: it fades while scrolling (`.coach-fab-away`).
+
+### Color consolidation (2026-12-04)
+- Near-duplicate literals were merged into the existing tokens: `#E5736A` -> `#E2736A` (zone 5 fill), `#9CCB00` -> `#8DB600` (`--hivis-edge`, light ring), `#A6ACAF` -> `#8B9296` (`mist`, disabled text) and the light-theme lime tints (`rgba(170,215,0,.10)`, `rgba(190,235,0,.16)`, `rgba(140,190,0,.4)`, `rgba(94,143,0,.2)`, `rgba(104,144,0,.22)`) -> alphas of `#8DB600` / `#689000`.
+- `hivis-edge`, `hivis-line`, `zone5-fill`, `hivis-pale` (`#EAF7B4`) and `ink-on-lime` (`#101200`) are now documented tokens. Everything else the detector still lists (brand colors of Google sign-in, the done/missed greens and reds, the amber/blue 16% chips, the 45% black scrim) is intentional.
