@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T14:22:59Z';
+const APP_VERSION = '2026-12-05T14:39:55Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -17609,6 +17609,7 @@ async function openRunDetail(runId){
   const shortDate = new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {weekday:'long', day:'numeric', month:'long'});
   document.getElementById('rd-head-title').textContent = runTitle(r) || shortDate;
   document.getElementById('rd-head-tabs').innerHTML = `<div class="rd-tabs">${tabs.map(tb=>`<button class="rd-tab-btn" id="rd-tabbtn-${tb}" data-on-click="switchRDTab('${tb}')">${tabLabels[tb]}</button>`).join('')}</div>`;
+  rdTabsScrollHint();
   document.getElementById('run-detail-modal').scrollTop = 0;
   document.getElementById('run-detail-content').innerHTML = `
     <div class="rd-meta">
@@ -17622,6 +17623,14 @@ async function openRunDetail(runId){
   `;
   document.getElementById('run-detail-modal').style.display='block';
   switchRDTab(tabs[0]);
+}
+// Desvanece el borde derecho de las pestañas del detalle mientras haya más por ver (se actualiza al deslizar).
+function rdTabsScrollHint(){
+  const el = document.querySelector('#rd-head-tabs .rd-tabs');
+  if(!el) return;
+  const upd = () => el.classList.toggle('rd-tabs-more', el.scrollWidth - el.clientWidth > 2 && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  el.addEventListener('scroll', upd, {passive:true});
+  requestAnimationFrame(upd);
 }
 function switchRDTab(tab){
   if(!rdCurrent) return;
@@ -17940,6 +17949,14 @@ function renderRDRuta(panel){
   const paces = humanPaces(fullSplitsOnly(getDisplaySplits(r)).map(s=>s.paceMin));   // sin saltos de GPS (ritmos de menos de 2:00/km)
   const slowest = paces.length ? Math.max(...paces) : paceMin;
   const fastest = paces.length ? Math.min(...paces) : paceMin;
+  // Segunda fila con lo que haya: pulso medio y máximo, cadencia o el km más rápido (hasta 3 datos; si no hay ninguno, no se muestra)
+  const hrAvgRuta = r.avgHr || (r.hrLog && r.hrLog.length ? Math.round(r.hrLog.reduce((a, h) => a + h.bpm, 0) / r.hrLog.length) : null);
+  const extraRuta = [];
+  if(hrAvgRuta) extraRuta.push([hrAvgRuta + ' bpm', t('hist_avg_hr')]);
+  if(r.maxHr) extraRuta.push([r.maxHr + ' bpm', t('hist_max_hr')]);
+  if(r.avgCadence) extraRuta.push([Math.round(r.avgCadence) + ' spm', t('hist_cadence')]);
+  if(paces.length > 1) extraRuta.push([fmtPace(fastest) + '/' + distUnit(), t('rd_fastest')]);
+  const extraRutaHtml = extraRuta.length ? '<div class="rd-stat-row rd-stat-row-2">' + extraRuta.slice(0, 3).map(([v, l]) => '<div><span class="mono">' + escapeHtml(v) + '</span><span class="muted" style="font-size:11px;">' + escapeHtml(l) + '</span></div>').join('') + '</div>' : '';
   panel.innerHTML = `
     <div class="rd-map-full" id="rd-map-full">
       <div class="rd-map-ph" id="rd-map-ph">${routeSketchSvg(r.points)}<img class="rd-map-ph-img" src="${buildHistMapStaticUrl(r, Math.min(640, window.innerWidth || 400), 340)}" alt="" decoding="async" data-on-load="this.classList.add('loaded')" data-on-error="this.style.display='none'"></div>
@@ -17970,6 +17987,7 @@ function renderRDRuta(panel){
         <div><span class="mono">${fmtPace(paceMin)}</span><span class="muted" style="font-size:11px;">${t('run_pace_word')}/${distUnit()}</span></div>
         <div><span class="mono">${cal}</span><span class="muted" style="font-size:11px;">${t('run_calories')}</span></div>
       </div>
+      ${extraRutaHtml}
     </div>
   `;
   rdMapExpanded = false;
