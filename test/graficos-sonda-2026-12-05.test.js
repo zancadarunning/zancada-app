@@ -8,7 +8,7 @@ const APP = read('app.js');
 const HTML = read('index.html');
 
 test('el gráfico trae marcas de inicio, mitad y final, línea de promedio y sonda táctil', () => {
-  assert.ok(APP.includes('function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV, zoneFn, zoneExtra){'));
+  assert.ok(APP.includes('function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV, zoneFn, zoneExtra, xFmt){'));
   assert.ok(APP.includes('class="rd-tick rd-tick-${i}"'));
   assert.ok(APP.includes('class="rd-avg-line"'));
   assert.ok(APP.includes('function bindChartProbes(panel){'));
@@ -60,4 +60,16 @@ test('Segmentos tocables con mejor/peor km, tira de ritmo en el Historial, desga
   assert.match(HTML, /\.wearbar\.warn > div\{background:var\(--clay\);\}/);
   assert.match(HTML, /:root\[data-theme="light"\] \.wearbar\.warn > div\{background:var\(--clay\) !important;\}/);
   assert.ok(APP.includes('if(atExt && !inExtreme) hapticTap();'));
+});
+
+test('perfil de elevación, tile final ancho, Zonda en reposo, enfoque sin contorno del sistema, nombres de zapatillas en 2 líneas y celebración del récord', () => {
+  assert.ok(APP.includes('function rdElevationSeries(r){') && APP.includes("infoBtnHtml('elevchart')") && APP.includes('if(hasHrSeries || hasPaceSeries || elev) tabs.push(\'graficos\');'));
+  assert.ok(APP.includes('rd-stat-tile-wide'));
+  assert.match(HTML, /\.rd-stat-tile\.rd-stat-tile-wide\{grid-column:1 \/ -1;\}/);
+  assert.ok(APP.includes("fabWrap.classList.add('coach-fab-idle')"));
+  assert.match(HTML, /\.coach-fab-wrap\.coach-fab-idle \.coach-fab svg\{transform:scale\(\.62\);/);
+  assert.match(HTML, /input:focus, textarea:focus, select:focus\{outline:none;\}/);
+  assert.match(HTML, /\.shoe-name\{white-space:normal; display:-webkit-box; -webkit-line-clamp:2;/);
+  assert.ok(APP.includes("prCard.classList.add('sum-pr-celebrate')"));
+  assert.match(HTML, /\.sum-pr\.sum-pr-celebrate \.sum-pr-medal\{animation:medalPop/);
 });
