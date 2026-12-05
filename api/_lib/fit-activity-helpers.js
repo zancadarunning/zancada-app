@@ -39,6 +39,8 @@
 // cualquier error) -- revisar los logs de Vercel ("fit: no se pudo leer...") como primer
 // paso, mismo criterio que ya se usó para depurar el formato real de COROS.
 
+const { elevationGainLoss } = require('./elevation');
+
 let fitSdkPromise = null;
 function loadFitSdk() {
   if (!fitSdkPromise) fitSdkPromise = import('@garmin/fitsdk');
@@ -120,11 +122,8 @@ function buildSplitsAndSeriesFromFitRecords(records) {
     const paceMin = segDistKm > 0 ? (segTime / 60) / segDistKm : 0;
     let elevGain = 0;
     if (altArr) {
-      for (let j = fromIdx + 1; j <= toIdx; j++) {
-        if (altArr[j] == null || altArr[j - 1] == null) continue;
-        const d = altArr[j] - altArr[j - 1];
-        if (d > 0) elevGain += d;
-      }
+      const eg = elevationGainLoss(altArr.slice(fromIdx, toIdx + 1));   // alisado y con umbral de 3 m, igual que las carreras grabadas en la app
+      if (eg) elevGain = eg.gain;
     }
     let avgHr = null;
     if (hrArr) {
@@ -188,13 +187,8 @@ function buildSplitsAndSeriesFromFitRecords(records) {
   if (altArr) {
     const cleanAlt = altArr.filter(v => v != null);
     if (cleanAlt.length > 1) {
-      elevationGain = 0; elevationLoss = 0;
-      for (let j = 1; j < altArr.length; j++) {
-        if (altArr[j] == null || altArr[j - 1] == null) continue;
-        const d = altArr[j] - altArr[j - 1];
-        if (d > 0) elevationGain += d; else elevationLoss += -d;
-      }
-      elevationGain = Math.round(elevationGain); elevationLoss = Math.round(elevationLoss);
+      const eg = elevationGainLoss(altArr);
+      if (eg) { elevationGain = Math.round(eg.gain); elevationLoss = Math.round(eg.loss); }
     }
   }
 
