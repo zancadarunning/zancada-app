@@ -310,3 +310,7 @@ A small hand-drawn line — five short climbs and descents ending flat, `viewBox
 ### Color consolidation (2026-12-04)
 - Near-duplicate literals were merged into the existing tokens: `#E5736A` -> `#E2736A` (zone 5 fill), `#9CCB00` -> `#8DB600` (`--hivis-edge`, light ring), `#A6ACAF` -> `#8B9296` (`mist`, disabled text) and the light-theme lime tints (`rgba(170,215,0,.10)`, `rgba(190,235,0,.16)`, `rgba(140,190,0,.4)`, `rgba(94,143,0,.2)`, `rgba(104,144,0,.22)`) -> alphas of `#8DB600` / `#689000`.
 - `hivis-edge`, `hivis-line`, `zone5-fill`, `hivis-pale` (`#EAF7B4`) and `ink-on-lime` (`#101200`) are now documented tokens. Everything else the detector still lists (brand colors of Google sign-in, the done/missed greens and reds, the amber/blue 16% chips, the 45% black scrim) is intentional.
+
+### Information buttons (2026-12-05)
+- Every metric or setting that needs explaining has a small circled-"i" button (`.info-btn`, 19px icon) next to its title, in a `.info-row`. One shared sheet (`#info-modal`) shows the text; the copy lives in the locales as `info_<topic>_t` / `info_<topic>_b` (paragraphs separated by a blank line). Dynamic templates use `infoBtnHtml('topic')`; static HTML uses `openInfo('topic')`. Zone chips open the existing zones sheet.
+- The button always sits outside any `data-i18n` element (a language change would wipe it) and only takes fixed topic keys, never free text.

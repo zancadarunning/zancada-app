@@ -60,7 +60,7 @@ test('onboarding: el texto ya no promete "menos de un minuto" (son hasta 17 preg
 });
 
 test('títulos de paneles con el estilo Subtitle (Bebas queda para las pestañas y los números destacados)', () => {
-  assert.ok(APP.includes('<h2 class="subtitle" style="font-size:22px; margin-bottom:2px;">${t(\'ach_title\')}</h2>'));
+  assert.ok(APP.includes('<h2 class="subtitle" style="font-size:22px; margin:0;">${t(\'ach_title\')}</h2>'));
   assert.ok(HTML.includes('<h2 class="subtitle" data-i18n="heat_title"></h2>'));
   assert.match(CSS, /\.ss-card\{[^}]*border-radius:var\(--radius\);/);
 });
