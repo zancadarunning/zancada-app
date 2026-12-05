@@ -75,9 +75,14 @@ const { decodeFitRecords, buildSplitsAndSeriesFromFitRecords, buildPointsFromFit
 async function fetchFitSplits(fitUrl, accessToken){
   if (!fitUrl) return emptyFitResult();
   try {
-    const res = await fetchWithTimeout(fitUrl, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} });
+    // La URL viene en la respuesta de Wahoo: solo https, y el token solo se manda a los dominios de la marca (una URL firmada de otro host no lo recibe).
+    let host = '';
+    try { const u = new URL(fitUrl); if (u.protocol !== 'https:') return emptyFitResult(); host = u.hostname.toLowerCase(); } catch (e) { return emptyFitResult(); }
+    const brandHost = host === 'wahooligan.com' || host.endsWith('.wahooligan.com') || host === 'wahoofitness.com' || host.endsWith('.wahoofitness.com');
+    const res = await fetchWithTimeout(fitUrl, { headers: accessToken && brandHost ? { Authorization: `Bearer ${accessToken}` } : {} });
     // _failed: falla pasajera (límite de uso, servicio caído, token) -> el llamador no marca el entreno como "completo" y se reintenta. Un 404 (sin archivo) sí es definitivo.
     if (!res.ok) return (res.status === 429 || res.status === 401 || res.status === 408 || res.status >= 500) ? Object.assign(emptyFitResult(), { _failed: true }) : emptyFitResult();
+    if (Number(res.headers && res.headers.get && res.headers.get('content-length')) > 20 * 1024 * 1024) return emptyFitResult();   // un FIT enorme no se carga entero en memoria
     const buf = Buffer.from(await res.arrayBuffer());
     const records = await decodeFitRecords(buf);
     const result = buildSplitsAndSeriesFromFitRecords(records);

@@ -18,14 +18,14 @@ test('delete-account: de verdad llama a deauthorize de Strava (antes faltaba el 
     const u = String(url), method = (opts && opts.method) || 'GET';
     calls.push(method + ' ' + u.split('?')[0]);
     const ok = (data, status = 200) => ({ ok: status < 400, status, json: async () => data, text: async () => JSON.stringify(data) });
-    if (u.includes('/auth/v1/user')) return ok({ id: 'u1', email: 'a@b.com', email_confirmed_at: '2026-01-01' });
+    if (u.includes('/auth/v1/user')) return ok({ id: 'u1', email: 'a@b.com', email_confirmed_at: '2026-01-01', app_metadata: { provider: 'email' } });
     if (u.includes('/rest/v1/strava_connections') && method === 'GET') return ok([{ access_token: encToken('tok'), refresh_token: encToken('ref'), expires_at: Math.floor(Date.now() / 1000) + 3600 }]);
     if (u.includes('/rest/v1/') && method === 'GET') return ok([]);
     return ok({});
   };
   try {
     const res = { code: null, body: null, setHeader() {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; } };
-    await handler({ method: 'POST', headers: { authorization: 'Bearer t', origin: 'https://zancada.org' }, body: { mode: 'data' } }, res);
+    await handler({ method: 'POST', headers: { authorization: 'Bearer h.' + Buffer.from(JSON.stringify({ amr: [{ timestamp: Math.floor(Date.now() / 1000) }] })).toString('base64url') + '.s', origin: 'https://zancada.org' }, body: { mode: 'data' } }, res);
     assert.equal(res.code, 200, JSON.stringify(res.body));
     assert.ok(calls.includes('POST https://www.strava.com/oauth/deauthorize'), 'no se revocó el permiso en Strava: ' + calls.join(' | '));
   } finally { global.fetch = realFetch; }

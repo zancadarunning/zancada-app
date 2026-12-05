@@ -61,7 +61,7 @@ module.exports = withSentry(async (req, res) => {
 
   // Cuentas de Google/Apple (sin contraseña): si el ingreso no es reciente, hace falta un código de 6 dígitos que se manda al mail verificado (ver api/_lib/delete-code.js).
   // Una sesión robada o vieja ya no alcanza para borrar todo. action:'send-code' pide el código; al borrar se manda como "code".
-  const oauthNeedsCode = !!auth.provider && auth.provider !== 'email' && !verifyUser.isRecentAuth(auth, 600);
+  const oauthNeedsCode = auth.provider !== 'email' && !verifyUser.isRecentAuth(auth, 600);   // proveedor nulo o desconocido también exige el código (antes se saltaba la reautenticación)
   const codeHeaders = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
   if (req.body && req.body.action === 'send-code') {
     if (!oauthNeedsCode) { res.status(200).json({ needed: false }); return; }
