@@ -23,7 +23,7 @@ test('el menú de Perfil usa un icono de barras (no el ⓘ) para las zonas de fr
 });
 
 test('las etiquetas del anillo semanal se corren para no quedar bajo el botón flotante de Zonda', () => {
-  assert.match(HTML, /\.week-ring-stats \.ws-row \.l\{margin-right:24px;\}/);
+  assert.match(HTML, /\.week-ring-stats \.ws-row \.l\{margin-right:40px;\}/);
 });
 
 test('la etiqueta de la semana y la línea de fase comparten franja (#plan-meta)', () => {

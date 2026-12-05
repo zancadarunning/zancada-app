@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T17:23:32Z';
+const APP_VERSION = '2026-12-05T17:55:43Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -4537,15 +4537,23 @@ function syncSystemBars(){
 }
 function applyTheme(pref){
   try{ localStorage.setItem(THEME_KEY, pref); }catch(e){}
-  // fundido corto entre temas (la clase se saca sola a los 350 ms)
+  const swap = () => {
+    if(pref==='light' || pref==='dark') document.documentElement.setAttribute('data-theme', pref);
+    else document.documentElement.removeAttribute('data-theme');
+    const isLight = pref==='light' || (pref!=='dark' && window.matchMedia('(prefers-color-scheme: light)').matches);
+    const meta = document.getElementById('theme-color-meta');
+    if(meta) meta.setAttribute('content', isLight ? '#F2F4EC' : '#0A0A0A');
+    [...document.getElementById('theme-toggle').children].forEach(c=>c.classList.toggle('active', c.dataset.v===pref));
+    syncSystemBars();
+  };
+  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Un solo fundido de toda la pantalla (View Transitions): no deja elementos a medio cambiar, a diferencia de animar el color de cada uno.
+  if(!reduced && typeof document.startViewTransition === 'function'){
+    try{ document.startViewTransition(swap); return; }catch(e){}
+  }
+  // Respaldo: fundido corto elemento por elemento (la clase se saca sola a los 350 ms)
   try{ const root = document.documentElement; root.classList.add('theme-fade'); clearTimeout(applyTheme._t); applyTheme._t = setTimeout(()=>root.classList.remove('theme-fade'), 350); }catch(e){}
-  if(pref==='light' || pref==='dark') document.documentElement.setAttribute('data-theme', pref);
-  else document.documentElement.removeAttribute('data-theme');
-  const isLight = pref==='light' || (pref!=='dark' && window.matchMedia('(prefers-color-scheme: light)').matches);
-  const meta = document.getElementById('theme-color-meta');
-  if(meta) meta.setAttribute('content', isLight ? '#F2F4EC' : '#0A0A0A');
-  [...document.getElementById('theme-toggle').children].forEach(c=>c.classList.toggle('active', c.dataset.v===pref));
-  syncSystemBars();
+  swap();
 }
 document.getElementById('theme-toggle').addEventListener('click', e=>{
   const c=e.target.closest('.choice'); if(!c) return;
@@ -17615,6 +17623,11 @@ function zoneStrokeVar(n){
   const s = (getComputedStyle(document.documentElement).getPropertyValue('--zone'+n+'-stroke') || '').trim();
   return s || zoneColorVar(n);
 }
+// Color de TRAZO para líneas de gráfico: en el tema claro los rellenos de zona (verde, amarillo...) no llegan a 3:1 sobre blanco, así que la línea usa el tono oscuro de la zona.
+function zoneLineVar(n){
+  if(isLightThemeNow()){ const v = (getComputedStyle(document.documentElement).getPropertyValue('--zone'+n) || '').trim(); if(v) return v; }
+  return zoneColorVar(n);
+}
 function zoneColorVar(n){
   return (getComputedStyle(document.documentElement).getPropertyValue('--zone'+n+'-fill') || '').trim() || '#8B9296';
 }
@@ -18682,7 +18695,7 @@ function renderRDGraficos(panel){
   let html = '';
   rdChartData = {};
   if(rdCurrent.hasHrSeries){
-    const hrColor = zoneColorVar(5);
+    const hrColor = zoneLineVar(5);
     const maxHr = r.maxHr || Math.max(...r.series.hr.filter(v=>v!=null));
     const zoneMin = computeZoneMinutes(r.series.t, r.series.hr, classifyHR);
     html += `<div class="card rd-chart-card">
@@ -18701,7 +18714,7 @@ function renderRDGraficos(panel){
     </div>`;
   }
   if(rdCurrent.hasPaceSeries){
-    const paceColor = zoneColorVar(2);
+    const paceColor = zoneLineVar(2);
     const fastest = Math.min(...r.series.paceMin.filter(v=>v!=null));
     const zoneMin = computeZoneMinutes(r.series.t, r.series.paceMin, classifyPaceRelative, paceMin);
     html += `<div class="card rd-chart-card">

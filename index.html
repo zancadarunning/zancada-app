@@ -1869,7 +1869,7 @@
   .ws-row .n{font-family:'JetBrains Mono',monospace; font-size:19px; font-weight:800;}
   .ws-row .l{font-size:11px; color:var(--mist); text-transform:uppercase; letter-spacing:.05em; text-align:right;}
   /* El botón flotante de Zonda queda sobre el borde derecho de la tarjeta al abrir Inicio: las etiquetas se corren para que no las tape. */
-  .week-ring-stats .ws-row .l{margin-right:24px;}
+  .week-ring-stats .ws-row .l{margin-right:40px;}
   @media (prefers-reduced-motion:reduce){ .week-ring-fig .wr-fill{transition:none;} }
 
   /* ===== Segunda pasada de diseño 2026-10-08 ===== */
@@ -2001,7 +2001,7 @@
   /* (2) Gráfico de Tendencias: globito al tocar una barra y hoy encendido */
   .trend-bars{position:relative;}
   .trend-range{display:flex; gap:6px; margin:0 0 14px;}
-  .trend-range-btn{flex:1; min-height:32px; padding:0 8px; border-radius:999px; border:1.5px solid var(--asphalt-4); background:none; color:var(--mist); font:600 12px inherit; font-family:inherit; cursor:pointer; transition:background .13s ease, color .13s ease, border-color .13s ease;}
+  .trend-range-btn{flex:1; min-height:32px; padding:0 8px; border-radius:999px; border:1.5px solid var(--ui-edge); background:none; color:var(--mist); font:600 12px inherit; font-family:inherit; cursor:pointer; transition:background .13s ease, color .13s ease, border-color .13s ease;}
   .trend-range-btn.on{background:var(--hivis-soft, var(--asphalt-3)); border-color:var(--hivis-text); color:var(--hivis-text);}
   .trend-range-btn:active{transform:scale(.97);}
   .trend-col{cursor:pointer;}
@@ -2584,18 +2584,19 @@
   .rd-ax-top{top:0;} .rd-ax-bot{bottom:0;}
   /* Marcas de tiempo, promedio y valor al tocar */
   .rd-chart-wrap{touch-action:pan-y; -webkit-user-select:none; user-select:none;}
-  .rd-chart-wrap{padding-top:26px;}
-  .rd-ax-top{top:26px;}
+  .rd-chart-wrap{padding-top:14px;}
+  .rd-ax-top{top:14px;}
   .rd-ax-bot{bottom:20px;}
   .rd-ticks{display:flex; justify-content:space-between; margin-top:4px; font:11px 'JetBrains Mono',monospace; color:var(--mist-dim);}
   .rd-avg-line{stroke:var(--mist-dim); stroke-width:1; stroke-dasharray:4 4; vector-effect:non-scaling-stroke; opacity:.7;}
   .rd-probe{display:none; position:absolute; top:0; bottom:20px; width:0; pointer-events:none; z-index:2;}
-  .rd-probe-line{position:absolute; left:-.75px; top:22px; bottom:0; width:1.5px; background:var(--mist);}
+  .rd-probe-line{position:absolute; left:-.75px; top:-2px; bottom:0; width:1.5px; background:var(--mist);}
   .rd-probe-dot{position:absolute; left:-5px; width:10px; height:10px; margin-top:-5px; border-radius:50%; border:2px solid var(--asphalt-2);}
-  .rd-probe-tip{position:absolute; top:0; left:-8px; white-space:nowrap; padding:3px 8px; border-radius:8px; background:var(--asphalt-3); border:1px solid var(--asphalt-4); color:var(--mist); font:600 11px 'JetBrains Mono',monospace;}
+  .rd-probe-tip{position:absolute; top:-26px; left:-8px; white-space:nowrap; padding:3px 8px; border-radius:8px; background:var(--asphalt-3); border:1px solid var(--asphalt-4); color:var(--mist); font:600 11px 'JetBrains Mono',monospace;}
   .rd-probe-tip.rd-probe-tip-left{left:auto; right:-8px;}
   /* Cambio de tema con un fundido corto (solo durante el cambio) */
   html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after{transition:background-color .2s ease, color .2s ease, border-color .2s ease, fill .2s ease, stroke .2s ease, box-shadow .2s ease !important;}
+  ::view-transition-old(root), ::view-transition-new(root){animation-duration:.25s; animation-timing-function:ease;}
   @media (prefers-reduced-motion:reduce){ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after{transition:none !important;} }
 
   /* Bordes de campos y pista del interruptor apagado con contraste de 3:1 (WCAG 1.4.11): --ui-edge (en claro lo redefine el bloque de abajo).
@@ -2729,6 +2730,7 @@
   :root[data-theme="light"] #app-version-text{opacity:1 !important;}
   :root[data-theme="light"] .trend-avg{opacity:1; border-top-color:var(--ui-edge);}
   :root[data-theme="light"] .run-mode-card.active .muted{color:#3F4636 !important;}
+  :root[data-theme="light"] .run-mode-card.active{background:var(--asphalt-2); border-color:var(--hivis-line);}
   :root[data-theme="light"] .rd-score-check{background:var(--zone2);}
   :root[data-theme="light"] #offline-banner{color:#fff;}
   /* Onboarding en claro: opciones sin elegir con borde visible, "Continuar" deshabilitado legible, selector de deporte con el mismo botón negro */
@@ -2864,6 +2866,7 @@
     :root:not([data-theme="dark"]) #app-version-text{opacity:1 !important;}
     :root:not([data-theme="dark"]) .trend-avg{opacity:1; border-top-color:var(--ui-edge);}
     :root:not([data-theme="dark"]) .run-mode-card.active .muted{color:#3F4636 !important;}
+    :root:not([data-theme="dark"]) .run-mode-card.active{background:var(--asphalt-2); border-color:var(--hivis-line);}
     :root:not([data-theme="dark"]) .rd-score-check{background:var(--zone2);}
     :root:not([data-theme="dark"]) #offline-banner{color:#fff;}
     /* Onboarding en claro: opciones sin elegir con borde visible, "Continuar" deshabilitado legible, selector de deporte con el mismo botón negro */

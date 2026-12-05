@@ -36,3 +36,7 @@ test('franjas de zona, punto sobre la curva, contador, selector de rango y avata
   assert.ok(head.includes('d="M21.5 25.5 a2.5 2.5 0 0 1 5 0 v9 a2.5 2.5 0 0 1 -5 0 z"'), 'mismos ojos que el de Inicio');
   assert.ok(head.includes('class="mascot-body"'));
 });
+
+test('Correr en tema claro: la opción elegida es blanca con borde verde oliva (no gris más oscuro)', () => {
+  assert.match(HTML, /:root\[data-theme="light"\] \.run-mode-card\.active\{background:var\(--asphalt-2\); border-color:var\(--hivis-line\);\}/);
+});
