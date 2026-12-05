@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T17:55:43Z';
+const APP_VERSION = '2026-12-05T18:17:27Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -4544,16 +4544,17 @@ function applyTheme(pref){
     const meta = document.getElementById('theme-color-meta');
     if(meta) meta.setAttribute('content', isLight ? '#F2F4EC' : '#0A0A0A');
     [...document.getElementById('theme-toggle').children].forEach(c=>c.classList.toggle('active', c.dataset.v===pref));
-    syncSystemBars();
   };
   const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   // Un solo fundido de toda la pantalla (View Transitions): no deja elementos a medio cambiar, a diferencia de animar el color de cada uno.
   if(!reduced && typeof document.startViewTransition === 'function'){
-    try{ document.startViewTransition(swap); return; }catch(e){}
+    // las barras del sistema se cambian al TERMINAR el fundido (si no, se ponen del otro color de golpe mientras la pantalla todavía se desvanece)
+    try{ const vt = document.startViewTransition(swap); const done = () => syncSystemBars(); if(vt && vt.finished && vt.finished.then) vt.finished.then(done, done); else setTimeout(done, 300); return; }catch(e){}
   }
   // Respaldo: fundido corto elemento por elemento (la clase se saca sola a los 350 ms)
   try{ const root = document.documentElement; root.classList.add('theme-fade'); clearTimeout(applyTheme._t); applyTheme._t = setTimeout(()=>root.classList.remove('theme-fade'), 350); }catch(e){}
   swap();
+  syncSystemBars();
 }
 document.getElementById('theme-toggle').addEventListener('click', e=>{
   const c=e.target.closest('.choice'); if(!c) return;
@@ -11493,7 +11494,7 @@ function renderPlan(){
   // las otras notas de esta función solo se muestra en la semana actual.
   const phaseText = wd.mode === 'current' ? phaseLineText(state.phaseNow) : '';
   phaseNote.textContent = phaseText;
-  phaseNote.style.display = phaseText ? 'block' : 'none';
+  phaseNote.style.display = phaseText ? '-webkit-box' : 'none';   // -webkit-box: permite recortar a 2 líneas (ver #plan-phase-note en el CSS)
   { const row = document.getElementById('plan-phase-row'); if(row) row.style.display = phaseText ? 'flex' : 'none'; }
   // Pasada la carrera objetivo (post / maintenance), aviso con botón para elegir una meta nueva:
   // mismo criterio de semana actual. El texto es fijo (data-i18n en index.html), sin interpolar.
@@ -17578,6 +17579,7 @@ function animateHistTrendBars(){
 }
 
 let detailMap = null;
+let rdSegs = [], rdPolylines = [], rdHlIdx = null;   // tramos de la ruta (uno por parcial) y el que está resaltado desde la pestaña Ritmo
 // Parciales COMPLETOS y con ritmo creíble: el último tramo suelto (0,4 km) y un parcial con GPS roto (ritmo de 40 min/km) distorsionan el ritmo máximo/mínimo y el veredicto de la segunda mitad.
 function fullSplitsOnly(splits){
   return (splits || []).filter(s => s && s.paceMin > 0 && s.paceMin < 20 && (isNaN(parseFloat(s.km)) || Number.isInteger(parseFloat(s.km))));
@@ -17804,7 +17806,7 @@ function buildColoredRouteSegments(r){
     if(chunk.length>=2){
       const zone = classifyPaceRelative(split.paceMin, avgPace);
       const curved = chunk.length>=3 ? catmullRomCurve(chunk) : chunk;
-      segs.push({latlngs:curved.map(p=>[p.lat,p.lon]), color: zoneStrokeVar(zone)});
+      segs.push({latlngs:curved.map(p=>[p.lat,p.lon]), color: zoneStrokeVar(zone), splitIdx:i});
     }
     startIdx = idx;
   });
@@ -18062,6 +18064,7 @@ function renderRDRuta(panel){
   setTimeout(async ()=>{
     if(detailMap){ detailMap.remove(); detailMap=null; }
     const segs = buildColoredRouteSegments(r);
+    rdSegs = segs; rdPolylines = []; rdHlIdx = null;
     const allLatLngs = [];
     segs.forEach(seg => allLatLngs.push(...seg.latlngs));
     // 1) mapa vectorial (nítido a cualquier densidad de pantalla); 2) si no se pudo, el de imágenes de siempre
@@ -18074,7 +18077,7 @@ function renderRDRuta(panel){
       detailMap = L.map('rd-route-map', {zoomControl:false, attributionControl:true});
       mapboxTileLayer().addTo(detailMap);
       slimMapAttribution(detailMap);
-      segs.forEach(seg=>{ L.polyline(seg.latlngs, {color:seg.color, weight:3.5, lineCap:'round', lineJoin:'round'}).addTo(detailMap); });
+      segs.forEach(seg=>{ const pl = L.polyline(seg.latlngs, {color:seg.color, weight:3.5, lineCap:'round', lineJoin:'round'}).addTo(detailMap); rdPolylines.push({pl, i:seg.splitIdx}); });
       rdMapHidePlaceholder();
       rdMapProgrammaticMoveAt = Date.now();
       if(allLatLngs.length) detailMap.fitBounds(L.latLngBounds(allLatLngs), {padding:[20,20]});
@@ -18102,7 +18105,7 @@ async function initDetailMapGl(segs, allLatLngs){
   const el = document.getElementById('rd-route-map');
   if(!el || !allLatLngs.length) return null;
   const map = newGlMap(el, MAPBOX_STYLE);
-  const features = segs.map(seg => ({type:'Feature', properties:{color: seg.color}, geometry:{type:'LineString', coordinates: seg.latlngs.map(p => [p[1], p[0]])}}));
+  const features = segs.map(seg => ({type:'Feature', properties:{color: seg.color, i: seg.splitIdx == null ? -1 : seg.splitIdx}, geometry:{type:'LineString', coordinates: seg.latlngs.map(p => [p[1], p[0]])}}));
   map.on('load', () => {
     map.addSource('route', {type:'geojson', data:{type:'FeatureCollection', features}});
     map.addLayer({id:'route-casing', type:'line', source:'route', layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':'#ffffff','line-width':5.5,'line-opacity':0.9}});
@@ -18206,8 +18209,58 @@ document.addEventListener('touchend', ()=>{
   rdMapDragging = false;
   rdMapDragAxisLocked = false;
 }, {passive:true});
+// Resalta un tramo (un parcial) de la ruta: los demás se atenúan. idx null = todos normales.
+function rdApplyHighlight(idx){
+  rdHlIdx = idx;
+  try{
+    if(detailMap && detailMap.isGl && detailMap.map.getLayer && detailMap.map.getLayer('route')){
+      const m = detailMap.map;
+      const op = idx == null ? 1 : ['case', ['==', ['get', 'i'], idx], 1, 0.18];
+      m.setPaintProperty('route', 'line-opacity', op);
+      m.setPaintProperty('route-casing', 'line-opacity', idx == null ? 0.9 : ['case', ['==', ['get', 'i'], idx], 0.9, 0.15]);
+      m.setPaintProperty('route', 'line-width', idx == null ? 3.2 : ['case', ['==', ['get', 'i'], idx], 5, 3.2]);
+    } else {
+      rdPolylines.forEach(o => o.pl.setStyle({opacity: idx == null || o.i === idx ? 1 : 0.2, weight: idx != null && o.i === idx ? 5.5 : 3.5}));
+    }
+  }catch(e){}
+}
+function rdRemoveSegChip(){ const chip = document.getElementById('rd-seg-chip'); if(chip && chip.parentNode) chip.parentNode.removeChild(chip); }
+function rdClearHighlight(){
+  if(rdHlIdx == null) return;
+  rdRemoveSegChip();
+  rdApplyHighlight(null);
+  rdRecenterMap();
+}
+// Tocar una barra de la pestaña Ritmo: va a la pestaña Ruta y deja resaltado ese tramo.
+function rdPickSegment(i){
+  if(!rdCurrent) return;
+  if(rdHlIdx === i){ switchRDTab('ruta'); rdClearHighlight(); return; }
+  const seg = rdSegs.find(s => s.splitIdx === i);
+  const split = rdCurrent.r.splits && rdCurrent.r.splits[i];
+  if(!seg || !split) return;
+  haptic(8);
+  switchRDTab('ruta');
+  const go = () => {
+    if(!detailMap) return false;
+    rdApplyHighlight(i);
+    rdMapProgrammaticMoveAt = Date.now();
+    try{ detailMap.fitBounds(L.latLngBounds(seg.latlngs), {padding:[50,50], maxZoom:17}); }catch(e){}
+    const host = document.getElementById('rd-map-full');
+    if(host){
+      const unit = displaySplitsAreMiles(rdCurrent.r, getDisplaySplits(rdCurrent.r)) ? 'mi' : 'km';
+      rdRemoveSegChip();
+      const chip = document.createElement('div');
+      chip.id = 'rd-seg-chip'; chip.className = 'rd-seg-chip';
+      chip.innerHTML = '<span class="mono">' + String(i + 1) + ' ' + unit + ' · ' + escapeHtml(fmtPace(split.paceMin)) + '/' + escapeHtml(distUnit()) + '</span><button type="button" aria-label="' + escapeHtml(t('aria_close')) + '" data-on-click="rdClearHighlight()">×</button>';
+      host.appendChild(chip);
+    }
+    return true;
+  };
+  if(!go()) setTimeout(go, 700); else setTimeout(() => { if(rdHlIdx === i) rdApplyHighlight(i); }, 900);   // reintenta: el mapa vectorial puede terminar de cargar después
+}
 function rdRecenterMap(){
   if(!detailMap || !rdCurrent) return;
+  if(rdHlIdx != null){ rdRemoveSegChip(); rdApplyHighlight(null); }
   document.querySelector('.rd-map-controls button')?.classList.remove('visible');
   const pts = rdCurrent.r.points;
   if(pts && pts.length){
@@ -18230,6 +18283,8 @@ function renderRDRitmo(panel){
   const fullPaces = humanPaces(fullSplitsOnly(splits).map(s=>s.paceMin));
   const fastest = fullPaces.length ? Math.min(...fullPaces) : paceMin;
   const pacingAnalysis = analyzeSplitPacing(splits);
+  // con ruta y tramos de la propia carrera (no en millas ni sin GPS) cada barra se puede tocar para verla en el mapa
+  const canPickSeg = !!(r.points && r.points.length > 1 && r.splits && r.splits.length === splits.length && !displaySplitsAreMiles(r, splits));
   panel.innerHTML = `
     ${runHighlightBlock(r)}
     <div style="display:flex; justify-content:space-around; text-align:center; margin-bottom:20px;">
@@ -18239,10 +18294,11 @@ function renderRDRitmo(panel){
     ${pacingAnalysis ? `<p style="font-weight:700; margin-bottom:${pacingDetailText(splits) ? 4 : 14}px; font-size:14px;">${(pacingStats(splits) && pacingStats(splits).cv > 12) ? t('rd_irregular') : t('hist_split_'+pacingAnalysis.kind)}</p>` : ''}
     ${pacingAnalysis && pacingDetailText(splits) ? `<p class="muted" style="margin:0 0 14px; font-size:13px;">${pacingDetailText(splits)}</p>` : ''}
     <div class="muted" style="font-size:11px; margin-bottom:8px; display:flex; justify-content:space-between;"><span>${unitLabel}</span><span>${t('run_pace_word')} (/${distUnit()})</span></div>
-    ${splits.map(s=>{
+    ${splits.map((s, si)=>{
       const zone = classifyPaceRelative(s.paceMin, paceMin);
       const widthPct = s.paceMin>0 ? Math.max(30, Math.min(100, (Math.min(...splitPaces, paceMin) / s.paceMin) * 100)) : 30;   // más largo = más rápido
-      return `<div class="pace-bar-row">
+      const pickable = canPickSeg;
+      return `<div class="pace-bar-row${pickable ? ' pace-bar-pick' : ''}"${pickable ? ` role="button" tabindex="0" data-on-click="rdPickSegment(${si})"` : ''}>
         <div class="pace-bar-label">${s.km}</div>
         <div class="pace-bar-track"><div class="pace-bar-fill" style="width:${widthPct}%; background:${zoneColorVar(zone)}; color:${zoneInkVar(zone)};">${fmtPace(s.paceMin)}</div></div>
       </div>`;

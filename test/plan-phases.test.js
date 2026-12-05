@@ -1808,7 +1808,7 @@ test('plan en pantalla: en la semana actual (offset 0) el aviso sí se muestra (
   assert.equal(app.getWeekData(0).mode, 'current');
   app.renderPlan();
   assert.ok(els['plan-phase-note'].textContent.length > 0);
-  assert.equal(els['plan-phase-note'].style.display, 'block');
+  assert.equal(els['plan-phase-note'].style.display, '-webkit-box');
 });
 
 test('index.html tiene el elemento #plan-phase-note que busca renderPlan (el DOM de mentira no detectaría un id distinto)', () => {
