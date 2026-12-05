@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T00:03:48Z';
+const APP_VERSION = '2026-12-05T00:13:44Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -7450,6 +7450,42 @@ function syncPrimaryEvent(){
   const next = list.find(e => e.date >= today) || null;
   state.event = next ? {name: next.name, date: next.date, type: next.type, distanceKm: next.distanceKm} : null;
 }
+// Carreras que ya pasaron: salen de "Próximos eventos" pero su nombre y distancia se guardan acá (state.pastEvents, las últimas 40) para que el Plan de esa semana y el Historial sigan diciendo "Under Armour 15K" y no "Carrera extra".
+const MAX_PAST_EVENTS = 40;
+function archivePastEvents(past){
+  const out = Array.isArray(state.pastEvents) ? state.pastEvents.filter(e => e && typeof e.date === 'string' && typeof e.name === 'string') : [];
+  (past || []).forEach(e => {
+    if(!e || !e.date || !e.name) return;
+    if(out.some(x => x.date === e.date && x.name === e.name)) return;
+    out.push({name: String(e.name).slice(0, 80), date: e.date, type: e.type, distanceKm: e.distanceKm});
+  });
+  out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  state.pastEvents = out.slice(-MAX_PAST_EVENTS);
+}
+function pastEventOn(iso){ return (state.pastEvents || []).find(e => e && e.date === iso) || null; }
+// El evento de un día: la carrera cargada ahora (state.event) o una ya archivada.
+function eventForDate(iso){
+  if(!iso) return null;
+  if(state.event && state.event.date === iso) return state.event;
+  return pastEventOn(iso);
+}
+// Nombre de la carrera a la que corresponde una salida (la del evento de ese día, si la distancia es parecida) o ''.
+function raceNameForRun(r){
+  if(!r || !r.date) return '';
+  const iso = localDateISO(r.date);
+  const ev = allEvents().find(e => e.date === iso) || pastEventOn(iso);
+  if(!ev || !ev.name) return '';
+  if(ev.distanceKm > 0){ if(!(r.distanceKm > 0) || Math.abs(r.distanceKm / ev.distanceKm - 1) > 0.25) return ''; }
+  else if(!(r.distanceKm >= 3)) return '';
+  return ev.name;
+}
+// Título de una salida: el nombre que le puso el corredor, si no el de la carrera de ese día, si no el que trae del reloj.
+function runTitle(r){
+  if(r && r.nameCustom && r.name) return r.name;
+  return raceNameForRun(r) || (r && r.name) || '';
+}
+// Nombre que se muestra como título en la tarjeta del Historial: el que le puso el corredor o el de la carrera de ese día (el nombre genérico del reloj no se muestra ahí).
+function runHeadlineName(r){ return (r && r.nameCustom && r.name) ? r.name : raceNameForRun(r); }
 function autoClearPastEvent(){
   // los eventos cargados en "Próximos eventos" son justamente eso, PRÓXIMOS -> una vez que pasó el día de la carrera, se sacan solos de la lista (no tiene sentido seguir mostrando una
   // cuenta regresiva negativa de algo que ya corriste)
@@ -7461,6 +7497,7 @@ function autoClearPastEvent(){
   // Guardamos la fecha antes de borrar el evento -- isRecoveryWeek() la sigue necesitando toda la semana de recuperación, después de que esta limpieza ya corrió.
   state.lastEventDate = past[past.length - 1].date;
   past.forEach(e => { try{ recordRaceCalibration(e); }catch(err){} });
+  archivePastEvents(past);   // el nombre de la carrera se conserva para el Plan y el Historial de ese día
   state.events = list.filter(e => e.date >= today);
   syncPrimaryEvent();
   persist();
@@ -11217,7 +11254,8 @@ function buildDayListHtml(wd){
     // por un flag guardado en el día, como antes) no hay riesgo de que una carrera cargada más
     // adelante le pise el cartel a un día de una semana ya vivida -- solo coincide si de verdad
     // es la fecha de la carrera cargada ahora mismo.
-    const isEventDay = !!(state.event && dayIso && dayIso === state.event.date);
+    const dayEv = dayIso ? eventForDate(dayIso) : null;   // la carrera cargada ahora o una ya pasada (archivada)
+    const isEventDay = !!dayEv;
     // Los chips de terreno/zona (y el de la carrera, si corresponde) van agrupados al final de
     // la fila, junto al ícono de estado -- no repetidos como subtítulo del tipo de sesión (un
     // día de descanso ya dice "Descanso" en el título; no hace falta repetirlo como chip).
@@ -11243,10 +11281,10 @@ function buildDayListHtml(wd){
     // distancia, en vez de aparecer disfrazado de "Rodaje suave" con una etiqueta chica al
     // costado que ni mostraba la distancia de la carrera.
     if(isEventDay){
-      lblType = t('plan_race_day_type')+': '+escapeHtml(state.event.name);
-      lblDesc = t('plan_race_day_desc', {name: escapeHtml(state.event.name)});
+      lblType = t('plan_race_day_type')+': '+escapeHtml(dayEv.name);
+      lblDesc = t('plan_race_day_desc', {name: escapeHtml(dayEv.name)});
     }
-    const eventAmountText = isEventDay && state.event.distanceKm>0 ? `${fmtDist(state.event.distanceKm,1)} ${distUnit()}` : '';
+    const eventAmountText = isEventDay && dayEv.distanceKm>0 ? `${fmtDist(dayEv.distanceKm,1)} ${distUnit()}` : '';
     // Correr un día sin nada planeado (día de descanso, pero apareció una carrera vinculada
     // -- ver relinkTodayRun/autoMarkSessionDone, que enlazan cualquier carrera del día sin
     // fijarse si ese día tenía sesión) dejaba la tarjeta diciendo "Descanso" para siempre,
@@ -11256,7 +11294,7 @@ function buildDayListHtml(wd){
     // muestra el km real corrido, en vez de quedar en blanco.
     const extraRun = (!(d.dist>0) && !d.raceDay && !isEventDay && d.status==='done' && d.linkedRunId)
       ? state.runs.find(r=>r.id===d.linkedRunId) : null;
-    if(extraRun) lblType = t('plan_extra_run_title');
+    if(extraRun) lblType = (extraRun.nameCustom && extraRun.name) ? escapeHtml(extraRun.name) : t('plan_extra_run_title');
     const extraRunAmountText = extraRun ? `${fmtDist(extraRun.distanceKm)}${distUnit()}` : '';
     const isRestDay = !(d.dist>0) && !d.raceDay && !isEventDay && !extraRun;
     // color:var(--hivis-text) acá (no --hivis puro): --hivis es el lima de marca tal cual,
@@ -11513,7 +11551,7 @@ function buildWeekDoneListHtml(wd){
     // corrida vinculada (extra, fuera del plan) se llama "Carrera extra", no el nombre
     // del día de descanso.
     const extraRun = !(d.dist>0) && !d.raceDay && d.linkedRunId ? state.runs.find(r=>r.id===d.linkedRunId) : null;
-    if(extraRun) lblType = t('plan_extra_run_title');
+    if(extraRun) lblType = (extraRun.nameCustom && extraRun.name) ? escapeHtml(extraRun.name) : t('plan_extra_run_title');
     let dateLbl = '';
     if(wd.weekStart){
       const dt = new Date(wd.weekStart+'T00:00:00'); dt.setDate(dt.getDate()+i);
@@ -17400,7 +17438,7 @@ function renderHistory(){
     return `${monthHeader}<div class="swipe-item" data-swipe-id="${r.id}">
       <div class="swipe-action-delete" role="button" tabindex="0" aria-label="${t('aria_delete')}" data-on-click="deleteRun('${r.id}')"><span class="icon-sq" style="width:20px; height:20px;">${ICONS.trash}</span></div>
       <div class="card hist-card swipe-content" data-on-click="openRunDetail('${r.id}')" style="cursor:pointer;">
-        <div class="hist-top"><span class="hist-when"><span class="hist-day">${dateStr}</span>${(r.manual || sourceBadgeHtml(r.source, false, r)) ? `<span class="hist-date">${r.manual? `<span class="tag tag-asfalto">${t('hist_manual_tag')}</span>`:''}${sourceBadgeHtml(r.source, false, r)}</span>` : ''}</span><span class="hist-top-right"><span class="hist-time">${fmtRunClock(r.durationSec)}</span><button class="hist-share-btn" aria-label="${t('hist_share')}" title="${t('hist_share')}" data-on-click="event.stopPropagation(); shareRunImage('${r.id}')">${ICONS.share}</button></span></div>
+        ${runHeadlineName(r) ? `<div class="hist-race">${escapeHtml(runHeadlineName(r))}</div>` : ''}<div class="hist-top"><span class="hist-when"><span class="hist-day">${dateStr}</span>${(r.manual || sourceBadgeHtml(r.source, false, r)) ? `<span class="hist-date">${r.manual? `<span class="tag tag-asfalto">${t('hist_manual_tag')}</span>`:''}${sourceBadgeHtml(r.source, false, r)}</span>` : ''}</span><span class="hist-top-right"><span class="hist-time">${fmtRunClock(r.durationSec)}</span><button class="hist-share-btn" aria-label="${t('hist_share')}" title="${t('hist_share')}" data-on-click="event.stopPropagation(); shareRunImage('${r.id}')">${ICONS.share}</button></span></div>
         ${hasMap ? `<div class="hist-map" data-run-id="${r.id}">${histMapInnerHtml(r, histMapCssWidth(), 108)}</div>` : ''}
         <div class="stat-row-divided">
           <div class="stat-cell"><div class="n">${fmtDist(r.distanceKm)}</div><div class="l">${distUnit()}</div></div>
@@ -17540,7 +17578,7 @@ async function openRunDetail(runId){
 
   // El nombre (o la fecha, si no tiene nombre) y las pestañas viven en el encabezado fijo del modal; la fecha completa y la marca del reloj van abajo, en el cuerpo.
   const shortDate = new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {weekday:'long', day:'numeric', month:'long'});
-  document.getElementById('rd-head-title').textContent = r.name || shortDate;
+  document.getElementById('rd-head-title').textContent = runTitle(r) || shortDate;
   document.getElementById('rd-head-tabs').innerHTML = `<div class="rd-tabs">${tabs.map(tb=>`<button class="rd-tab-btn" id="rd-tabbtn-${tb}" data-on-click="switchRDTab('${tb}')">${tabLabels[tb]}</button>`).join('')}</div>`;
   document.getElementById('run-detail-modal').scrollTop = 0;
   document.getElementById('run-detail-content').innerHTML = `
@@ -20080,6 +20118,7 @@ async function saveEditRun(){
   if(hr>0){ r.avgHr = hr; if(!r.hrLog || r.hrLog.length<=1) r.hrLog = [{t:0,bpm:hr}]; }
   r.shoeId = newShoeId;
   r.name = newName || null; // vacío cae de vuelta al título por fecha, ver openRunDetail
+  if(newName) r.nameCustom = true; else delete r.nameCustom;   // un nombre puesto por el corredor manda sobre el nombre de la carrera y el del reloj (ver runTitle)
   // Reclama el día NUEVO si corresponde a esta semana -- antes solo se desvinculaba el día
   // viejo (arriba) y quedaba huérfano para siempre, incluso si el motivo de editar la fecha
   // era justamente corregir a qué día pertenecía de verdad la carrera.
