@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T22:07:20Z';
+const APP_VERSION = '2026-12-05T22:11:35Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -1455,14 +1455,15 @@ function savePendingBackup(tsOverride){
   if(!currentUserId) return;
   const key = pendingBackupKey(currentUserId);
   const ts = Number.isFinite(tsOverride) ? tsOverride : Date.now();
-  try{ localStorage.setItem(key, JSON.stringify({data:state, ts})); return; }catch(e){}
+  const base = contentVersion, baseRuns = Array.from(contentRunIds);   // de qué versión del servidor viene este contenido (para unirlo bien al volver)
+  try{ localStorage.setItem(key, JSON.stringify({data:state, ts, base, baseRuns})); return; }catch(e){}
   // No entró (localStorage admite ~5 MB y las rutas GPS de muchas carreras lo pasan): antes el respaldo fallaba EN SILENCIO y un guardado sin conexión quedaba sin copia.
   // Se guarda una versión reducida: sin los puntos GPS ni el chat de las carreras/mensajes más viejos (lo reciente se conserva completo).
   try{
     const slim = Object.assign({}, state);
     slim.runs = (state.runs||[]).map((r, i, a) => (i >= a.length - 3 ? r : Object.assign({}, r, {points: [], series: null})));
     slim.chat = (state.chat||[]).slice(-60);
-    localStorage.setItem(key, JSON.stringify({data:slim, ts, reduced:true}));
+    localStorage.setItem(key, JSON.stringify({data:slim, ts, reduced:true, base, baseRuns}));
   }catch(e){}
 }
 function clearPendingBackup(){
@@ -1498,6 +1499,8 @@ function applyPendingBackup(pending, remoteTs){
       if(older.length) backup.chat = older.concat(backup.chat || []);
     }
     state = backup;
+    // el contenido de este respaldo viene de la versión (y las carreras) de cuando se hizo, no de la del servidor de ahora: así, al subirlo, si el servidor cambió mientras tanto se unen en vez de pisar
+    if(pending.base !== undefined && Array.isArray(pending.baseRuns)) markContentVersion(pending.base, pending.baseRuns.map(id => ({ id })));
     return true;
   }
   const known = new Set((server.runs || []).map(r => String(r.id)));
@@ -1517,6 +1520,116 @@ function updateSyncBadge(){
   else { badge.style.display = 'none'; }
 }
 let loadedStateVersion = null;
+/* ---- Guardado con comparación de versión (compare-and-swap) -----
+   loadedStateVersion es "lo último que sabemos del servidor" y a veces se adelanta sin traer el contenido (cuando la persona elige seguir en esta pantalla ante un aviso de cambio en otro dispositivo).
+   contentVersion es otra cosa: la versión del servidor DE LA QUE VIENE el contenido de `state`, y solo avanza cuando de verdad se cargó o se guardó esa versión. persist() solo escribe si el servidor sigue
+   en esa versión; si cambió (una carrera que llegó del reloj, un cambio hecho en otro dispositivo) se unen los dos estados en vez de pisar al del servidor con uno viejo. contentRunIds son las carreras que tenía
+   esa versión: una que falta en el servidor y estaba ahí se borró allá; una que no estaba ahí ni acá es nueva del servidor. */
+let contentVersion = null;
+let contentRunIds = new Set();
+let casRetries = 0;
+function markContentVersion(iso, runs){
+  contentVersion = iso || null;
+  contentRunIds = new Set((Array.isArray(runs) ? runs : []).map(r => (r && r.id != null) ? String(r.id) : '').filter(Boolean));
+}
+// Une el estado del servidor (remote, ya normalizado) con el de esta pantalla (local). baseIds: las carreras de la versión de la que viene local. Función pura.
+function mergeRemoteIntoLocal(local, remote, baseIds){
+  const base = (baseIds && typeof baseIds.has === 'function') ? baseIds : new Set();
+  const idOf = r => (r && r.id != null) ? String(r.id) : null;
+  const out = Object.assign({}, local);
+  const lruns = Array.isArray(local.runs) ? local.runs : [];
+  const rruns = Array.isArray(remote.runs) ? remote.runs : [];
+  const remoteIds = new Set(rruns.map(idOf).filter(Boolean));
+  const localIds = new Set(lruns.map(idOf).filter(Boolean));
+  const remoteById = new Map(rruns.map(r => [idOf(r), r]));
+  // las que estaban en la versión base y el servidor ya no tiene se borraron allá (reloj desconectado, otro dispositivo): se quitan
+  const runs = lruns.filter(r => { const id = idOf(r); return !id || !(base.has(id) && !remoteIds.has(id)); }).map(r => {
+    const s = remoteById.get(idOf(r));
+    if(!s) return r;
+    // versión liviana de esta carrera acá: se conservan las marcas del recorrido que ya tiene el servidor
+    const fix = {};
+    if(r.trkN == null && s.trkN != null) fix.trkN = s.trkN;
+    if(r.trkS == null && s.trkS != null) fix.trkS = s.trkS;
+    return Object.keys(fix).length ? Object.assign({}, r, fix) : r;
+  });
+  // las nuevas del servidor: ni estaban en la versión base ni están acá
+  rruns.forEach(r => { const id = idOf(r); if(id && !localIds.has(id) && !base.has(id)) runs.push(r); });
+  out.runs = runs;
+  // días del plan que el servidor ya marcó como hechos con una carrera importada y acá siguen sin vincular (misma semana)
+  if(Array.isArray(local.plan) && Array.isArray(remote.plan) && local.weekStart === remote.weekStart){
+    out.plan = local.plan.map((d, i) => {
+      const rd = remote.plan[i];
+      if(d && rd && rd.day === d.day && rd.linkedRunId != null && d.linkedRunId == null && remoteIds.has(String(rd.linkedRunId))) return Object.assign({}, d, { status: rd.status, linkedRunId: rd.linkedRunId });
+      return d;
+    });
+  }
+  // el chat: los mensajes que el servidor tiene y acá no (avisos de carreras importadas), en orden de hora
+  const lchat = Array.isArray(local.chat) ? local.chat : [];
+  const rchat = Array.isArray(remote.chat) ? remote.chat : [];
+  const keyOf = m => [m && m.role, m && m.ts, String((m && m.text) || '').slice(0, 60)].join('|');
+  const seen = new Set(lchat.map(keyOf));
+  const extra = rchat.filter(m => m && !seen.has(keyOf(m)));
+  if(extra.length){
+    out.chat = lchat.concat(extra).map((m, i) => ({ m, i })).sort((a, b) => ((Number(a.m && a.m.ts) || 0) - (Number(b.m && b.m.ts) || 0)) || (a.i - b.i)).map(x => x.m);
+    if(out.chat.length > 300) out.chat = out.chat.slice(-300);
+  }
+  // lo que el servidor escribe por su cuenta
+  if(remote.stravaSync !== undefined) out.stravaSync = remote.stravaSync;
+  return out;
+}
+/* ---- Copia local para abrir la app sin conexión -----
+   Con la versión liviana del estado (la misma que se sube: sin el GPS completo), en el teléfono. Sirve para abrir la app y grabar una carrera donde no hay señal. Se borra al cerrar sesión. */
+function offlineCacheKey(uid){ return 'zancada_cache_' + uid; }
+let lastOfflineCacheAt = 0;
+function saveOfflineCache(data, version, force){
+  if(!currentUserId || !data) return;
+  const now = Date.now();
+  if(!force && now - lastOfflineCacheAt < 60000) return;
+  lastOfflineCacheAt = now;
+  try{ localStorage.setItem(offlineCacheKey(currentUserId), JSON.stringify({ data, v: version || null, ts: now })); }
+  catch(e){ try{ localStorage.removeItem(offlineCacheKey(currentUserId)); }catch(_){} }   // no entró en el almacenamiento: sin copia (la app sigue pidiendo todo al servidor, como antes)
+}
+function readOfflineCache(uid){
+  try{ const raw = localStorage.getItem(offlineCacheKey(uid)); const c = raw ? JSON.parse(raw) : null; return c && c.data && typeof c.data === 'object' ? c : null; }catch(e){ return null; }
+}
+let offlineBoot = false;
+function looksOffline(err){
+  if(typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  const msg = String((err && (err.message || err.details)) || err || '');
+  return /failed to fetch|network|load failed|timeout|timed out|offline|fetch/i.test(msg);
+}
+async function enterOfflineFromCache(user, cache){
+  try{
+    state = normalizeLoadedState(cache.data); lang = state.lang || 'es';
+    stateLoadedFor = user.id;
+    loadedStateVersion = cache.v || null;
+    markContentVersion(cache.v, state.runs);
+    offlineBoot = true;
+    refreshPhaseNow();
+    try{ await ensureLocaleLoaded(lang); }catch(e){}
+    if(!state.chat || !state.chat.length) seedCoachGreeting(); else renderChat();
+    enterApp();
+    return true;
+  }catch(e){ console.error('offline boot', e); return false; }
+}
+// El token guardado por Supabase puede estar vencido sin conexión (getSession devuelve null): se lee de ahí solo quién era la persona, para abrir su copia local.
+function readStoredAuthUser(){
+  try{
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i);
+      if(k && /^sb-.*-auth-token$/.test(k)){ const v = JSON.parse(localStorage.getItem(k) || 'null'); const u = v && (v.user || (v.currentSession && v.currentSession.user)); if(u && u.id) return u; }
+    }
+  }catch(e){}
+  return null;
+}
+if(typeof window !== 'undefined'){
+  window.addEventListener('online', async () => {
+    if(!offlineBoot) return;
+    offlineBoot = false;
+    try{ await detectTracksEnabled(); }catch(e){}
+    try{ await refreshStateFromServer(); }catch(e){}
+  });
+}
 // persist() guarda SIEMPRE el objeto `state` completo (todo: plan, chat, perfil...) en un
 // solo upsert -- y se llama muchas veces seguidas en una sola interacción (por ejemplo, cada
 // herramienta que usa el coach en el chat llama a persist() por su cuenta, y al final sendChat
@@ -1663,6 +1776,7 @@ async function persist(){
         skipWrite = true;
       }
     }
+    let conflictMerged = false;
     if(!skipWrite){
       const nowIso = new Date().toISOString();
       scheduleWatchSync();
@@ -1673,22 +1787,43 @@ async function persist(){
       if(loadedStateVersion){
         // Ya había una fila cuando se cargó esta sesión: se guarda con UPDATE y se mira cuántas filas cambió. Si no cambió ninguna, la fila se borró desde otro dispositivo ("Borrar mis datos" o borrado de la cuenta):
         // con upsert se recreaba con todo el estado que esta pestaña todavía tenía en memoria (perfil, carreras, chat), deshaciendo el borrado. Solo el primer guardado de una cuenta nueva (sin versión) usa upsert.
-        const res = await supabaseClient.from('app_state').update({ data: up.data, updated_at: nowIso }).eq('user_id', currentUserId).select('user_id');
+        // Solo se escribe si el servidor sigue en la versión de la que viene este contenido (compare-and-swap sobre updated_at).
+        const res = await supabaseClient.from('app_state').update({ data: up.data, updated_at: nowIso }).eq('user_id', currentUserId).eq('updated_at', contentVersion || loadedStateVersion).select('user_id');
         saveError = res.error;
         if(!saveError && Array.isArray(res.data) && res.data.length === 0){
-          clearPendingBackup();
-          try{ wipeLocalUserData(currentUserId); }catch(e){}
-          try{ await supabaseClient.auth.signOut({ scope:'local' }); }catch(e){}
-          location.reload();
-          return;
+          // Ninguna fila cambió: o la fila ya no existe (borrada desde otro dispositivo) o el servidor tiene una versión más nueva. Se mira cuál.
+          const head = await supabaseClient.from('app_state').select('data, updated_at').eq('user_id', currentUserId).maybeSingle();
+          if(head.error) throw head.error;
+          if(!head.data){
+            clearPendingBackup();
+            try{ wipeLocalUserData(currentUserId); }catch(e){}
+            try{ await supabaseClient.auth.signOut({ scope:'local' }); }catch(e){}
+            location.reload();
+            return;
+          }
+          // El servidor cambió (una carrera del reloj, un cambio en otro dispositivo): se unen los dos y se vuelve a guardar sobre esa versión. Tope de reintentos: si no converge, queda el respaldo local.
+          if(++casRetries > 3){ casRetries = 0; throw new Error('save conflict did not settle'); }
+          const remote = normalizeLoadedState(head.data.data || {});
+          state = mergeRemoteIntoLocal(state, remote, contentRunIds);
+          markContentVersion(head.data.updated_at, remote.runs);
+          if(!loadedStateVersion || new Date(head.data.updated_at).getTime() > new Date(loadedStateVersion).getTime()) loadedStateVersion = head.data.updated_at;
+          try{ hydrateRecentTracks().catch(()=>{}); refreshPhaseNow(); }catch(e){}
+          savePendingBackup();   // por si se corta aquí: lo unido queda a salvo en el teléfono
+          persistQueued = true;
+          conflictMerged = true;
         }
       } else {
         saveError = (await supabaseClient.from('app_state').upsert({ user_id: currentUserId, data: up.data, updated_at: nowIso })).error;
       }
       if(saveError) throw saveError;
-      markTracksUploaded(up.fullRuns);
-      loadedStateVersion = nowIso; // este guardado ya es la versión más nueva que conocemos
-      clearPendingBackup();
+      if(!conflictMerged){
+        markTracksUploaded(up.fullRuns);
+        loadedStateVersion = nowIso; // este guardado ya es la versión más nueva que conocemos
+        markContentVersion(nowIso, up.data.runs);
+        casRetries = 0;
+        clearPendingBackup();
+        saveOfflineCache(up.data, nowIso);
+      }
     } else {
       // No se escribió (el servidor tiene algo más nuevo). Si ya hay un respaldo pendiente se deja como está (como dice el comentario de arriba). Si no, se guarda este estado con la hora de la versión que
       // la pestaña conocía y NO con la de ahora: con la de ahora, al abrir la app el respaldo (viejo) pasaba por más nuevo que el servidor y lo pisaba, borrando la carrera del reloj o el cambio del otro dispositivo.
@@ -1937,6 +2072,7 @@ async function loadUserAndEnter(user, isRetry){
       state = normalizeLoadedState(data.data); lang = state.lang || 'es';
       stateLoadedFor = user.id;
       loadedStateVersion = data.updated_at || null;
+      markContentVersion(data.updated_at, state.runs);
       const pending = readPendingBackup(user.id);
       // El chequeo de "más carreras que en el servidor" solo (sin mirar cuándo se guardó cada
       // cosa) podía dispararse al revés de lo que busca: si este backup local quedó viejo
@@ -2006,6 +2142,7 @@ async function loadUserAndEnter(user, isRetry){
       // (evalúan tramos con el recorrido y el pulso). Si algo falla, sigue con la versión liviana: nunca frena la entrada.
       try{ await detectTracksEnabled(); await hydrateRecentTracks(); }catch(e){ console.error('run tracks init', e); }
       if(!state.chat || !state.chat.length) seedCoachGreeting(); else renderChat();
+      try{ saveOfflineCache(buildUploadState().data, contentVersion || loadedStateVersion, true); }catch(e){}   // copia para poder abrir la app sin conexión
       enterApp();
       return;
     }
@@ -2031,6 +2168,11 @@ async function loadUserAndEnter(user, isRetry){
     if(window.zcBootDone) window.zcBootDone();
   }catch(e){
     console.error('load error', e);
+    // Sin conexión (o el servidor no responde) y hay una copia local de esta cuenta: se abre con ella (se puede grabar una carrera igual) y todo se une al volver la señal.
+    if((typeof navigator !== 'undefined' && navigator.onLine === false) || (isRetry && looksOffline(e))){
+      const cache = readOfflineCache(user.id);
+      if(cache && await enterOfflineFromCache(user, cache)) return;
+    }
     // OJO: nunca caemos al onboarding por un error de red/consulta — si lo hiciéramos, un usuario
     // con historial real podría terminar viendo la pantalla de "usuario nuevo" y, al completarla,
     // pisar sus datos guardados. Reintentamos una vez y, si sigue fallando, mostramos un error real.
@@ -5947,7 +6089,7 @@ function wipeLocalUserData(uid){
   try{
     const keys = [];
     // solo las claves de ESTA cuenta (uid): el respaldo sin subir de otra cuenta que cerró sesión sin conexión en este mismo teléfono no se toca
-    for(let i=0; i<localStorage.length; i++){ const k = localStorage.key(i); if(k && (k === LINK_KEY || k === 'zancada_run_in_progress' || k === WX_KEY || (uid && (k === pendingBackupKey(uid) || k === 'zancada_run_in_progress_' + uid)))) keys.push(k); }
+    for(let i=0; i<localStorage.length; i++){ const k = localStorage.key(i); if(k && (k === LINK_KEY || k === 'zancada_run_in_progress' || k === WX_KEY || (uid && (k === pendingBackupKey(uid) || k === offlineCacheKey(uid) || k === 'zancada_run_in_progress_' + uid)))) keys.push(k); }
     keys.forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
   }catch(e){}
   try{ clearLastKnownPosition(); }catch(e){}
@@ -5973,6 +6115,7 @@ async function logout(){
   try{ localStorage.removeItem('zancada_run_in_progress'); }catch(e){}
   clearLastKnownPosition();
   // Si hay cambios que todavía no se subieron, el respaldo local se conserva (para no perderlos); si ya está todo sincronizado, no queda copia.
+  try{ localStorage.removeItem(offlineCacheKey(currentUserId)); }catch(e){}   // la copia para abrir sin conexión nunca queda en un teléfono con la sesión cerrada
   try{ if(!hasPendingBackup()) wipeLocalUserData(currentUserId); }catch(e){}
   // Se da de baja el push de ESTE dispositivo ANTES de cerrar la sesión (la baja necesita la sesión): sin esto el teléfono seguía recibiendo el plan y las carreras de la cuenta que se fue
   // (pantalla de bloqueo incluida) aunque entrara otra persona. Al volver a iniciar sesión refreshNativePushRegistration() lo registra de nuevo. Tope de 4 s para no trabar el cierre sin conexión.
@@ -6108,6 +6251,11 @@ async function sendFeedback(){
   const { data: { session } } = await supabaseClient.auth.getSession();
   if(emailLinkRecovery){ document.documentElement.classList.remove('zc-maybe-session'); if(window.zcBootDone) window.zcBootDone(); }   // la pantalla de nueva contraseña ya la mostró el evento PASSWORD_RECOVERY
   else if(session && session.user){ await loadUserAndEnter(session.user); }
+  else if(!session && typeof navigator !== 'undefined' && navigator.onLine === false && (() => { const u = readStoredAuthUser(); return !!(u && readOfflineCache(u.id)); })()){
+    // sin señal y con la sesión vencida solo porque no se pudo renovar: se abre la copia local de la persona que ya estaba adentro
+    const u = readStoredAuthUser();
+    if(!(await enterOfflineFromCache(u, readOfflineCache(u.id)))){ document.documentElement.classList.remove('zc-maybe-session'); if(window.zcBootDone) window.zcBootDone(); }
+  }
   // Contraparte del script inline en <head> (clase zc-maybe-session): ese script solo
   // adivina rápido, por la PRESENCIA de algo con forma de sesión guardada, para ocultar
   // splash/login antes de pintar nada -- welcomeUserAndEnter() de arriba (si corrió) ya se
@@ -12838,6 +12986,7 @@ async function refreshStateFromServer(){
       } else {
         const prevRunIds = new Set((state.runs||[]).map(r=>String(r.id)));
         state = normalizeLoadedState(data.data);
+        markContentVersion(data.updated_at, state.runs);
         try{ await hydrateRecentTracks(); }catch(e){}   // la lectura nueva trae las carreras en versión liviana: se vuelven a completar las recientes (casi siempre desde la memoria)
         // el phaseNow que viene del servidor puede ser de otra semana: se deriva de nuevo (ver refreshPhaseNow)
         refreshPhaseNow();
