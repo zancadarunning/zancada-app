@@ -2678,8 +2678,8 @@
     --sk-hl:rgba(255,255,255,.7); --ambient:rgba(141,182,0,.10); --ambient-card:rgba(140,190,0,.16);
     --neon-rim:#8DB600;
     /* los botones lima del tema claro no llevan reborde verde oliva: solo la sombra suave (pedido del dueño 2026-12-05) */
-    --neon:0 5px 14px -3px rgba(140,190,0,.5);
-    --neon-press:0 2px 7px -2px rgba(140,190,0,.5);
+    --neon:inset 0 1px 0 rgba(255,255,255,.65), 0 6px 14px -4px rgba(96,136,0,.55);
+    --neon-press:inset 0 1px 0 rgba(255,255,255,.5), 0 2px 6px -2px rgba(96,136,0,.5);
     --avatar-ring:0 0 0 1.5px var(--neon-rim), 0 2px 7px -2px rgba(140,190,0,.5);
     --press:rgba(23,26,16,.05); --overlay-hairline:rgba(23,26,16,.09);
     --contour-line:rgba(23,26,16,.05);
@@ -2742,7 +2742,7 @@
   :root[data-theme="light"] .msg.coach{background:#fff; border:1px solid var(--overlay-hairline);}
   /* 7: Plan de carrera: lima pálido limpio */
   :root[data-theme="light"] .rp-entry{background:#EAF7B4; border-color:rgba(141,182,0,.6);}
-  :root[data-theme="light"] .rp-entry-ic{background:var(--hivis); box-shadow:inset 0 0 0 1.5px var(--hivis-edge);}
+  :root[data-theme="light"] .rp-entry-ic{background:var(--hivis);}
   /* Logos de marca: en oscuro se pasan a blanco; acá a negro */
   :root[data-theme="light"] .brand-logo-chip img{filter:brightness(0);}
   :root[data-theme="light"] .brand-logo-chip img.brand-logo-color{filter:none;}
@@ -2758,7 +2758,10 @@
   :root[data-theme="light"] .trend-stroke.trend-today, :root[data-theme="light"] .week-days .wd-col.today .wd-bar{background:var(--hivis-line); box-shadow:none;}
   :root[data-theme="light"] header.top .brand .dot{background:var(--hivis-edge); box-shadow:0 0 0 3px rgba(140,190,0,.2);}
   :root[data-theme="light"] .switch input:checked + .switch-slider{background:var(--hivis-line);}
-  :root[data-theme="light"] .mascot-body{stroke:var(--hivis-edge); stroke-width:1.4;}
+  :root[data-theme="light"] .mascot-body{stroke:none;}
+  /* lima con relieve (degradado suave + luz interior + sombra verdosa) en vez de reborde: se lee sobre el blanco sin contorno oliva */
+  :root[data-theme="light"] .btn-primary, :root[data-theme="light"] .go-circle, :root[data-theme="light"] .nav-primary-circle, :root[data-theme="light"] .choice-row.segmented .choice.active, :root[data-theme="light"] .chat-send, :root[data-theme="light"] .week-nav .week-nav-btn, :root[data-theme="light"] .heat-chip.on{background-image:linear-gradient(180deg, #E4FF74 0%, #D3F93C 100%);}
+  :root[data-theme="light"] nav.tabbar button.nav-btn-primary.active .nav-primary-circle{box-shadow:var(--neon);}
   /* Mapa de calor claro */
   :root[data-theme="light"] .heat-overlay, :root[data-theme="light"] .heat-overlay .leaflet-container{background:var(--asphalt);}
   :root[data-theme="light"] #heatmap-map::after{display:none;}
@@ -2768,7 +2771,7 @@
   :root[data-theme="light"] .heat-top p, :root[data-theme="light"] .heat-legend, :root[data-theme="light"] .heat-empty{color:var(--mist);}
   :root[data-theme="light"] .heat-close{background:#fff; color:var(--chalk); box-shadow:0 1px 4px rgba(23,26,16,.25);}
   :root[data-theme="light"] .heat-chip{border-color:var(--asphalt-4); background:#fff; color:var(--chalk);}
-  :root[data-theme="light"] .heat-chip.on{background:var(--hivis); border-color:var(--hivis-edge); color:var(--ink);}
+  :root[data-theme="light"] .heat-chip.on{background:var(--hivis); border-color:transparent; color:var(--ink);}
   :root[data-theme="light"] .heat-legend i{background:linear-gradient(to right, rgba(104,144,0,.2), #5E8F00);}
   /* Contraste de lo que no es texto (WCAG 1.4.11, mínimo 3:1): pista del interruptor apagado, bordes de campos y verde oliva de barras/anillo (--hivis-line, --ui-edge) */
   :root[data-theme="light"] .switch-slider{background:var(--ui-edge);}
@@ -2818,8 +2821,8 @@
       --glow-a:rgba(140,190,0,.40); --glow-b:rgba(140,190,0,.20); --glow-c:rgba(140,190,0,.08);
       --sk-hl:rgba(255,255,255,.7); --ambient:rgba(141,182,0,.10); --ambient-card:rgba(140,190,0,.16);
       --neon-rim:#8DB600;
-      --neon:0 5px 14px -3px rgba(140,190,0,.5);
-      --neon-press:0 2px 7px -2px rgba(140,190,0,.5);
+      --neon:inset 0 1px 0 rgba(255,255,255,.65), 0 6px 14px -4px rgba(96,136,0,.55);
+      --neon-press:inset 0 1px 0 rgba(255,255,255,.5), 0 2px 6px -2px rgba(96,136,0,.5);
       --avatar-ring:0 0 0 1.5px var(--neon-rim), 0 2px 7px -2px rgba(140,190,0,.5);
       --press:rgba(23,26,16,.05); --overlay-hairline:rgba(23,26,16,.09);
       --contour-line:rgba(23,26,16,.05);
@@ -2882,7 +2885,7 @@
     :root:not([data-theme="dark"]) .msg.coach{background:#fff; border:1px solid var(--overlay-hairline);}
     /* 7: Plan de carrera: lima pálido limpio */
     :root:not([data-theme="dark"]) .rp-entry{background:#EAF7B4; border-color:rgba(141,182,0,.6);}
-    :root:not([data-theme="dark"]) .rp-entry-ic{background:var(--hivis); box-shadow:inset 0 0 0 1.5px var(--hivis-edge);}
+    :root:not([data-theme="dark"]) .rp-entry-ic{background:var(--hivis);}
     /* Logos de marca: en oscuro se pasan a blanco; acá a negro */
     :root:not([data-theme="dark"]) .brand-logo-chip img{filter:brightness(0);}
     :root:not([data-theme="dark"]) .brand-logo-chip img.brand-logo-color{filter:none;}
@@ -2897,7 +2900,9 @@
     :root:not([data-theme="dark"]) .trend-stroke.trend-today, :root:not([data-theme="dark"]) .week-days .wd-col.today .wd-bar{background:var(--hivis-line); box-shadow:none;}
     :root:not([data-theme="dark"]) header.top .brand .dot{background:var(--hivis-edge); box-shadow:0 0 0 3px rgba(140,190,0,.2);}
     :root:not([data-theme="dark"]) .switch input:checked + .switch-slider{background:var(--hivis-line);}
-    :root:not([data-theme="dark"]) .mascot-body{stroke:var(--hivis-edge); stroke-width:1.4;}
+    :root:not([data-theme="dark"]) .mascot-body{stroke:none;}
+    :root:not([data-theme="dark"]) .btn-primary, :root:not([data-theme="dark"]) .go-circle, :root:not([data-theme="dark"]) .nav-primary-circle, :root:not([data-theme="dark"]) .choice-row.segmented .choice.active, :root:not([data-theme="dark"]) .chat-send, :root:not([data-theme="dark"]) .week-nav .week-nav-btn, :root:not([data-theme="dark"]) .heat-chip.on{background-image:linear-gradient(180deg, #E4FF74 0%, #D3F93C 100%);}
+    :root:not([data-theme="dark"]) nav.tabbar button.nav-btn-primary.active .nav-primary-circle{box-shadow:var(--neon);}
     /* Mapa de calor claro */
     :root:not([data-theme="dark"]) .heat-overlay, :root:not([data-theme="dark"]) .heat-overlay .leaflet-container{background:var(--asphalt);}
     :root:not([data-theme="dark"]) #heatmap-map::after{display:none;}
@@ -2907,7 +2912,7 @@
     :root:not([data-theme="dark"]) .heat-top p, :root:not([data-theme="dark"]) .heat-legend, :root:not([data-theme="dark"]) .heat-empty{color:var(--mist);}
     :root:not([data-theme="dark"]) .heat-close{background:#fff; color:var(--chalk); box-shadow:0 1px 4px rgba(23,26,16,.25);}
     :root:not([data-theme="dark"]) .heat-chip{border-color:var(--asphalt-4); background:#fff; color:var(--chalk);}
-    :root:not([data-theme="dark"]) .heat-chip.on{background:var(--hivis); border-color:var(--hivis-edge); color:var(--ink);}
+    :root:not([data-theme="dark"]) .heat-chip.on{background:var(--hivis); border-color:transparent; color:var(--ink);}
     :root:not([data-theme="dark"]) .heat-legend i{background:linear-gradient(to right, rgba(104,144,0,.2), #5E8F00);}
     /* Contraste de lo que no es texto (WCAG 1.4.11, mínimo 3:1): pista del interruptor apagado, bordes de campos y verde oliva de barras/anillo (--hivis-line, --ui-edge) */
     :root:not([data-theme="dark"]) .switch-slider{background:var(--ui-edge);}
