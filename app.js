@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T19:38:04Z';
+const APP_VERSION = '2026-12-05T20:04:49Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11135,6 +11135,7 @@ function calcTrainingLoad(runsList){
 }
 
 let viewingWeekOffset = 0;
+const planCheckSeen = new Set();
 function navigateWeek(delta){
   viewingWeekOffset += delta;
   haptic(10);
@@ -11321,7 +11322,11 @@ function buildDayListHtml(wd){
     // legibles (ver el comentario grande del sistema de temas en el <style> de
     // index.html). Antes este tilde de "hecho" usaba --hivis puro y quedaba casi invisible
     // en modo claro -- reportado por el usuario.
-    const statusIcon = d.status==='done' ? `<div class="icon-sq" style="width:16px; height:16px; color:var(--hivis-text);">${ICONS.check}</div>` : d.status==='skipped' ? `<div class="icon-sq" style="width:16px; height:16px; color:var(--danger);">${ICONS.cross}</div>` : '';
+    // el ✓ se dibuja con una animación corta la primera vez que se ve en esta sesión de la app (después queda fijo)
+    const checkKey = (wd.weekStart || wd.weekNumber || '') + ':' + d.day;
+    const checkAnim = d.status==='done' && !planCheckSeen.has(checkKey);
+    if(d.status==='done') planCheckSeen.add(checkKey);
+    const statusIcon = d.status==='done' ? `<div class="icon-sq${checkAnim ? ' plan-check-anim' : ''}" style="width:16px; height:16px; color:var(--hivis-text);">${ICONS.check}</div>` : d.status==='skipped' ? `<div class="icon-sq" style="width:16px; height:16px; color:var(--danger);">${ICONS.cross}</div>` : '';
     let statusBlock = '';
     if(d.status==='done'){
       const run = d.linkedRunId ? state.runs.find(r=>r.id===d.linkedRunId) : null;
@@ -16278,6 +16283,16 @@ function histFiltersHtml(){
   if(shoes.length >= 2) shoes.forEach(s => { h += chip(String(histFilterShoe) === String(s.id), s.name, "toggleHistFilter('shoe', " + Number(s.id) + ")"); });
   return h;
 }
+// Nombre accesible de una barra de Tendencias: la fecha (o el rango) y los kilómetros, igual que el globito al tocarla.
+function trendColLabel(x){
+  const f = {day:'numeric', month:'short'}, loc = LOCALE_MAP[lang];
+  const d = new Date(x.date + 'T12:00:00');
+  let when;
+  if(x.month) when = d.toLocaleDateString(loc, {month:'long', year:'numeric'});
+  else if(x.end) when = d.toLocaleDateString(loc, f) + ' – ' + new Date(x.end + 'T12:00:00').toLocaleDateString(loc, f);
+  else when = d.toLocaleDateString(loc, {weekday:'long', day:'numeric', month:'long'});
+  return when + ': ' + fmtDist(x.km) + ' ' + distUnit();
+}
 function computeTrendSeries(range){
   if(range === '14d') return computeDailyTrend(14);
   const runs = state.runs || [];
@@ -17572,7 +17587,7 @@ function renderHistory(){
     <div class="trend-bars" id="hist-trend-bars" style="margin-top:46px;${trendCompact ? ' height:62px;' : ''}">${trendAvgLine(daily, maxKmDay, trendBarMax)}${daily.map((x,i)=>{
       const h = x.km>0 ? Math.max(6, Math.round((x.km/maxKmDay)*trendBarMax)) : (x.planned ? 4 : 2);
       const cls = (x.km>0 ? '' : (x.planned ? 'trend-planned' : 'trend-rest')) + (i===daily.length-1 ? ' trend-today' : '');
-      return `<div class="trend-col" data-km="${x.km}" data-date="${x.date}"${x.end ? ` data-end="${x.end}"${x.month ? ' data-month="1"' : ''}` : ''} data-on-click="showTrendTip(this)"><div class="trend-stroke ${cls}" data-h="${h}" style="height:0px; transition-delay:${i*30}ms;"></div><div class="trend-lbl">${x.day}</div></div>`;
+      return `<div class="trend-col" role="button" tabindex="0" aria-label="${escapeHtml(trendColLabel(x))}" data-km="${x.km}" data-date="${x.date}"${x.end ? ` data-end="${x.end}"${x.month ? ' data-month="1"' : ''}` : ''} data-on-click="showTrendTip(this)"><div class="trend-stroke ${cls}" data-h="${h}" style="height:0px; transition-delay:${i*30}ms;"></div><div class="trend-lbl">${x.day}</div></div>`;
     }).join('')}</div>
   </div>`;
   // Los récords personales se muestran ahora en Logros (Perfil), junto con el resto de
@@ -17778,7 +17793,7 @@ async function openRunDetail(runId){
   // El nombre (o la fecha, si no tiene nombre) y las pestañas viven en el encabezado fijo del modal; la fecha completa y la marca del reloj van abajo, en el cuerpo.
   const shortDate = new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {weekday:'long', day:'numeric', month:'long'});
   document.getElementById('rd-head-title').textContent = runTitle(r) || shortDate;
-  document.getElementById('rd-head-tabs').innerHTML = `<div class="rd-tabs">${tabs.map(tb=>`<button class="rd-tab-btn" id="rd-tabbtn-${tb}" data-on-click="switchRDTab('${tb}')">${tabLabels[tb]}</button>`).join('')}</div>`;
+  document.getElementById('rd-head-tabs').innerHTML = `<div class="rd-tabs" role="tablist">${tabs.map(tb=>`<button class="rd-tab-btn" id="rd-tabbtn-${tb}" role="tab" aria-selected="false" aria-controls="rd-panel-${tb}" data-on-click="switchRDTab('${tb}')">${tabLabels[tb]}</button>`).join('')}</div>`;
   rdTabsScrollHint();
   document.getElementById('run-detail-modal').scrollTop = 0;
   document.getElementById('run-detail-content').innerHTML = `
@@ -17788,7 +17803,7 @@ async function openRunDetail(runId){
     ${r.source === 'healthconnect' && r.device ? `<p class="muted" style="margin-top:4px;">Health Connect · ${escapeHtml(r.device)}</p>` : ''}
     ${r.routeAsk && !hasRoute && getHealthConnectBridge() ? `<button class="btn btn-outline btn-sm" style="margin-top:10px;" data-on-click="requestHealthConnectRoute('${escapeHtml(r.id)}')">${t('hc_route_btn')}</button>` : ''}
     </div>
-    ${tabs.map(tb=>`<div class="rd-panel" id="rd-panel-${tb}"></div>`).join('')}
+    ${tabs.map(tb=>`<div class="rd-panel" id="rd-panel-${tb}" role="tabpanel" aria-labelledby="rd-tabbtn-${tb}"></div>`).join('')}
     ${renderRunPlanScore(r)}
   `;
   document.getElementById('run-detail-modal').style.display='block';
@@ -17807,7 +17822,7 @@ function switchRDTab(tab){
   rdCurrent.tabs.forEach(tb=>{
     const btn = document.getElementById('rd-tabbtn-'+tb);
     const panel = document.getElementById('rd-panel-'+tb);
-    if(btn) btn.classList.toggle('active', tb===tab);
+    if(btn){ btn.classList.toggle('active', tb===tab); btn.setAttribute('aria-selected', tb===tab ? 'true' : 'false'); }
     if(panel) panel.classList.toggle('active', tb===tab);
   });
   { const ab = document.getElementById('rd-tabbtn-' + tab); if(ab && ab.scrollIntoView){ try{ ab.scrollIntoView({inline:'center', block:'nearest', behavior:'smooth'}); }catch(e){} } }
@@ -18416,7 +18431,7 @@ function renderRDRitmo(panel){
       const zone = classifyPaceRelative(s.paceMin, paceMin);
       const widthPct = s.paceMin>0 ? Math.max(30, Math.min(100, (Math.min(...splitPaces, paceMin) / s.paceMin) * 100)) : 30;   // más largo = más rápido
       const pickable = canPickSeg;
-      return `<div class="pace-bar-row${pickable ? ' pace-bar-pick' : ''}"${pickable ? ` role="button" tabindex="0" data-on-click="rdPickSegment(${si})"` : ''}>
+      return `<div class="pace-bar-row${pickable ? ' pace-bar-pick' : ''}"${pickable ? ` role="button" tabindex="0" aria-label="${escapeHtml(unitLabel + ' ' + s.km + ': ' + fmtPace(s.paceMin) + '/' + distUnit())}" data-on-click="rdPickSegment(${si})"` : ''}>
         <div class="pace-bar-label">${s.km}</div>
         <div class="pace-bar-track"><div class="pace-bar-fill" style="width:${widthPct}%; background:${zoneColorVar(zone)}; color:${zoneInkVar(zone)};">${fmtPace(s.paceMin)}</div></div>
       </div>`;
@@ -18718,7 +18733,7 @@ function renderRDSegmentos(panel){
     const segDistKm = (Number.isInteger(s.km) ? 1 : s.km) * unitKm;
     const segSec = Math.round(s.paceMin*60*segDistKm);
     const rowCls = (s === bestSplit ? ' seg-best' : s === worstSplit ? ' seg-worst' : '') + (canPickRow ? ' seg-pick' : '');
-    return `<tr${rowCls ? ` class="${rowCls.trim()}"` : ''}${canPickRow ? ` role="button" tabindex="0" data-on-click="rdPickSegment(${si})"` : ''}>
+    return `<tr${rowCls ? ` class="${rowCls.trim()}"` : ''}${canPickRow ? ` role="button" tabindex="0" aria-label="${escapeHtml(unitLabel + ' ' + decimalText(s.km) + ': ' + fmtPace(s.paceMin) + '/' + distUnit())}" data-on-click="rdPickSegment(${si})"` : ''}>
       <td>${decimalText(s.km)}</td>
       ${showSegDur ? `<td>${fmtSegTime(segSec)}</td>` : ''}
       <td>${fmtSegDist(segDistKm)}</td>
@@ -18807,7 +18822,8 @@ function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV, zoneFn, z
   // marcas de tiempo: inicio, mitad y final
   const tk = [minT, minT+spanT/2, maxT].map((v,i)=>`<span class="rd-tick rd-tick-${i}">${xFmt ? xFmt(v-minT) : fmtRunClock(Math.round(v-minT))}</span>`).join('');
   rdChartData[gradId] = {pairs, minT, spanT, fmt, pts, xFmt};
-  return `<div class="rd-chart-wrap" data-chart="${gradId}">${ax}<svg class="rd-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+  const chartLabel = fmt ? fmt(invertY ? minV : maxV) + ' – ' + fmt(invertY ? maxV : minV) + (xFmt ? ' · ' + xFmt(spanT) : ' · ' + fmtRunClock(Math.round(spanT))) : '';
+  return `<div class="rd-chart-wrap" data-chart="${gradId}" role="img" aria-label="${escapeHtml(chartLabel)}">${ax}<svg class="rd-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${colorHex}" stop-opacity="0.45"/>
       <stop offset="100%" stop-color="${colorHex}" stop-opacity="0"/>
@@ -18915,7 +18931,7 @@ function renderRDGraficos(panel){
       <div class="rd-donut-row">
         ${buildDonutCSS(zoneMin)}
         <div class="rd-donut-legend">
-          ${[1,2,3,4,5].map(z=>zoneMin[z]>0.05 ? `<div class="rd-donut-legend-row"><span class="rd-donut-legend-name"><span class="dot" style="background:${zoneColorVar(z)};"></span>${t('zdesc_'+z)}</span><span class="rd-donut-legend-val">${fmtZoneMin(zoneMin[z])} ${t('rd_min_short')}</span></div>` : '').join('')}
+          ${[1,2,3,4,5].map(z=>zoneMin[z]>0.05 ? `<div class="rd-donut-legend-row"><span class="rd-donut-legend-name"><span class="dot" style="background:${zoneColorVar(z)}; color:${zoneInkVar(z)};" aria-hidden="true">${z}</span>${t('zdesc_'+z)}</span><span class="rd-donut-legend-val">${fmtZoneMin(zoneMin[z])} ${t('rd_min_short')}</span></div>` : '').join('')}
         </div>
       </div>
     </div>`;
@@ -18934,7 +18950,7 @@ function renderRDGraficos(panel){
       <div class="rd-donut-row">
         ${buildDonutCSS(zoneMin)}
         <div class="rd-donut-legend">
-          ${[1,2,3,4,5].map(z=>zoneMin[z]>0.05 ? `<div class="rd-donut-legend-row"><span class="rd-donut-legend-name"><span class="dot" style="background:${zoneColorVar(z)};"></span>${t('rd_pacezone_'+z)}</span><span class="rd-donut-legend-val">${fmtZoneMin(zoneMin[z])} ${t('rd_min_short')}</span></div>` : '').join('')}
+          ${[1,2,3,4,5].map(z=>zoneMin[z]>0.05 ? `<div class="rd-donut-legend-row"><span class="rd-donut-legend-name"><span class="dot" style="background:${zoneColorVar(z)}; color:${zoneInkVar(z)};" aria-hidden="true">${z}</span>${t('rd_pacezone_'+z)}</span><span class="rd-donut-legend-val">${fmtZoneMin(zoneMin[z])} ${t('rd_min_short')}</span></div>` : '').join('')}
         </div>
       </div>
     </div>`;

@@ -86,3 +86,16 @@ test('comparación en Tendencias, filtros rápidos del Historial, deslizado entr
     for (const k of ['hist_f_month', 'hist_f_long', 'trend_delta', 'trend_delta_none']) assert.match(loc, new RegExp(k + ':"[^"]{3,}"'), l + ' ' + k);
   }
 });
+
+test('accesibilidad: pestañas con roles, barras y filas con nombre, gráficos con resumen, número de zona en las leyendas, zonas de toque y ✓ animado del Plan', () => {
+  assert.ok(APP.includes('role="tablist"') && APP.includes('role="tab" aria-selected="false"') && APP.includes('role="tabpanel"'));
+  assert.ok(APP.includes("btn.setAttribute('aria-selected', tb===tab ? 'true' : 'false')"));
+  assert.ok(APP.includes('function trendColLabel(x){') && APP.includes('aria-label="${escapeHtml(trendColLabel(x))}"'));
+  assert.ok(APP.includes('role="img" aria-label="${escapeHtml(chartLabel)}"'));
+  assert.equal((APP.match(/aria-hidden="true">\$\{z\}<\/span>/g) || []).length, 2, 'las dos leyendas (pulso y ritmo) llevan el número de zona');
+  assert.match(HTML, /\.rd-donut-legend-row \.dot\{width:16px; height:16px;/);
+  assert.match(HTML, /\.msg-report::before\{content:''; position:absolute; inset:-10px -8px;\}/);
+  assert.match(HTML, /\.hist-chip\{[^}]*min-height:40px;/);
+  assert.ok(APP.includes('const planCheckSeen = new Set();') && APP.includes("plan-check-anim"));
+  assert.match(HTML, /@keyframes checkDraw\{to\{stroke-dashoffset:0;\}\}/);
+});
