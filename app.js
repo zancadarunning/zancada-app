@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T19:05:16Z';
+const APP_VERSION = '2026-12-05T19:12:43Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -18894,8 +18894,11 @@ function renderRDDetalles(panel){
   // if(r.avgPower) ese 0 legítimo escondía la tile igual que si no hubiera sensor.
   if(r.avgPower!=null) tiles.push([t('hist_power'), Math.round(r.avgPower)+' W']);
   if(r.maxPower!=null) tiles.push([t('hist_max_power'), Math.round(r.maxPower)+' W']);
-  if(r.elevationGain!=null) tiles.push([t('rd_ascent'), isImperial() ? Math.round(r.elevationGain*3.28084)+' ft' : Math.round(r.elevationGain)+' m']);
-  if(r.elevationLoss!=null) tiles.push([t('rd_descent'), isImperial() ? Math.round(r.elevationLoss*3.28084)+' ft' : Math.round(r.elevationLoss)+' m']);
+  // subida y bajada van juntas en un solo tile ("+31 / −31 m"): deja la cuadrícula en pares y ocupa menos
+  const elevUnit = isImperial() ? 'ft' : 'm', elevConv = v => Math.round(isImperial() ? v * 3.28084 : v);
+  if(r.elevationGain!=null && r.elevationLoss!=null) tiles.push([t('rd_elev_both'), '+' + elevConv(r.elevationGain) + ' / −' + elevConv(r.elevationLoss) + ' ' + elevUnit]);
+  else if(r.elevationGain!=null) tiles.push([t('rd_ascent'), elevConv(r.elevationGain) + ' ' + elevUnit]);
+  else if(r.elevationLoss!=null) tiles.push([t('rd_descent'), elevConv(r.elevationLoss) + ' ' + elevUnit]);
 
   // Selector de zapatilla con el estilo de la app (pastilla + flecha propia) en lugar del desplegable gris del sistema
   const shoeSelect = `<span class="rd-shoe-pick"><select data-on-change="changeRunShoe('${r.id}', this.value)" aria-label="${escapeHtml(t('hist_shoe'))}">
