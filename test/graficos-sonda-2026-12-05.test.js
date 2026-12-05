@@ -53,7 +53,10 @@ test('Ritmo: las barras llevan al tramo en el mapa; la fase del plan ocupa 2 lí
 
 test('Segmentos tocables con mejor/peor km, tira de ritmo en el Historial, desgaste de zapatillas por niveles y vibración en la sonda', () => {
   assert.ok(APP.includes('data-on-click="rdPickSegment(${si})"') && APP.includes("' seg-best'") && APP.includes("' seg-worst'"));
-  assert.match(HTML, /\.rd-seg-table tr\.seg-best td:first-child\{box-shadow:inset 3px 0 0 var\(--hivis-line\)/);
+  assert.match(HTML, /\.rd-seg-table tr\.seg-best td:first-child\{box-shadow:inset 3px 0 0 var\(--garmin-blue\)/);
+  assert.match(HTML, /:root\{--garmin-blue:#007CC3;\}/, 'el km más rápido va en azul de Garmin (en oscuro antes desaparecía: usaba un color que solo existía en claro)');
+  assert.match(HTML, /\.seg-sw-best\{background:var\(--garmin-blue\);\}/);
+  assert.ok(APP.includes('<div id="rd-plan-score">${renderRunPlanScore(r)}</div>') && APP.includes("(tab === rdCurrent.scoreTab) ? '' : 'none'"), 'la puntuación del entrenamiento solo en la pestaña Ruta');
   assert.ok(APP.includes('function histPaceStripHtml(r, paceMin){') && APP.includes('${histPaceStripHtml(r, paceMin)}'));
   assert.match(HTML, /\.hist-pace-strip\{display:flex; align-items:flex-end;/);
   assert.ok(APP.includes("pct>=100?'over':pct>80?'warn':''") && APP.includes('min-width:6px;'));
@@ -98,4 +101,9 @@ test('accesibilidad: pestañas con roles, barras y filas con nombre, gráficos c
   assert.match(HTML, /\.hist-chip\{[^}]*min-height:40px;/);
   assert.ok(APP.includes('const planCheckSeen = new Set();') && APP.includes("plan-check-anim"));
   assert.match(HTML, /@keyframes checkDraw\{to\{stroke-dashoffset:0;\}\}/);
+});
+
+test('Ritmo: el parcial final usa coma decimal como el resto de la app', () => {
+  assert.ok(APP.includes('<div class="pace-bar-label">${decimalText(s.km)}</div>'));
+  assert.ok(!APP.includes('<div class="pace-bar-label">${s.km}</div>'));
 });

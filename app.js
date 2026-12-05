@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T20:04:49Z';
+const APP_VERSION = '2026-12-05T22:07:20Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -17786,6 +17786,7 @@ async function openRunDetail(runId){
   if(hasSplits) tabs.push('segmentos');
   if(hasHrSeries || hasPaceSeries || elev) tabs.push('graficos');
   tabs.push('detalles');
+  rdCurrent.scoreTab = tabs.includes('ruta') ? 'ruta' : tabs[0];   // la puntuación del entrenamiento se ve solo en esta pestaña
   rdCurrent.tabs = tabs;
   const tabLabels = {ruta:t('rd_tab_ruta'), ritmo:t('rd_tab_ritmo'), segmentos:t('rd_tab_segmentos'), graficos:t('rd_tab_graficos'), detalles:t('rd_tab_detalles')};
   const dateStr = new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {weekday:'long', day:'numeric', month:'long', year:'numeric'});
@@ -17804,7 +17805,7 @@ async function openRunDetail(runId){
     ${r.routeAsk && !hasRoute && getHealthConnectBridge() ? `<button class="btn btn-outline btn-sm" style="margin-top:10px;" data-on-click="requestHealthConnectRoute('${escapeHtml(r.id)}')">${t('hc_route_btn')}</button>` : ''}
     </div>
     ${tabs.map(tb=>`<div class="rd-panel" id="rd-panel-${tb}" role="tabpanel" aria-labelledby="rd-tabbtn-${tb}"></div>`).join('')}
-    ${renderRunPlanScore(r)}
+    <div id="rd-plan-score">${renderRunPlanScore(r)}</div>
   `;
   document.getElementById('run-detail-modal').style.display='block';
   switchRDTab(tabs[0]);
@@ -17825,6 +17826,7 @@ function switchRDTab(tab){
     if(btn){ btn.classList.toggle('active', tb===tab); btn.setAttribute('aria-selected', tb===tab ? 'true' : 'false'); }
     if(panel) panel.classList.toggle('active', tb===tab);
   });
+  { const sc = document.getElementById('rd-plan-score'); if(sc) sc.style.display = (tab === rdCurrent.scoreTab) ? '' : 'none'; }
   { const ab = document.getElementById('rd-tabbtn-' + tab); if(ab && ab.scrollIntoView){ try{ ab.scrollIntoView({inline:'center', block:'nearest', behavior:'smooth'}); }catch(e){} } }
   const panel = document.getElementById('rd-panel-'+tab);
   if(!panel) return;
@@ -18432,7 +18434,7 @@ function renderRDRitmo(panel){
       const widthPct = s.paceMin>0 ? Math.max(30, Math.min(100, (Math.min(...splitPaces, paceMin) / s.paceMin) * 100)) : 30;   // más largo = más rápido
       const pickable = canPickSeg;
       return `<div class="pace-bar-row${pickable ? ' pace-bar-pick' : ''}"${pickable ? ` role="button" tabindex="0" aria-label="${escapeHtml(unitLabel + ' ' + s.km + ': ' + fmtPace(s.paceMin) + '/' + distUnit())}" data-on-click="rdPickSegment(${si})"` : ''}>
-        <div class="pace-bar-label">${s.km}</div>
+        <div class="pace-bar-label">${decimalText(s.km)}</div>
         <div class="pace-bar-track"><div class="pace-bar-fill" style="width:${widthPct}%; background:${zoneColorVar(zone)}; color:${zoneInkVar(zone)};">${fmtPace(s.paceMin)}</div></div>
       </div>`;
     }).join('')}
