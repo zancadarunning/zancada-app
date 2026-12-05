@@ -8,16 +8,31 @@ const APP = read('app.js');
 const HTML = read('index.html');
 
 test('el gráfico trae marcas de inicio, mitad y final, línea de promedio y sonda táctil', () => {
-  assert.ok(APP.includes('function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV){'));
+  assert.ok(APP.includes('function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV, zoneFn, zoneExtra){'));
   assert.ok(APP.includes('class="rd-tick rd-tick-${i}"'));
   assert.ok(APP.includes('class="rd-avg-line"'));
   assert.ok(APP.includes('function bindChartProbes(panel){'));
   assert.ok(APP.includes('  bindChartProbes(panel);\n}\nfunction renderRDDetalles'));
-  assert.ok(APP.includes('v => Math.round(v), avgHr)}') && APP.includes('v => fmtPace(v), paceMin)}'));
+  assert.ok(APP.includes('v => Math.round(v), avgHr, classifyHR)}') && APP.includes('v => fmtPace(v), paceMin, classifyPaceRelative, paceMin)}'));
 });
 
 test('el gráfico deja pasar el scroll vertical y el chat se difumina de forma suave arriba', () => {
   assert.match(HTML, /\.rd-chart-wrap\{touch-action:pan-y;/);
   assert.match(HTML, /#chatLog\{-webkit-mask-image:linear-gradient\(180deg, transparent 0, transparent 6px, #000 30px\)/);
   assert.match(HTML, /\.rd-map-ph\{[^}]*animation:skeletonShine/);
+});
+
+test('franjas de zona, punto sobre la curva, contador, selector de rango y avatar de Zonda unificado', () => {
+  assert.ok(APP.includes('opacity=".13"/>'));
+  assert.ok(APP.includes('class="rd-probe-dot"'));
+  assert.ok(APP.includes('function rdCountUp(root){') && APP.includes('rdCountUp(panel);'));
+  assert.ok(APP.includes('function computeTrendSeries(range){') && APP.includes("data-on-click=\"setTrendRange('${k}')\""));
+  for (const l of ['es', 'en', 'pt', 'fr', 'it', 'de']) {
+    const loc = read('locales/' + l + '.js');
+    for (const k of ['14d', '8w', '6m']) assert.match(loc, new RegExp('trend_range_' + k + ':"[^"]{3,}"'), l + ' ' + k);
+  }
+  const head = HTML.slice(HTML.indexOf('<span class="coach-head-avatar"'), HTML.indexOf('</span>', HTML.indexOf('<span class="coach-head-avatar"')));
+  assert.match(head, /viewBox="0 0 64 64"/);
+  assert.ok(head.includes('d="M21.5 25.5 a2.5 2.5 0 0 1 5 0 v9 a2.5 2.5 0 0 1 -5 0 z"'), 'mismos ojos que el de Inicio');
+  assert.ok(head.includes('class="mascot-body"'));
 });
