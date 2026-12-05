@@ -9,6 +9,7 @@ const verifyUser = require('./_lib/verify-user');
 const { applyCors, isPreflight } = require('./_lib/cors');
 const { withSentry } = require('./_lib/sentry');
 const { lookupActivePlan } = require('./_lib/revenuecat-lookup');
+const { checkSyncCooldown } = require('./_lib/sync-cooldown');
 
 const FREE = { plan: 'free', active: false, expiresAt: null };
 // Margen después del vencimiento: la tienda renueva y avisa con unas horas de diferencia; sin este margen un suscriptor al día quedaría un rato en la pantalla de pago.
@@ -44,7 +45,9 @@ const handler = withSentry(async (req, res) => {
     const fromTable = entitlementFromRow(Array.isArray(rows) ? rows[0] : null, Date.now());
     if (fromTable.active) { res.status(200).json(fromTable); return; }
     // Sin plan en la tabla: si el aviso de la tienda se perdió o demora, RevenueCat sabe si pagó (solo con REVENUECAT_SECRET_KEY; si no, no hace nada)
-    const live = await lookupActivePlan(auth.userId);
+    // como mucho una consulta a RevenueCat cada 30 s por cuenta: un script no puede agotar el límite de la clave compartida
+    const allowLive = await checkSyncCooldown(base, headers, auth.userId, 'entitlement-live', 30000, { failClosed: true });
+    const live = allowLive ? await lookupActivePlan(auth.userId) : null;
     res.status(200).json(live && live.active ? { plan: 'pro', active: true, expiresAt: live.expiresAt } : fromTable);
   } catch (e) {
     res.status(200).json(FREE);

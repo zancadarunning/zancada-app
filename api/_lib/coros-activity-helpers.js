@@ -293,8 +293,10 @@ async function fetchCorosFit(accessToken, labelId, sportType) {
   const url = findFirstUrl(raw);
   if (!url) return { error: 'sin url: ' + maskText(typeof raw === 'string' ? raw : JSON.stringify(raw)) };
   try {
+    if (!/^https:\/\//i.test(url)) return { error: 'url no https' };   // la URL viene en la respuesta de COROS: solo https
     const res = await fetchWithTimeout(url, {});
     if (!res.ok) return { error: 'http ' + res.status };
+    if (Number(res.headers && res.headers.get && res.headers.get('content-length')) > 20 * 1024 * 1024) return { error: 'FIT demasiado grande' };
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > 4 && buf[0] === 0x50 && buf[1] === 0x4b) return { error: 'zip (no soportado todavía)' };
     const records = await decodeFitRecords(buf);
