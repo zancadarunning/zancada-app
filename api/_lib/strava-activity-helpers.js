@@ -29,6 +29,7 @@
 const { safeId } = require('./safe-id');
 const { sanitizeActivityNumbers } = require('./activity-sanity.js');
 const { fetchWithTimeout } = require('./fetch-with-timeout');
+const { elevationGainLoss } = require('./elevation');
 
 function decodePolyline(encoded) {
   if (!encoded) return [];
@@ -87,7 +88,8 @@ async function fetchStreams(activityId, accessToken) {
       const paceMin = segDistKm > 0 ? (segTime / 60) / segDistKm : 0;
       let elevGain = 0;
       if (altArr) {
-        for (let j = fromIdx + 1; j <= toIdx; j++) { const d = altArr[j] - altArr[j - 1]; if (d > 0) elevGain += d; }
+        const eg = elevationGainLoss(altArr.slice(fromIdx, toIdx + 1));   // alisado y con umbral de 3 m, igual que las carreras grabadas en la app
+        if (eg) elevGain = eg.gain;
       }
       let avgHr = null;
       if (hrArr) {
@@ -133,12 +135,8 @@ async function fetchStreams(activityId, accessToken) {
 
     let elevationGain = null, elevationLoss = null;
     if (altArr && altArr.length > 1) {
-      elevationGain = 0; elevationLoss = 0;
-      for (let j = 1; j < altArr.length; j++) {
-        const d = altArr[j] - altArr[j - 1];
-        if (d > 0) elevationGain += d; else elevationLoss += -d;
-      }
-      elevationGain = Math.round(elevationGain); elevationLoss = Math.round(elevationLoss);
+      const eg = elevationGainLoss(altArr);
+      if (eg) { elevationGain = Math.round(eg.gain); elevationLoss = Math.round(eg.loss); }
     }
 
     const n = timeArr.length;
