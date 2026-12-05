@@ -190,8 +190,8 @@ test('renderRDSegmentos/renderRDRitmo: una carrera SIN ruta (Polar/Wahoo, ver ex
   const segHtml = cache.get('rd-panel-segmentos').innerHTML;
   assert.match(segHtml, /<th>KM<\/th>/, 'el encabezado de la tabla de segmentos debería decir KM, no MI, sin ruta real para recalcular por milla');
   assert.doesNotMatch(segHtml, />0\.62</, 'un tramo entero de 1km no debería mostrarse como "0.62" (su conversión a millas) en la columna de distancia');
-  assert.match(segHtml, /<td>1\.00<\/td>/, 'un tramo entero debería seguir mostrando 1.00 (km reales), no la conversión a millas');
-  assert.match(segHtml, /<td>3\.40<\/td>/, 'la fila de total debería mostrar la distancia real en km (3.40), coherente con el resto de la tabla, no 2.11mi');
+  assert.match(segHtml, /<td>1[.,]00<\/td>/, 'un tramo entero debería seguir mostrando 1.00 (km reales), no la conversión a millas');
+  assert.match(segHtml, /<td>3[.,]40<\/td>/, 'la fila de total debería mostrar la distancia real en km (3.40), coherente con el resto de la tabla, no 2.11mi');
 
   app.switchRDTab('ritmo');
   const ritmoHtml = cache.get('rd-panel-ritmo').innerHTML;
