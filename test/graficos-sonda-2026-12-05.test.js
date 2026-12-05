@@ -117,3 +117,10 @@ test('tema claro: los botones lima no llevan reborde verde oliva (solo sombra su
   assert.doesNotMatch(light.slice(0, light.indexOf('}')), /--neon:0 0 0 1\.5px/);
   assert.match(HTML, /\.avatar-big\{box-shadow:var\(--avatar-ring, var\(--neon-press\)\);\}/);
 });
+
+test('tema claro: pestaña activa con relieve, aviso de éxito sin borde oliva y anillo de actualizar con contraste', () => {
+  assert.match(HTML, /:root\[data-theme="light"\] nav\.tabbar button\.active svg\{background-image:linear-gradient\(180deg, rgba\(228,255,116,\.9\), rgba\(211,249,60,\.7\)\);/);
+  assert.match(HTML, /:root\[data-theme="light"\] \.toast\.success\{border-color:transparent;\}/);
+  assert.match(HTML, /:root\[data-theme="light"\] #pull-ring \.pr-fill\{stroke:var\(--hivis-line\);\}/);
+  assert.match(HTML, /:root:not\(\[data-theme="dark"\]\) nav\.tabbar button\.active svg\{background-image:/, 'también cuando el tema sigue al del sistema');
+});
