@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-04T23:44:37Z';
+const APP_VERSION = '2026-12-05T00:03:48Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -17337,6 +17337,9 @@ function renderHistory(){
   const tr = computeTrends();
   const daily = computeDailyTrend(14);
   const maxKmDay = Math.max(...daily.map(x=>x.km), 1);
+  // Con pocas salidas en los 14 días el gráfico es más bajo (casi todo sería espacio vacío); desde 5 días con carrera vuelve a la altura completa.
+  const trendCompact = daily.filter(x=>x.km>0).length < 5;
+  const trendBarMax = trendCompact ? 44 : 70;
   const trendsCard = `<div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <h3 style="margin:0;" data-i18n="hist_trends">${t('hist_trends')}</h3>
@@ -17347,8 +17350,8 @@ function renderHistory(){
       <div class="stat-cell"><div class="n">${tr.totalRuns}</div><div class="l">${t('hist_total_runs')}</div></div>
     </div>
     ${(state.runs||[]).some(r=>r.source==='garmin') ? `<p class="muted garmin-derived" style="margin:10px 0 0; font-size:12px;">${t('garmin_derived_note')}</p>` : ''}
-    <div class="trend-bars" id="hist-trend-bars" style="margin-top:46px;">${trendAvgLine(daily, maxKmDay)}${daily.map((x,i)=>{
-      const h = x.km>0 ? Math.max(6, Math.round((x.km/maxKmDay)*70)) : (x.planned ? 4 : 2);
+    <div class="trend-bars" id="hist-trend-bars" style="margin-top:46px;${trendCompact ? ' height:62px;' : ''}">${trendAvgLine(daily, maxKmDay, trendBarMax)}${daily.map((x,i)=>{
+      const h = x.km>0 ? Math.max(6, Math.round((x.km/maxKmDay)*trendBarMax)) : (x.planned ? 4 : 2);
       const cls = (x.km>0 ? '' : (x.planned ? 'trend-planned' : 'trend-rest')) + (i===daily.length-1 ? ' trend-today' : '');
       return `<div class="trend-col" data-km="${x.km}" data-date="${x.date}" data-on-click="showTrendTip(this)"><div class="trend-stroke ${cls}" data-h="${h}" style="height:0px; transition-delay:${i*30}ms;"></div><div class="trend-lbl">${x.day}</div></div>`;
     }).join('')}</div>
@@ -17420,11 +17423,11 @@ function renderHistory(){
   animateHistTrendBars();
 }
 // Línea punteada con el promedio de los días en que se corrió (hace falta haber corrido 2 días o más para que diga algo). La etiqueta de los días mide ~18 px: la línea se apoya sobre la zona de barras (70 px de alto).
-function trendAvgLine(daily, maxKmDay){
+function trendAvgLine(daily, maxKmDay, barMax = 70){
   const ran = daily.filter(x => x.km > 0);
   if(ran.length < 2) return '';
   const avg = ran.reduce((s, x) => s + x.km, 0) / ran.length;
-  const h = Math.max(6, Math.round((avg / maxKmDay) * 70));
+  const h = Math.max(6, Math.round((avg / maxKmDay) * barMax));
   return '<div class="trend-avg" style="bottom:' + (h + 18) + 'px;"><span>' + escapeHtml(t('trend_avg', {v: fmtDist(avg, 1) + ' ' + distUnit()})) + '</span></div>';
 }
 // Tocar una barra del grafico de Tendencias: globito con los km de ese dia (se va solo a los 2,6s).
