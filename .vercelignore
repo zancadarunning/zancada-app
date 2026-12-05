@@ -5,6 +5,7 @@ test
 scripts/*
 !scripts/build-minify.js
 scratch
+privado-zancada
 CLAUDE-SECURITY-*
 loadtest
 evals
