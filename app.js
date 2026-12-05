@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T14:39:55Z';
+const APP_VERSION = '2026-12-05T14:57:48Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -18461,7 +18461,9 @@ function renderRDSegmentos(panel){
   // fmtDist() convierte siempre según isImperial() global -- acá hace falta formatear según
   // milesOk (la unidad REAL de esta tabla, que puede ser km aunque el corredor esté en modo
   // imperial), así que no se puede reusar tal cual para esta columna en particular.
-  const fmtSegDist = km => milesOk ? fmtDist(km) : km.toFixed(2);
+  const fmtSegDist = km => milesOk ? fmtDist(km) : decimalText(km.toFixed(2));
+  // Si todos los tramos son de 1 km (o 1 milla) enteros, la duración de cada uno es igual a su ritmo y la columna sobra; se muestra solo cuando hay un tramo parcial al final.
+  const showSegDur = !(splits.length > 1 && splits.slice(0, -1).every(s => Number.isInteger(s.km)));
   // un tramo dura minutos: sin las horas en cero ("4:57" en vez de "00:04:57") la tabla de 6 columnas entra en un teléfono sin que los títulos se toquen
   const fmtSegTime = sec => { const s = fmtTime(sec); return s.startsWith('00:') ? s.slice(3) : s; };
   const anyHr = splits.some(s=>s.avgHr!=null);
@@ -18470,8 +18472,8 @@ function renderRDSegmentos(panel){
     const segDistKm = (Number.isInteger(s.km) ? 1 : s.km) * unitKm;
     const segSec = Math.round(s.paceMin*60*segDistKm);
     return `<tr>
-      <td>${s.km}</td>
-      <td>${fmtSegTime(segSec)}</td>
+      <td>${decimalText(s.km)}</td>
+      ${showSegDur ? `<td>${fmtSegTime(segSec)}</td>` : ''}
       <td>${fmtSegDist(segDistKm)}</td>
       <td>${fmtPace(s.paceMin)}</td>
       ${anyHr ? `<td>${s.avgHr!=null ? s.avgHr : '–'}</td>` : ''}
@@ -18482,14 +18484,14 @@ function renderRDSegmentos(panel){
     <div style="overflow-x:auto;">
     <table class="rd-seg-table">
       <thead><tr>
-        <th>${unitLabel.toUpperCase()}</th><th>${t('rd_seg_dur')}</th><th>${t('rd_seg_dist')}</th><th>${t('run_pace_word')}</th>
+        <th>${unitLabel.toUpperCase()}</th>${showSegDur ? `<th>${t('rd_seg_dur')}</th>` : ''}<th>${t('rd_seg_dist')}</th><th>${t('run_pace_word')}</th>
         ${anyHr ? `<th>${t('hist_avg_hr')}</th>` : ''}
         ${anyCad ? `<th>${t('hist_cadence')}</th>` : ''}
       </tr></thead>
       <tbody>
         ${rows}
         <tr>
-          <td>${t('rd_total')}</td><td>${fmtTime(r.durationSec)}</td><td>${fmtSegDist(r.distanceKm)}</td><td>${fmtPace(paceMin)}</td>
+          <td>${t('rd_total')}</td>${showSegDur ? `<td>${fmtTime(r.durationSec)}</td>` : ''}<td>${fmtSegDist(r.distanceKm)}</td><td>${fmtPace(paceMin)}</td>
           ${anyHr ? `<td>${avgHr!=null?avgHr:'–'}</td>` : ''}
           ${anyCad ? `<td>${r.avgCadence!=null?r.avgCadence:'–'}</td>` : ''}
         </tr>
