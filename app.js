@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T02:42:27Z';
+const APP_VERSION = '2026-12-05T03:15:12Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -9867,7 +9867,7 @@ function renderHomeInsights(){
   const kmDelta = ins.pctKm === null ? t('ins_first') : t('ins_vs7', {d: (ins.pctKm > 0 ? '+' : '') + ins.pctKm + '%'});
   const paceDelta = ins.paceDeltaSec === null ? t('ins_first') : (Math.abs(ins.paceDeltaSec) < 2 ? t('ins_same') : t(ins.paceDeltaSec < 0 ? 'ins_faster' : 'ins_slower', {s: Math.abs(ins.paceDeltaSec)}));
   const cell = (label, value, unit, delta, up) => '<div class="stat-cell"><div class="n">' + escapeHtml(value) + (unit ? '<small>' + escapeHtml(unit) + '</small>' : '') + '</div><div class="l">' + escapeHtml(label) + '</div><div class="ins-delta' + (up ? ' up' : '') + '">' + escapeHtml(delta) + '</div></div>';
-  card.innerHTML = '<h3>' + escapeHtml(t('home_insights_title')) + '</h3><div class="stat-row-divided">'
+  card.innerHTML = '<div class="info-row"><h3>' + escapeHtml(t('home_insights_title')) + '</h3>' + infoBtnHtml('insights') + '</div><div class="stat-row-divided">'
     + cell(t('ins_7d'), fmtDist(ins.km7, 1), distUnit(), kmDelta, ins.pctKm !== null && ins.pctKm > 0)
     + cell(t('ins_pace'), ins.pace28 ? fmtPace(ins.pace28) : '—', ins.pace28 ? '/' + distUnit() : '', ins.pace28 ? paceDelta : t('ins_28d'), ins.paceDeltaSec !== null && ins.paceDeltaSec <= -2)
     + cell(t('ins_long'), fmtDist(ins.longKm, 1), distUnit(), t('ins_28d'), false)
@@ -10003,7 +10003,7 @@ function renderHomeRecap(){
   const diff = w.km - (prev ? prev.km : 0);
   const delta = prev && prev.km > 0 && Math.abs(diff) >= 0.1
     ? '<p class="recap-delta' + (diff < 0 ? ' down' : '') + '">' + t(diff > 0 ? 'recap_more' : 'recap_less', {d: fmtDist(Math.abs(diff), 1) + ' ' + distUnit()}) + '</p>' : '';
-  el.innerHTML = '<h3>' + t('recap_title') + '</h3>' +
+  el.innerHTML = '<div class="info-row"><h3>' + t('recap_title') + '</h3>' + infoBtnHtml('recap') + '</div>' +
     '<div class="recap-stats"><div class="recap-stat"><b>' + fmtDist(w.km, 1) + '</b><span>' + distUnit() + '</span></div>' +
     '<div class="recap-stat"><b>' + n + '</b><span>' + t('hist_total_runs') + '</span></div>' +
     '<div class="recap-stat"><b>' + (w.pace ? fmtPace(w.pace) : '--') + '</b><span>' + t('recap_pace') + '</span></div></div>' + delta +
@@ -10776,7 +10776,7 @@ function renderHome(){
   document.getElementById('home-next-dist').textContent = raceToday ? `${fmtDist(raceToday.distKm, 1)} ${distUnit()}` : planShownAmountText(today);
   const nextTotalEl = document.getElementById('home-next-total');
   if(nextTotalEl) nextTotalEl.textContent = raceToday ? '' : planWarmCoolText(today);
-  document.getElementById('home-next-zone').innerHTML = (!raceToday && today.dist>0 && today.zone) ? `<span class="zone-chip zone-${today.zone}">${t('zone_word')} ${today.zone}</span>` : '';
+  document.getElementById('home-next-zone').innerHTML = (!raceToday && today.dist>0 && today.zone) ? `<span class="info-row info-row-end"><span class="zone-chip zone-${today.zone}">${t('zone_word')} ${today.zone}</span>${infoBtnHtml('zones')}</span>` : '';
   // Colapsado de nuevo en cada render (cambiar de pestaña y volver, o cualquier otro cambio
   // de estado) -- no tiene sentido arrastrar "abierto" de una sesión anterior del día de hoy.
   document.getElementById('home-next-detail').classList.remove('open');
@@ -11202,7 +11202,7 @@ function buildSessionSheetHtml(c){
   let chips = '';
   if(d.dist > 0 && !isEventDay){
     const z = state.profile.hrZones;
-    if(d.zone) chips += `<span class="zone-chip zone-${d.zone}">${t('zone_word')} ${d.zone}</span>`;
+    if(d.zone) chips += `<span class="zone-chip zone-${d.zone}">${t('zone_word')} ${d.zone}</span>${infoBtnHtml('zones')}`;
     chips += `<span class="ss-chip">${isTimeMode() ? planTotalMinutes(d) : planDurationMin(d)} ${t('time_unit_min')}</span><span class="ss-chip">${fmtDist(d.dist, 1)} ${distUnit()}</span>`;
     if(d.zone && z && z[d.zone]) chips += `<span class="ss-chip mono">${z[d.zone].min}-${z[d.zone].max} bpm</span>`;
   }
@@ -11274,7 +11274,7 @@ function buildDayListHtml(wd){
         // descanso nunca debería mostrar cartel de terreno/zona, ni siquiera
         // si por algún dato viejo esos campos quedaran seteados.
         if(d.terrain && d.terrain !== 'asfalto') meta += `<span class="tag tag-${d.terrain}">${t('ob_terrain_'+d.terrain)}</span>`;
-        if(d.zone) meta += `<span class="zone-chip zone-${d.zone}">${t('zone_word')} ${d.zone}</span>`;
+        if(d.zone) meta += `<span class="zone-chip zone-${d.zone}" role="button" tabindex="0" aria-label="${escapeHtml(t('aria_zones_info'))}" data-on-click="event.stopPropagation(); openZonesInfo()">${t('zone_word')} ${d.zone}</span>`;
       }
     }
     // El día de una carrera de "Próximos eventos" sigue generando y guardando la sesión de
@@ -11481,6 +11481,7 @@ function renderPlan(){
   const phaseText = wd.mode === 'current' ? phaseLineText(state.phaseNow) : '';
   phaseNote.textContent = phaseText;
   phaseNote.style.display = phaseText ? 'block' : 'none';
+  { const row = document.getElementById('plan-phase-row'); if(row) row.style.display = phaseText ? 'flex' : 'none'; }
   // Pasada la carrera objetivo (post / maintenance), aviso con botón para elegir una meta nueva:
   // mismo criterio de semana actual. El texto es fijo (data-i18n en index.html), sin interpolar.
   const postRace = document.getElementById('plan-post-race');
@@ -16546,7 +16547,7 @@ function renderPersonalRecordsCard(){
   // Récords personales: una copa por distancia estándar -- encendida, con el tiempo, la fecha
   // y el ritmo si ya hay marca; apagada y punteada si todavía no.
   const prRecords = getPersonalRecords();
-  return '<div class="card"><h3>' + t('hist_pr_title') + '</h3><div class="pr-list">' + PR_DISTANCES.map(b => {
+  return '<div class="card"><div class="info-row"><h3>' + t('hist_pr_title') + '</h3>' + infoBtnHtml('records') + '</div><div class="pr-list">' + PR_DISTANCES.map(b => {
     const rec = prRecords[b.key];
     if(rec){
       const rd = new Date(rec.date); const when = rd.toLocaleDateString(LOCALE_MAP[lang], rd.getFullYear() === new Date().getFullYear() ? {day:'numeric', month:'short'} : {day:'numeric', month:'short', year:'2-digit'});
@@ -16833,7 +16834,7 @@ function openAchievements(){
   // desbloqueados"; de un vistazo ahora se ve además cuánto falta.
   const pct = totalCount ? Math.round((unlockedCount/totalCount)*100) : 0;
   document.getElementById('achievements-content').innerHTML = `
-    <h2 class="subtitle" style="font-size:22px; margin-bottom:2px;">${t('ach_title')}</h2>
+    <div class="info-row" style="margin-bottom:2px;"><h2 class="subtitle" style="font-size:22px; margin:0;">${t('ach_title')}</h2>${infoBtnHtml('achievements')}</div>
     <p class="muted" style="margin:0 0 4px;">${t('ach_subtitle')}</p>
     <p style="margin:0 0 8px; font-weight:800; color:var(--hivis-text); font-size:13px;">${t('ach_unlocked_count', {unlocked:unlockedCount, total:totalCount})}</p>
     <div class="ob-progress" style="margin-bottom:16px;"><div class="ob-progress-fill" style="width:100%; transform:scaleX(${pct/100}); transform-origin:left;"></div></div>
@@ -17269,7 +17270,7 @@ function renderProgressCard(){
     const legend = [1, 2, 3, 4, 5].filter(z => zt.secs[z] > 0).map(z => '<span class="pg-leg"><i class="pg-dotz z' + z + '"></i>' + t('zone_word') + ' ' + z + ' <b>' + Math.round(zt.secs[z] / zt.total * 100) + '%</b></span>').join('');
     zoneBlock = '<h4 class="pg-h">' + t('prog_zones') + '</h4><div class="pg-zbar">' + segs + '</div><div class="pg-legend">' + legend + '</div>';
   }
-  return '<div class="card pg-card fold-card' + (foldState.prog ? ' open' : '') + '">' + foldHead('prog', t('prog_title')) + foldBodyOpen('prog') + '<h4 class="pg-h first">' + t('prog_km') + '</h4>' + kmSvg + paceBlock + zoneBlock + '</div></div>';
+  return '<div class="card pg-card fold-card' + (foldState.prog ? ' open' : '') + '">' + foldHead('prog', t('prog_title'), 'openProgressInfo', t('info_aria')) + foldBodyOpen('prog') + '<h4 class="pg-h first">' + t('prog_km') + '</h4>' + kmSvg + paceBlock + zoneBlock + '</div></div>';
 }
 /* ---- Mapa de calor: todas las carreras con GPS superpuestas en un mapa oscuro ----
    Cada carrera es un trazo verde fluor semitransparente: donde se repite el recorrido los trazos se suman y el tramo "brilla". */
@@ -17403,7 +17404,7 @@ function renderHistory(){
   const trendBarMax = trendCompact ? 44 : 70;
   const trendsCard = `<div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 style="margin:0;" data-i18n="hist_trends">${t('hist_trends')}</h3>
+      <span class="info-row"><h3 style="margin:0;" data-i18n="hist_trends">${t('hist_trends')}</h3>${infoBtnHtml('trends')}</span>
       <button class="tap-pad" data-on-click="shareWeeklyRecapImage()" style="background:none; border:1.5px solid var(--asphalt-4); color:var(--hivis-text); font-size:12px; cursor:pointer; padding:5px 9px; border-radius:6px; display:flex; align-items:center; gap:5px; font-weight:700; flex-shrink:0;">${t('hist_share')}</button>
     </div>
     <div class="stat-row-divided">
@@ -18352,7 +18353,7 @@ function renderRunPlanSteps(r){
   if(s.progressed != null) lines.push(t(s.progressed ? 'seg_sum_prog_ok' : 'seg_sum_prog_flat'));
   if(s.judged > 0) lines.push(s.high > 0 ? t('seg_sum_hr_high', {n:s.high, m:s.judged}) : t('seg_sum_hr_ok'));
   return `<div class="card" style="margin-bottom:16px;">
-    <h3 style="font-size:16px; margin-bottom:10px;">${t('seg_plan_title')}</h3>
+    <div class="info-row" style="margin-bottom:10px;"><h3 style="font-size:16px; margin:0;">${t('seg_plan_title')}</h3>${infoBtnHtml('segplan')}</div>
     ${lines.length ? `<p style="margin:0 0 12px; font-size:14px; line-height:1.5;">${lines.map(escapeHtml).join('<br>')}</p>` : ''}
     <div style="overflow-x:auto;"><table class="rd-seg-table"><thead><tr><th>${t('seg_col_step')}</th><th>${t('rd_seg_dur')}</th><th>${t('rd_seg_dist')} (${u})</th><th>${t('run_pace_word')} (/${u})</th>${anyHr ? `<th>${t('hist_avg_hr')}</th>` : ''}</tr></thead><tbody>${body}</tbody></table></div>
     <p class="muted" style="margin:10px 0 0; font-size:12px; line-height:1.45;">${t('seg_plan_note')}</p>
@@ -18413,7 +18414,7 @@ function renderRunPlanScore(r){
     <div class="ss-chips">${chips}</div>
     <div class="rd-score-row">
       <svg class="rd-score-ring" viewBox="0 0 100 100" role="img" aria-label="${t('score_title')} ${sc.score}"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--asphalt-3)" stroke-width="10"/><circle cx="50" cy="50" r="44" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off}" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle" class="rd-score-num" fill="${color}">${sc.score}</text></svg>
-      <div><h3 class="rd-score-label">${t('score_title')}</h3><p class="rd-score-text">${lines.map(escapeHtml).join(' ')}</p></div>
+      <div><div class="info-row"><h3 class="rd-score-label">${t('score_title')}</h3>${infoBtnHtml('score')}</div><p class="rd-score-text">${lines.map(escapeHtml).join(' ')}</p></div>
     </div>
   </div>`;
 }
@@ -18549,7 +18550,7 @@ function renderRDGraficos(panel){
     const maxHr = r.maxHr || Math.max(...r.series.hr.filter(v=>v!=null));
     const zoneMin = computeZoneMinutes(r.series.t, r.series.hr, classifyHR);
     html += `<div class="card rd-chart-card">
-      <h3 style="font-size:16px; margin-bottom:14px;">${t('rd_chart_hr')}</h3>
+      <div class="info-row" style="margin-bottom:14px;"><h3 style="font-size:16px; margin:0;">${t('rd_chart_hr')}</h3>${infoBtnHtml('hrchart')}</div>
       <div style="display:flex; justify-content:space-around; text-align:center; margin-bottom:12px;">
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${avgHr||'–'}</span><span class="muted" style="font-size:12px;">${t('rd_avg_hr_full')}</span></div>
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${maxHr||'–'}</span><span class="muted" style="font-size:12px;">${t('hist_max_hr')}</span></div>
@@ -18568,7 +18569,7 @@ function renderRDGraficos(panel){
     const fastest = Math.min(...r.series.paceMin.filter(v=>v!=null));
     const zoneMin = computeZoneMinutes(r.series.t, r.series.paceMin, classifyPaceRelative, paceMin);
     html += `<div class="card rd-chart-card">
-      <h3 style="font-size:16px; margin-bottom:14px;">${t('rd_chart_pace')}</h3>
+      <div class="info-row" style="margin-bottom:14px;"><h3 style="font-size:16px; margin:0;">${t('rd_chart_pace')}</h3>${infoBtnHtml('pacechart')}</div>
       <div style="display:flex; justify-content:space-around; text-align:center; margin-bottom:12px;">
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${fmtPace(paceMin)}</span><span class="muted" style="font-size:12px;">${t('rd_avg_pace')}</span></div>
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${fmtPace(fastest)}</span><span class="muted" style="font-size:12px;">${t('rd_peak_pace')}</span></div>
@@ -18592,7 +18593,7 @@ function renderRDDetalles(panel){
   tiles.push([t('rd_calories_label'), cal+' kcal']);   // el valor ya dice "kcal": la etiqueta dice "Calorías (est.)" para no repetir la unidad
   tiles.push([`${t('run_pace_word')} /${distUnit()}`, fmtPace(paceMin)]);
   tiles.push([t('rd_avg_speed'), (isImperial()? (speedKmh*0.621371).toFixed(2)+' mph' : speedKmh.toFixed(2)+' km/h')]);
-  if(r.avgCadence) tiles.push([t('hist_cadence'), Math.round(r.avgCadence)+' spm']);
+  if(r.avgCadence) tiles.push([t('hist_cadence') + infoBtnHtml('cadence'), Math.round(r.avgCadence)+' spm']);
   if(avgHr) tiles.push([t('hist_avg_hr'), avgHr+' bpm']);
   if(r.maxHr) tiles.push([t('hist_max_hr'), r.maxHr+' bpm']);
   // avgPower/maxPower: solo Wahoo y Polar los traen por ahora (del archivo FIT de la
@@ -18715,6 +18716,21 @@ function initPlanLeadOnce(){
 }
 function openHistInfo(){ document.getElementById('hist-info-modal').style.display = 'block'; }
 function closeHistInfo(){ document.getElementById('hist-info-modal').style.display = 'none'; }
+// Botones de información (ⓘ): una sola ventana para todos los temas; el texto vive en los locales (info_<tema>_t / info_<tema>_b, párrafos separados por línea en blanco).
+function infoBtnHtml(key){
+  return '<button type="button" class="info-btn" aria-label="' + escapeHtml(t('info_aria')) + '" data-on-click="event.stopPropagation(); openInfo(\'' + key + '\')">' + '<span class="icon-sq" style="width:19px; height:19px;">' + ICONS.info + '</span></button>';
+}
+function openInfo(key){
+  if(key === 'zones'){ openZonesInfo(); return; }
+  const title = document.getElementById('info-modal-title'), body = document.getElementById('info-modal-body'), modal = document.getElementById('info-modal');
+  if(!title || !body || !modal) return;
+  title.textContent = t('info_' + key + '_t');
+  const paras = String(t('info_' + key + '_b')).split('\n\n');
+  body.innerHTML = paras.map((p, i) => '<p class="' + (i === 0 ? 'lead' : 'muted') + '" style="margin:0;' + (i ? ' font-size:14px; line-height:1.55;' : '') + '">' + escapeHtml(p) + '</p>').join('');
+  modal.style.display = 'block';
+}
+function openProgressInfo(){ openInfo('progress'); }
+function closeInfo(){ const m = document.getElementById('info-modal'); if(m) m.style.display = 'none'; }
 function openZonesInfo(){
   document.getElementById('zones-info-body').innerHTML = [1,2,3,4,5].map(n=>`
     <div>
