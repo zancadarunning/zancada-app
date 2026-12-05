@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T16:48:41Z';
+const APP_VERSION = '2026-12-05T17:00:41Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -18506,7 +18506,8 @@ function renderRDSegmentos(panel){
 // más pulsaciones = más arriba); invertY=false deja los valores más BAJOS
 // arriba (para ritmo: correr más rápido = número más chico = arriba, como
 // leería cualquier corredor el gráfico).
-function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt){
+let rdChartData = {};
+function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV){
   const W=300, H=100, padT=6, padB=6;
   const pairs = tArr.map((tv,i)=>({tv, v:valArr[i]})).filter(p=>p.v!=null);
   if(pairs.length<2) return '';
@@ -18529,14 +18530,48 @@ function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt){
   const areaPath = `M${pts[0][0].toFixed(1)},${H} L` + pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L') + ` L${pts[pts.length-1][0].toFixed(1)},${H} Z`;
   const gradId = 'rdgrad'+Math.random().toString(36).slice(2,9);
   const ax = fmt ? `<span class="rd-ax rd-ax-top">${fmt(invertY ? maxV : minV)}</span><span class="rd-ax rd-ax-bot">${fmt(invertY ? minV : maxV)}</span>` : '';
-  return `<div class="rd-chart-wrap">${ax}<svg class="rd-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+  // línea de referencia en el promedio (tenue, punteada)
+  let avgLine = '';
+  if(avgV != null && isFinite(avgV)){
+    const af = Math.max(0, Math.min(1, (avgV-minV)/spanV));
+    const ay = invertY ? (padT + (1-af)*(H-padT-padB)) : (padT + af*(H-padT-padB));
+    avgLine = `<line x1="0" x2="${W}" y1="${ay.toFixed(1)}" y2="${ay.toFixed(1)}" class="rd-avg-line"/>`;
+  }
+  // marcas de tiempo: inicio, mitad y final
+  const tk = [minT, minT+spanT/2, maxT].map((v,i)=>`<span class="rd-tick rd-tick-${i}">${fmtRunClock(Math.round(v-minT))}</span>`).join('');
+  rdChartData[gradId] = {pairs, minT, spanT, fmt, pts};
+  return `<div class="rd-chart-wrap" data-chart="${gradId}">${ax}<svg class="rd-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${colorHex}" stop-opacity="0.45"/>
       <stop offset="100%" stop-color="${colorHex}" stop-opacity="0"/>
     </linearGradient></defs>
     <path d="${areaPath}" fill="url(#${gradId})" stroke="none"/>
+    ${avgLine}
     <path d="${linePath}" fill="none" stroke="${colorHex}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg></div>`;
+  </svg><div class="rd-ticks">${tk}</div><div class="rd-probe" aria-hidden="true"><span class="rd-probe-line"></span><span class="rd-probe-tip"></span></div></div>`;
+}
+// Toca o desliza sobre el gráfico: línea vertical con el valor y el tiempo de ese punto.
+function bindChartProbes(panel){
+  panel.querySelectorAll('.rd-chart-wrap[data-chart]').forEach(wrap=>{
+    const d = rdChartData[wrap.dataset.chart]; if(!d) return;
+    const svg = wrap.querySelector('svg'), probe = wrap.querySelector('.rd-probe'), tip = wrap.querySelector('.rd-probe-tip');
+    const show = e => {
+      const rc = svg.getBoundingClientRect(); if(!rc.width) return;
+      const f = Math.max(0, Math.min(1, (e.clientX-rc.left)/rc.width));
+      const target = d.minT + f*d.spanT;
+      let lo = 0, hi = d.pairs.length-1;
+      while(lo<hi){ const m = (lo+hi)>>1; if(d.pairs[m].tv < target) lo = m+1; else hi = m; }
+      const p = d.pairs[lo];
+      const x = ((p.tv-d.minT)/d.spanT) * rc.width + (rc.left - wrap.getBoundingClientRect().left);
+      probe.style.display = 'block'; probe.style.left = x.toFixed(1)+'px';
+      tip.textContent = d.fmt(p.v) + ' · ' + fmtRunClock(Math.round(p.tv-d.minT));
+      tip.classList.toggle('rd-probe-tip-left', f > 0.6);
+    };
+    const hide = () => { probe.style.display = 'none'; };
+    wrap.addEventListener('pointerdown', show);
+    wrap.addEventListener('pointermove', e => { if(e.buttons || e.pointerType==='touch') show(e); });
+    ['pointerup','pointercancel','pointerleave'].forEach(n=>wrap.addEventListener(n, hide));
+  });
 }
 // Minutos pasados en cada zona (1-5) a lo largo de una serie en el tiempo.
 // classifyFn recibe (valor, extra) -- extra es el promedio de la carrera para
@@ -18570,6 +18605,7 @@ function fmtZoneMin(min){ return min<1 ? '<1' : Math.round(min); }
 function renderRDGraficos(panel){
   const {r, paceMin, avgHr} = rdCurrent;
   let html = '';
+  rdChartData = {};
   if(rdCurrent.hasHrSeries){
     const hrColor = zoneColorVar(5);
     const maxHr = r.maxHr || Math.max(...r.series.hr.filter(v=>v!=null));
@@ -18580,7 +18616,7 @@ function renderRDGraficos(panel){
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${avgHr||'–'}</span><span class="muted" style="font-size:12px;">${t('rd_avg_hr_full')}</span></div>
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${maxHr||'–'}</span><span class="muted" style="font-size:12px;">${t('hist_max_hr')}</span></div>
       </div>
-      ${buildAreaChartSVG(r.series.t, r.series.hr, hrColor, true, v => Math.round(v))}
+      ${buildAreaChartSVG(r.series.t, r.series.hr, hrColor, true, v => Math.round(v), avgHr)}
       <div class="rd-donut-row">
         ${buildDonutCSS(zoneMin)}
         <div class="rd-donut-legend">
@@ -18599,7 +18635,7 @@ function renderRDGraficos(panel){
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${fmtPace(paceMin)}</span><span class="muted" style="font-size:12px;">${t('rd_avg_pace')}</span></div>
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${fmtPace(fastest)}</span><span class="muted" style="font-size:12px;">${t('rd_peak_pace')}</span></div>
       </div>
-      ${buildAreaChartSVG(r.series.t, r.series.paceMin, paceColor, false, v => fmtPace(v))}
+      ${buildAreaChartSVG(r.series.t, r.series.paceMin, paceColor, false, v => fmtPace(v), paceMin)}
       <div class="rd-donut-row">
         ${buildDonutCSS(zoneMin)}
         <div class="rd-donut-legend">
@@ -18609,6 +18645,7 @@ function renderRDGraficos(panel){
     </div>`;
   }
   panel.innerHTML = html;
+  bindChartProbes(panel);
 }
 function renderRDDetalles(panel){
   const {r, paceMin, avgHr, cal} = rdCurrent;
