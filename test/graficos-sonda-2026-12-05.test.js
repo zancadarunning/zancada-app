@@ -110,8 +110,10 @@ test('Ritmo: el parcial final usa coma decimal como el resto de la app', () => {
 
 test('tema claro: los botones lima no llevan reborde verde oliva (solo sombra suave) y la foto de perfil conserva su anillo', () => {
   const light = HTML.slice(HTML.indexOf(':root[data-theme="light"]{'));
-  assert.match(light, /--neon:0 5px 14px -3px rgba\(140,190,0,\.5\);/);
-  assert.match(light, /--neon-press:0 2px 7px -2px rgba\(140,190,0,\.5\);/);
+  assert.match(light, /--neon:inset 0 1px 0 rgba\(255,255,255,\.65\), 0 6px 14px -4px rgba\(96,136,0,\.55\);/, 'relieve: luz interior + sombra verdosa, sin anillo');
+  assert.match(light, /--neon-press:inset 0 1px 0 rgba\(255,255,255,\.5\), 0 2px 6px -2px rgba\(96,136,0,\.5\);/);
+  assert.match(HTML, /:root\[data-theme="light"\] \.btn-primary, :root\[data-theme="light"\] \.go-circle[^{]*\{background-image:linear-gradient\(180deg, #E4FF74 0%, #D3F93C 100%\);\}/, 'lima con degradado suave');
+  assert.match(HTML, /:root\[data-theme="light"\] \.mascot-body\{stroke:none;\}/, 'Zonda sin contorno oliva en claro');
   assert.doesNotMatch(light.slice(0, light.indexOf('}')), /--neon:0 0 0 1\.5px/);
   assert.match(HTML, /\.avatar-big\{box-shadow:var\(--avatar-ring, var\(--neon-press\)\);\}/);
 });
