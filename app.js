@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T02:03:37Z';
+const APP_VERSION = '2026-12-05T02:07:23Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -5037,7 +5037,8 @@ function finishGoalsSave(){
   flashSaved('save-goals-btn');
 }
 function saveGoals(){
-  const weeklyGoal = parseDistInput(document.getElementById('perfil-weekly-goal').value);
+  const weeklyGoalInput = document.getElementById('perfil-weekly-goal').value;
+  const weeklyGoal = (state.profile.weeklyGoalKm > 0 && weeklyGoalInput === fmtDist(state.profile.weeklyGoalKm, 1)) ? state.profile.weeklyGoalKm : parseDistInput(weeklyGoalInput);
   const goalNote = document.getElementById('perfil-goal-note').value.trim();
   // "minutos disponibles por sesión" ahora sí topea las sesiones entre semana del plan real
   // (ver el cap en generatePlan) -- antes esto solo se podía cargar una vez en el onboarding
@@ -17153,7 +17154,7 @@ function computeWeeklyProgress(weeks){
   weeks = weeks || 8;
   const out = [];
   for(let k = weeks - 1; k >= 0; k--){
-    out.push({iso: getMondayISO(new Date(Date.now() - k * 7 * 864e5)), km: 0, sec: 0});
+    out.push({iso: addDaysToIsoLocal(getMondayISO(new Date()), -7 * k), km: 0, sec: 0});
   }
   const byIso = {}; out.forEach(w => { byIso[w.iso] = w; });
   (state.runs || []).forEach(r => {
@@ -17193,7 +17194,7 @@ function vdotFromEffort(distanceM, minutes){
 function computeFitnessTrend(weeks){
   weeks = weeks || 12;
   const out = [];
-  for(let k = weeks - 1; k >= 0; k--) out.push({iso: getMondayISO(new Date(Date.now() - k * 7 * 864e5)), v: null});
+  for(let k = weeks - 1; k >= 0; k--) out.push({iso: addDaysToIsoLocal(getMondayISO(new Date()), -7 * k), v: null});
   const byIso = {}; out.forEach(w => { byIso[w.iso] = w; });
   const bump = (iso, v) => { const w = byIso[iso]; if(w && v > 15 && v < 90 && (w.v === null || v > w.v)) w.v = v; };
   (state.runs || []).forEach(r => {

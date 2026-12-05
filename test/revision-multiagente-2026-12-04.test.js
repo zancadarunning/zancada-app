@@ -61,3 +61,12 @@ test('el aviso de Sincronizar y el botón de quitar deporte usan t() en los seis
   assert.ok(!APP.includes("'No encontramos actividades nuevas.'"));
   assert.match(APP, /class="sport-chip-x" role="button" aria-label="\$\{t\('sport_remove'\)\}"/);
 });
+
+test('imperial: guardar Metas sin tocar la meta semanal conserva el valor en km (antes 30 km pasaba a 29,93)', () => {
+  assert.match(APP, /weeklyGoalInput === fmtDist\(state\.profile\.weeklyGoalKm, 1\)\) \? state\.profile\.weeklyGoalKm : parseDistInput\(weeklyGoalInput\)/);
+});
+
+test('las semanas del recap y de la tendencia se arman por calendario local (el cambio de horario de verano no salta una semana)', () => {
+  assert.ok(!APP.includes('getMondayISO(new Date(Date.now() - k * 7 * 864e5))'));
+  assert.equal((APP.match(/addDaysToIsoLocal\(getMondayISO\(new Date\(\)\), -7 \* k\)/g) || []).length, 2);
+});
