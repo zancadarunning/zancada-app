@@ -139,7 +139,7 @@ test('normalizeLoadedState: fuerza la forma minima y descarta entradas que no so
   assert.equal(typeof bad.lang, 'string');
   assert.equal(app.normalizeLoadedState(null).onboarded, false);
   const s = read('app.js');
-  assert.equal((s.match(/normalizeLoadedState\(/g) || []).length, 5, 'definicion + 4 puntos de carga (mergePendingIntoServerState une el respaldo pendiente con lo del servidor)');
+  assert.equal((s.match(/normalizeLoadedState\(/g) || []).length, 7, 'definicion + 6 puntos de carga (mergePendingIntoServerState une el respaldo pendiente con lo del servidor; persist une un servidor que cambió; enterOfflineFromCache abre la copia local)');
 });
 
 test('sql/limits_app_state_and_push.sql: triggers con tope de tamano y forma, sin permisos para el cliente', () => {
