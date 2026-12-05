@@ -2574,8 +2574,10 @@
   /* Controles nativos (calendarios, listas desplegables, barras de scroll, selección) con los colores del tema */
   html{color-scheme:var(--cs, dark); accent-color:var(--hivis); caret-color:var(--hivis-text);}
   /* Gráficos: etiquetas de altura más legibles y separadas de la línea */
-  .rd-ax{font-size:11px; left:4px; padding:1px 5px; border-radius:6px; background:var(--asphalt-2); opacity:.92;}
-  .rd-ax-top{top:2px;} .rd-ax-bot{bottom:2px;}
+  /* Las etiquetas viven en una columna propia a la izquierda: ya no tapan el inicio de la curva */
+  .rd-chart-wrap{padding-left:40px;}
+  .rd-ax{font-size:11px; left:0; width:36px; text-align:right; padding:0; background:none; opacity:1;}
+  .rd-ax-top{top:0;} .rd-ax-bot{bottom:0;}
   /* Cambio de tema con un fundido corto (solo durante el cambio) */
   html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after{transition:background-color .2s ease, color .2s ease, border-color .2s ease, fill .2s ease, stroke .2s ease, box-shadow .2s ease !important;}
   @media (prefers-reduced-motion:reduce){ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after{transition:none !important;} }
