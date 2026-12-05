@@ -71,7 +71,7 @@ test('Tendencias: las barras no se aplastan (zona de 70 px + etiqueta) y hay lí
   assert.equal(app.trendAvgLine(mk([0, 5, 0]), 5), '', 'con un solo día corrido no hay línea');
   const line = app.trendAvgLine(mk([10, 0, 5]), 10);
   assert.match(line, /class="trend-avg" style="bottom:71px;"/, 'promedio 7,5 de 10 -> 53 px + 18 de la etiqueta');
-  assert.match(line, /7\.5 km/);
+  assert.match(line, /7[.,]5 km/);
 });
 
 test('Perfil: cuatro grupos con título y una fila por entrada (12 en total), con los mismos destinos e ids de resumen', () => {

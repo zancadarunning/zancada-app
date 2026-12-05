@@ -1711,8 +1711,8 @@ test('planLabelBody: en imperial el ritmo y la unidad se muestran por milla', ()
   assert.ok(!desc.includes('/km'), desc);
   const longDesc = plain(app.planLabelBody(long)).desc;
   const miBlock = (long.racePaceBlockKm / 1.609344).toFixed(1);
-  assert.equal(app.fmtDist(long.racePaceBlockKm, 1), miBlock, 'el bloque esta en millas');
-  assert.ok(longDesc.endsWith(app.t('desc_racepace_long_suffix', { km: miBlock, pace: expectedPace, unit: 'mi' })), longDesc);
+  assert.equal(app.fmtDist(long.racePaceBlockKm, 1).replace(',', '.'), miBlock.replace(',', '.'), 'el bloque esta en millas');
+  assert.ok(longDesc.endsWith(app.t('desc_racepace_long_suffix', { km: app.decimalText(miBlock), pace: expectedPace, unit: 'mi' })), longDesc);
 });
 
 test('locales: las seis definen desc_racepace_suffix y desc_racepace_long_suffix con los mismos marcadores', () => {

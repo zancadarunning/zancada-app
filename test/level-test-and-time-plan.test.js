@@ -140,7 +140,7 @@ test('applyLevelTestResult: marca el test como hecho, guarda ritmos y rehace el 
   assert.equal(app.state.profile.hrMax >= 182, true);
   // el test pendiente deja de aparecer (el de hoy, si ya era de hoy hacia atrás, queda como hecho)
   assert.ok(app.state.plan.filter(d => d.typeKey === 'test' && !d.status).length === 0);
-  assert.ok(app.state.chat.length === 1 && /2\.40 km/.test(app.state.chat[0].text));
+  assert.ok(app.state.chat.length === 1 && /2[.,]40 km/.test(app.state.chat[0].text));
 });
 
 function appWithPlan(profileOverrides) {

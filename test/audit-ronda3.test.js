@@ -854,7 +854,7 @@ test('la devolución de Zonda por distancia aclara que los km del plan no cuenta
   const run = { id: 'r1', distanceKm: 5, durationSec: 2100, date: Date.now() };
   app.state.profile.trainBy = 'distance';
   const dist = app.buildSessionFeedbackMessage(easy, run, 'bien');
-  assert.match(dist, /4(\.0)? km más el calentamiento y la vuelta a la calma/, dist);
+  assert.match(dist, /4([.,]0)? km más el calentamiento y la vuelta a la calma/, dist);
   app.state.profile.trainBy = 'time';
   const time = app.buildSessionFeedbackMessage(easy, run, 'bien');
   assert.match(time, /35 min planeados/, time);
@@ -1260,7 +1260,7 @@ test('mensajes automáticos del coach: quien entrena por tiempo ve minutos (no "
   app.state.profile.units = 'metric';
   const d = app.weeklyKmAsShown(30);
   assert.equal(d.unit, 'km');
-  assert.equal(String(d.km), '30.0');
+  assert.equal(String(d.km), '30,0');   // la coma decimal del idioma (es)
   app.state.profile.units = 'imperial';
   assert.equal(app.weeklyKmAsShown(30).unit, 'mi');
   assert.ok(SRC.includes('t(\'calib_coach_msg\', weeklyKmAsShown(wk))') && SRC.includes('km:weeklyKmAsShown(state.profile.weeklyKm).km'));
@@ -1407,7 +1407,7 @@ test('Zonda: las respuestas de las herramientas dicen lo que el corredor VE desp
       const r = app.applyPlanChange({ dia: 'thu', tipo: 'Rodaje', tipo_categoria: 'easy', descripcion: 'x', zona: 2, [trainBy === 'time' ? 'duracion_min' : 'distancia_km']: trainBy === 'time' ? 35 : 6 });
       assert.match(r, /^OK/, r);
       if (trainBy === 'time') assert.match(r, /la ve como 35 min \(incluye calentamiento y vuelta a la calma\)/, r);
-      else assert.match(r, /la ve como 6\.0 km \(el calentamiento y la vuelta a la calma van aparte\)/, r);
+      else assert.match(r, /la ve como 6[.,]0 km \(el calentamiento y la vuelta a la calma van aparte\)/, r);
       const nx = app.applyPlanChange({ semana: 'siguiente', dia: 'thu', tipo: 'Rodaje', tipo_categoria: 'easy', descripcion: 'x', zona: 2, [trainBy === 'time' ? 'duracion_min' : 'distancia_km']: trainBy === 'time' ? 35 : 6 });
       assert.match(nx, /la ve como/, nx);
       const sessionDays = app.state.plan.filter(d => d.dist > 0).map(d => d.day);
