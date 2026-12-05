@@ -358,7 +358,7 @@ test('detalle de la carrera: volver, nombre, menú y pestañas forman un encabez
   const js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
   assert.ok(html.includes('.rd-head{position:sticky; top:0; z-index:30; background:var(--asphalt);'));
   assert.ok(html.includes('id="rd-head-title"') && html.includes('id="rd-head-tabs"'));
-  assert.ok(js.includes("document.getElementById('rd-head-title').textContent = r.name || shortDate;"));
+  assert.ok(js.includes("document.getElementById('rd-head-title').textContent = runTitle(r) || shortDate;"));
   assert.ok(!html.includes('.rd-tabs{position:sticky'), 'las pestañas ya no se pegan solas arriba del todo');
 });
 
