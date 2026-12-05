@@ -2067,7 +2067,7 @@
   @keyframes countdownGo{0%{transform:scale(.7); opacity:0; text-shadow:0 0 0 transparent;} 35%{transform:scale(1.18); opacity:1; text-shadow:0 0 26px var(--hivis), 0 0 70px var(--glow-a), 0 0 130px var(--glow-b);} 100%{transform:scale(1); opacity:1;}}
   @media (prefers-reduced-motion:reduce){ .countdown-num.go{animation:none;} }
   /* (8) Perfil: avatar con aro neón y chip de racha */
-  .avatar-big{box-shadow:var(--neon-press);}
+  .avatar-big{box-shadow:var(--avatar-ring, var(--neon-press));}
   .streak-chip{display:inline-flex; align-items:center; margin:6px 0 0; padding:4px 11px; border-radius:999px; font-size:12px; font-weight:800; color:var(--hivis-text); background:var(--hivis-dim); box-shadow:0 0 14px -4px var(--glow-a);}
 
   /* Rendimiento: el latido de los botones ya NO anima la sombra (se repintaba en cada cuadro: 81ms por cuadro en un celular de gama baja). Ahora es un anillo que crece y se desvanece (solo transform y opacity, se resuelve en la GPU). */
@@ -2677,8 +2677,10 @@
     --glow-a:rgba(140,190,0,.40); --glow-b:rgba(140,190,0,.20); --glow-c:rgba(140,190,0,.08);
     --sk-hl:rgba(255,255,255,.7); --ambient:rgba(141,182,0,.10); --ambient-card:rgba(140,190,0,.16);
     --neon-rim:#8DB600;
-    --neon:0 0 0 1.5px var(--neon-rim), 0 5px 14px -3px rgba(140,190,0,.5);
-    --neon-press:0 0 0 1.5px var(--neon-rim), 0 2px 7px -2px rgba(140,190,0,.5);
+    /* los botones lima del tema claro no llevan reborde verde oliva: solo la sombra suave (pedido del dueño 2026-12-05) */
+    --neon:0 5px 14px -3px rgba(140,190,0,.5);
+    --neon-press:0 2px 7px -2px rgba(140,190,0,.5);
+    --avatar-ring:0 0 0 1.5px var(--neon-rim), 0 2px 7px -2px rgba(140,190,0,.5);
     --press:rgba(23,26,16,.05); --overlay-hairline:rgba(23,26,16,.09);
     --contour-line:rgba(23,26,16,.05);
     --tabbar-bg:rgba(255,255,255,.94);
@@ -2816,8 +2818,9 @@
       --glow-a:rgba(140,190,0,.40); --glow-b:rgba(140,190,0,.20); --glow-c:rgba(140,190,0,.08);
       --sk-hl:rgba(255,255,255,.7); --ambient:rgba(141,182,0,.10); --ambient-card:rgba(140,190,0,.16);
       --neon-rim:#8DB600;
-      --neon:0 0 0 1.5px var(--neon-rim), 0 5px 14px -3px rgba(140,190,0,.5);
-      --neon-press:0 0 0 1.5px var(--neon-rim), 0 2px 7px -2px rgba(140,190,0,.5);
+      --neon:0 5px 14px -3px rgba(140,190,0,.5);
+      --neon-press:0 2px 7px -2px rgba(140,190,0,.5);
+      --avatar-ring:0 0 0 1.5px var(--neon-rim), 0 2px 7px -2px rgba(140,190,0,.5);
       --press:rgba(23,26,16,.05); --overlay-hairline:rgba(23,26,16,.09);
       --contour-line:rgba(23,26,16,.05);
       --tabbar-bg:rgba(255,255,255,.94);
