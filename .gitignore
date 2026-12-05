@@ -84,3 +84,7 @@ evals/coach/results/
 
 # salida de scripts/build-minify.js (prueba local)
 .build/
+
+# Material privado del dueño y salida del escáner: nunca se versionan ni se publican
+privado-zancada/
+CLAUDE-SECURITY-*/

@@ -107,7 +107,7 @@ test('el backend no vuelve a traer lo que la persona borró: knownRunIds suma la
 });
 
 test('refreshStateFromServer: con menos carreras en el servidor solo se vuelve a subir si hay un respaldo pendiente (si no, el servidor las borró a propósito)', () => {
-  assert.ok(SRC.includes('if(incomingRuns < currentRuns && hasPendingBackup()){'));
+  assert.ok(SRC.includes('hasPendingBackup() && await mergePendingIntoServerState(data)'), 'con respaldo pendiente se une con lo del servidor en vez de pisarlo');
 });
 
 test('la carrera recién terminada tiene copia local durable ANTES de limpiar el progreso, y persist() también la deja si no escribe', () => {

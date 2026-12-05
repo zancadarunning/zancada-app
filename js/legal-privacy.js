@@ -5,13 +5,13 @@ const LANG_NAMES = {es:'es', en:'en-US', pt:'pt-BR', fr:'fr', it:'it', de:'de'};
 function detectLang(){
   const url = new URL(window.location.href);
   const q = url.searchParams.get('lang');
-  if(q && L[q]) return q;
+  if(q && Object.prototype.hasOwnProperty.call(L, q)) return q;
   try{
     const saved = localStorage.getItem('zancada_legal_lang');
-    if(saved && L[saved]) return saved;
+    if(saved && Object.prototype.hasOwnProperty.call(L, saved)) return saved;
   }catch(e){}
   const nav = (navigator.language || 'es').slice(0,2).toLowerCase();
-  if(L[nav]) return nav;
+  if(Object.prototype.hasOwnProperty.call(L, nav)) return nav;
   return 'es';
 }
 

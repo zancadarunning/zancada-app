@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T01:45:32Z';
+const APP_VERSION = '2026-12-05T02:03:37Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -1723,6 +1723,7 @@ function waitForPendingPersist(){
 let checkingRemoteConflict = false;
 async function checkForRemoteConflict(){
   if(!currentUserId || checkingRemoteConflict || document.visibilityState !== 'visible') return;
+  if(tracker && tracker.running) return;   // a mitad de una carrera no se ofrece recargar: mataría el registro
   checkingRemoteConflict = true;
   try{
     const { data, error } = await supabaseClient.from('app_state').select('updated_at').eq('user_id', currentUserId).maybeSingle();
@@ -3923,7 +3924,9 @@ async function syncHealthConnectNow(){
       .filter(ex=>ex && typeof ex.id === 'string' && ex.id.length <= 100)
       .filter(ex=>{ const t0 = Date.parse(ex.startTime); return Number.isFinite(t0) && t0 > Date.UTC(2000,0,1) && t0 < hcNow + 24*3600*1000; })   // fecha creíble: ni de antes del 2000 ni del futuro
       .filter(ex=>!knownIds.has(ex.id))
-      .filter(ex=>!isLikelyDuplicateOfExistingRun(ex.startTime, (ex.distanceMeters||0)/1000, state.runs, hcTiming(ex).moving))
+      // también contra las que ya se aceptaron en esta misma tanda: dos apps (ej. Garmin Connect y Samsung Health) pueden escribir la misma actividad en Health Connect
+      .filter((ex, i, arr)=>!isLikelyDuplicateOfExistingRun(ex.startTime, (ex.distanceMeters||0)/1000, state.runs, hcTiming(ex).moving)
+        && !arr.slice(0, i).some(o=>isLikelyDuplicateOfExistingRun(ex.startTime, (ex.distanceMeters||0)/1000, [{date:o.startTime, distanceKm:(o.distanceMeters||0)/1000, durationSec:hcTiming(o).moving}], hcTiming(ex).moving)))
       .map(healthConnectExerciseToRun);
     if(newRuns.length){
       state.runs = [...(state.runs||[]), ...newRuns];
@@ -4624,7 +4627,7 @@ function renderSportChips(ctx){
   if(row){
     row.style.display = sports.length ? 'flex' : 'none';
     row.innerHTML = sports.map(s=>
-      `<div class="choice active sport-chip" data-v="${s}">${t('sport_'+s)}<span class="sport-chip-x" data-on-click="event.stopPropagation(); removeSelectedSport('${ctx}','${s}')">&times;</span></div>`).join('');
+      `<div class="choice active sport-chip" data-v="${s}">${t('sport_'+s)}<span class="sport-chip-x" role="button" aria-label="${t('sport_remove')}" data-on-click="event.stopPropagation(); removeSelectedSport('${ctx}','${s}')">&times;</span></div>`).join('');
     // Reportado en una auditoría: makeClickablesFocusable() (ver su definición) solo corría
     // una vez, al cargar la página -- cualquier [data-on-click] agregado después por un render
     // dinámico (como este) quedaba sin tabindex/role, inalcanzable por teclado. Se re-corre
@@ -7557,7 +7560,7 @@ async function syncTodayNow(){
   const allDisconnected = (!stravaResult || stravaResult.reason==='not_connected') && (!polarResult || polarResult.reason==='not_connected') && (!wahooResult || wahooResult.reason==='not_connected') && (!corosResult || corosResult.reason==='not_connected') && (!suuntoResult || suuntoResult.reason==='not_connected') && !state.healthConnectConnected;
   if(!anySynced){
     const anyError = (stravaResult && stravaResult.error) || (polarResult && polarResult.error) || (wahooResult && wahooResult.error) || (corosResult && corosResult.error) || (suuntoResult && suuntoResult.error) || (hcResult && hcResult.error);
-    const reasonMsg = allDisconnected ? 'Tu cuenta no está conectada a Strava, Polar, Wahoo, COROS, Suunto ni Health Connect.' : anyError ? `Error: ${anyError}` : 'No encontramos actividades nuevas.';
+    const reasonMsg = allDisconnected ? t('plan_sync_none_connected') : anyError ? t('plan_sync_error', {e: anyError}) : t('plan_sync_nothing_new');
     showToast(reasonMsg,'error');
   }
   if(btn){ btn.disabled = false; btn.innerHTML = `<span class="icon-sq" style="width:14px; height:14px;">${ICONS.refresh}</span> ${t('plan_sync_button')}`; }
@@ -12764,6 +12767,23 @@ document.getElementById('perfil-name').addEventListener('change', ()=>{
 });
 
 /* ================= NAV ================= */
+// Hay un respaldo sin subir (carrera o cambio hecho sin conexión) y el servidor tiene otra versión: se unen como al abrir la app (applyPendingBackup) en vez de pisar el respaldo y subir lo del servidor.
+// Devuelve true si quedó algo para volver a subir (state ya es la versión unida).
+async function mergePendingIntoServerState(data){
+  const pending = readPendingBackup(currentUserId);
+  if(!pending || !pending.data) return false;
+  const keep = state;
+  state = normalizeLoadedState(data.data);
+  const remoteTs = data.updated_at ? new Date(data.updated_at).getTime() : 0;
+  if(applyPendingBackup(pending, remoteTs)){
+    if(data.updated_at) loadedStateVersion = data.updated_at;
+    try{ await hydrateRecentTracks(); }catch(e){}
+    refreshPhaseNow();
+    return true;
+  }
+  state = keep;
+  return false;
+}
 async function refreshStateFromServer(){
   if(!currentUserId) return;
   try{
@@ -12779,7 +12799,7 @@ async function refreshStateFromServer(){
     if(data && data.data && Object.keys(data.data).length){
       const incomingRuns = (data.data.runs||[]).length;
       const currentRuns = (state.runs||[]).length;
-      if(incomingRuns < currentRuns && hasPendingBackup()){
+      if(!(persistInFlight || persistQueued) && hasPendingBackup() && await mergePendingIntoServerState(data)){
         // el servidor tiene menos carreras que las que ya tenemos acá Y hay un respaldo pendiente (una carrera guardada sin conexión que todavía no se subió) -> no pisamos lo que ya tenemos,
         // reintentamos guardarlo. Sin respaldo pendiente, "menos carreras" es porque el servidor las borró a propósito (se desconectó un reloj, se borró desde otro dispositivo): antes se volvían a subir.
         persist();
@@ -15329,8 +15349,9 @@ function stopGeoWatch(handle){
 // sin depender de temporizadores reales en los tests.
 function tickRunTimer(){
   const now = Date.now();
-  const deltaSec = Math.round((now - tracker.lastTickAt) / 1000);
-  tracker.lastTickAt = now;
+  // Se avanzan solo los segundos enteros: con el GPS entregando más de un fix por segundo, cada llamada redondeaba y descartaba el resto (a 2 fixes por segundo se perdía la mitad del tiempo).
+  const deltaSec = Math.max(0, Math.floor((now - tracker.lastTickAt) / 1000));
+  if(deltaSec > 0) tracker.lastTickAt += deltaSec * 1000;
   // En el iPhone (PWA) con la pantalla bloqueada el sistema suspende la página: el GPS y el cronómetro se cortan y al volver el tiempo se pone al día de golpe, con la distancia medida en línea recta desde el último punto.
   // Si pasaron más de 45 s entre dos pasadas del cronómetro con la carrera activa, se marca el siguiente punto como corte (los parciales no cuentan ese salto) y se le avisa a la persona, una vez por corte.
   if(isTrackingActive() && deltaSec > 45 && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())){

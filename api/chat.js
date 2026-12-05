@@ -9,7 +9,7 @@ const { pickModel } = require('./_lib/chat-model');
 const { aiAllowed } = require('./_lib/ai-consent');
 
 const AI_OFF_MSG = {
-  es: 'Zonda está apagado. Activalo desde Perfil para usarlo.',
+  es: 'Zonda está apagado. Actívalo desde Perfil para usarlo.',
   en: 'Zonda is turned off. Turn it on in Profile to use it.',
   pt: 'O Zonda está desligado. Ative no Perfil para usar.',
   fr: 'Zonda est désactivé. Active-le dans Profil pour l’utiliser.',
