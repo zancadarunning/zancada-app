@@ -73,3 +73,16 @@ test('perfil de elevación, tile final ancho, Zonda en reposo, enfoque sin conto
   assert.ok(APP.includes("prCard.classList.add('sum-pr-celebrate')"));
   assert.match(HTML, /\.sum-pr\.sum-pr-celebrate \.sum-pr-medal\{animation:medalPop/);
 });
+
+test('comparación en Tendencias, filtros rápidos del Historial, deslizado entre pestañas del detalle y textos en 6 idiomas', () => {
+  assert.ok(APP.includes('function trendPeriodKm(range){') && APP.includes('${trendDeltaHtml(trendRange)}'));
+  assert.ok(APP.includes('function toggleHistFilter(kind, arg){') && APP.includes('function histFiltersHtml(){') && APP.includes("(query || anyFilter) && !filteredRuns.length"));
+  assert.match(HTML, /id="hist-filters"/);
+  assert.match(HTML, /\.hist-chip\.on\{/);
+  assert.ok(APP.includes("e.target.closest('#rd-map-full, .rd-chart-wrap, .rd-tabs, .rd-seg-table, [data-noswipe]')"));
+  assert.ok(APP.includes('switchRDTab(rdCurrent.tabs[next]);'));
+  for (const l of ['es', 'en', 'pt', 'fr', 'it', 'de']) {
+    const loc = read('locales/' + l + '.js');
+    for (const k of ['hist_f_month', 'hist_f_long', 'trend_delta', 'trend_delta_none']) assert.match(loc, new RegExp(k + ':"[^"]{3,}"'), l + ' ' + k);
+  }
+});

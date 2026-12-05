@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T19:12:43Z';
+const APP_VERSION = '2026-12-05T19:38:04Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -13035,6 +13035,37 @@ document.addEventListener('touchend', e=>{
   planSwipeDragging = false;
 }, {passive:true});
 
+/* ---- deslizar entre las pestañas del detalle de una carrera ----
+   Igual que el deslizado de semanas del Plan: un movimiento horizontal claro (y no vertical) de 70 px o más pasa a la pestaña vecina. No se activa sobre el mapa,
+   los gráficos (tienen su propia sonda), la tabla con scroll horizontal ni la barra de pestañas, que ya usan el gesto horizontal. */
+let rdSwX = 0, rdSwY = 0, rdSwActive = false, rdSwDrag = false;
+document.addEventListener('touchstart', e=>{
+  rdSwActive = false;
+  if(!rdCurrent || !rdCurrent.tabs || rdCurrent.tabs.length < 2 || !e.target.closest) return;
+  if(!e.target.closest('.rd-panel')) return;
+  if(e.target.closest('#rd-map-full, .rd-chart-wrap, .rd-tabs, .rd-seg-table, [data-noswipe]')) return;
+  if(e.touches.length !== 1) return;
+  rdSwActive = true; rdSwDrag = false;
+  rdSwX = e.touches[0].clientX; rdSwY = e.touches[0].clientY;
+}, {passive:true});
+document.addEventListener('touchmove', e=>{
+  if(!rdSwActive || rdSwDrag) return;
+  const dx = e.touches[0].clientX - rdSwX, dy = e.touches[0].clientY - rdSwY;
+  if(Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) rdSwActive = false;
+  else if(Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) rdSwDrag = true;
+}, {passive:true});
+document.addEventListener('touchend', e=>{
+  if(!rdSwActive || !rdSwDrag){ rdSwActive = false; return; }
+  rdSwActive = false; rdSwDrag = false;
+  const dx = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : rdSwX) - rdSwX;
+  if(Math.abs(dx) < 70 || !rdCurrent) return;
+  const cur = rdCurrent.tabs.findIndex(tb => { const b = document.getElementById('rd-tabbtn-' + tb); return b && b.classList.contains('active'); });
+  const next = cur + (dx < 0 ? 1 : -1);
+  if(cur < 0 || next < 0 || next >= rdCurrent.tabs.length) return;
+  haptic(8);
+  switchRDTab(rdCurrent.tabs[next]);
+}, {passive:true});
+
 /* ---- alto y posición real de #coachChatWrap (fix para iOS Safari / PWA standalone) ----
    Intentos anteriores dejaban la barra de escribir con "position:fixed" independiente
    y le calculaban un "bottom" a mano (con CSS, o midiendo con getBoundingClientRect).
@@ -16202,6 +16233,51 @@ function setTrendRange(r){
   trendRange = r;
   renderHistory();
 }
+// Volumen del período elegido contra el período anterior de la misma longitud (14 días, 8 semanas o 6 meses calendario).
+function trendPeriodKm(range){
+  const runs = state.runs || [];
+  const today = new Date(); today.setHours(0,0,0,0);
+  let curStart, prevStart;
+  if(range === '6m'){
+    curStart = new Date(today.getFullYear(), today.getMonth() - 5, 1);
+    prevStart = new Date(today.getFullYear(), today.getMonth() - 11, 1);
+  } else {
+    const n = range === '8w' ? 56 : 14;
+    curStart = new Date(today); curStart.setDate(curStart.getDate() - (n - 1));
+    prevStart = new Date(curStart); prevStart.setDate(prevStart.getDate() - n);
+  }
+  const c = localDateISO(curStart), p = localDateISO(prevStart);
+  let cur = 0, prev = 0;
+  runs.forEach(r => { const d = localDateISO(r.date); if(d >= c) cur += r.distanceKm || 0; else if(d >= p) prev += r.distanceKm || 0; });
+  return {cur, prev};
+}
+function trendDeltaHtml(range){
+  const {cur, prev} = trendPeriodKm(range);
+  if(cur <= 0 && prev <= 0) return '';
+  const unit = ' ' + distUnit();
+  const v = fmtDist(cur, cur < 100 ? 1 : 0) + unit;
+  if(prev <= 0) return '<p class="trend-delta">' + escapeHtml(t('trend_delta_none', {v})) + '</p>';
+  const diff = cur - prev;
+  const d = (diff >= 0 ? '+' : '−') + fmtDist(Math.abs(diff), Math.abs(diff) < 100 ? 1 : 0) + unit;
+  return '<p class="trend-delta ' + (diff >= 0 ? 'up' : 'down') + '">' + escapeHtml(t('trend_delta', {v, d})) + '</p>';
+}
+// Filtros rápidos del Historial (se combinan con el buscador): este mes, carreras largas y por zapatilla.
+let histFilterMonth = false, histFilterLong = false, histFilterShoe = null;
+const HIST_LONG_KM = 10;
+function toggleHistFilter(kind, arg){
+  if(kind === 'month') histFilterMonth = !histFilterMonth;
+  else if(kind === 'long') histFilterLong = !histFilterLong;
+  else if(kind === 'shoe') histFilterShoe = (String(histFilterShoe) === String(arg)) ? null : arg;
+  renderHistory();
+}
+function histFiltersHtml(){
+  const chip = (on, label, call) => '<button type="button" class="hist-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-on-click="' + call + '">' + escapeHtml(label) + '</button>';
+  let h = chip(histFilterMonth, t('hist_f_month'), "toggleHistFilter('month')");
+  h += chip(histFilterLong, t('hist_f_long', {d: fmtDist(HIST_LONG_KM, 0) + ' ' + distUnit()}), "toggleHistFilter('long')");
+  const shoes = (state.shoes || []).filter(s => (state.runs || []).some(r => String(r.shoeId) === String(s.id))).slice(0, 4);
+  if(shoes.length >= 2) shoes.forEach(s => { h += chip(String(histFilterShoe) === String(s.id), s.name, "toggleHistFilter('shoe', " + Number(s.id) + ")"); });
+  return h;
+}
 function computeTrendSeries(range){
   if(range === '14d') return computeDailyTrend(14);
   const runs = state.runs || [];
@@ -17491,6 +17567,7 @@ function renderHistory(){
       <div class="stat-cell"><div class="n">${fmtDist(tr.totalKm, tr.totalKm < 100 ? 1 : 0)}</div><div class="l">${t('hist_total_km')} (${distUnit()})</div></div>
       <div class="stat-cell"><div class="n">${tr.totalRuns}</div><div class="l">${t('hist_total_runs')}</div></div>
     </div>
+    ${trendDeltaHtml(trendRange)}
     ${(state.runs||[]).some(r=>r.source==='garmin') ? `<p class="muted garmin-derived" style="margin:10px 0 0; font-size:12px;">${t('garmin_derived_note')}</p>` : ''}
     <div class="trend-bars" id="hist-trend-bars" style="margin-top:46px;${trendCompact ? ' height:62px;' : ''}">${trendAvgLine(daily, maxKmDay, trendBarMax)}${daily.map((x,i)=>{
       const h = x.km>0 ? Math.max(6, Math.round((x.km/maxKmDay)*trendBarMax)) : (x.planned ? 4 : 2);
@@ -17505,7 +17582,9 @@ function renderHistory(){
   // (hoy usado como separador en Perfil), agrandado como pieza central acá: "todavia
   // no recorriste este camino" en vez de un ícono de reloj cualquiera.
   // Sin carreras no se muestran ni el buscador ni "Tendencias" (eran dos ceros, un gráfico vacío y un botón Compartir sin nada para compartir): solo la invitación a salir.
-  { const s = document.getElementById('hist-search'); if(s) s.style.display = (state.runs && state.runs.length) ? '' : 'none'; }
+  { const hasRuns = !!(state.runs && state.runs.length);
+    const s = document.getElementById('hist-search'); if(s) s.style.display = hasRuns ? '' : 'none';
+    const fb = document.getElementById('hist-filters'); if(fb){ fb.style.display = hasRuns ? '' : 'none'; fb.innerHTML = hasRuns ? histFiltersHtml() : ''; } }
   if(!state.runs || state.runs.length===0){ el.innerHTML = stravaSyncCard + `<div class="card empty-card"><div class="empty-track" aria-hidden="true"></div><h3 class="empty-title">${t('hist_empty_title')}</h3><p class="muted" style="margin:0 0 16px;">${t('hist_empty')}</p><button class="btn btn-primary" data-on-click="showView('correr')">${t('hist_empty_cta')}</button></div>`; return; }
   // Buscador simple + encabezados de mes -- con varios meses de historial cargado, una
   // lista plana se vuelve incómoda de recorrer. El buscador filtra por lo que se ve en
@@ -17514,13 +17593,16 @@ function renderHistory(){
   const searchEl = document.getElementById('hist-search');
   const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
   const allRunsDesc = runsByDateAsc().reverse();
-  const filteredRuns = !query ? allRunsDesc : allRunsDesc.filter(r=>{
+  const anyFilter = histFilterMonth || histFilterLong || histFilterShoe != null;
+  const thisMonth = localDateISO(new Date()).slice(0, 7);
+  const byChips = !anyFilter ? allRunsDesc : allRunsDesc.filter(r => (!histFilterMonth || localDateISO(r.date).slice(0, 7) === thisMonth) && (!histFilterLong || (r.distanceKm || 0) >= HIST_LONG_KM) && (histFilterShoe == null || String(r.shoeId) === String(histFilterShoe)));
+  const filteredRuns = !query ? byChips : byChips.filter(r=>{
     const shoe = state.shoes.find(s=>String(s.id)===String(r.shoeId));
     const longDateStr = new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {weekday:'long', day:'numeric', month:'long', year:'numeric'});
     const haystack = [longDateStr, shoe?shoe.name:'', r.manual?t('hist_manual_tag'):'', SOURCE_LABELS[r.source]||''].join(' ').toLowerCase();
     return haystack.includes(query);
   });
-  if(query && !filteredRuns.length){
+  if((query || anyFilter) && !filteredRuns.length){
     el.innerHTML = stravaSyncCard + trendsCard + `<div class="card" style="text-align:center; padding:32px 18px;"><p class="muted" style="margin:0;">${t('hist_search_empty')}</p></div>`;
     animateHistTrendBars();
     return;
