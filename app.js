@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T17:00:41Z';
+const APP_VERSION = '2026-12-05T17:23:32Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -16164,6 +16164,37 @@ function computeDailyTrend(days){
   }
   return result;
 }
+// Rango del gráfico de Tendencias: 14 días (barras diarias), 8 semanas o 6 meses (barras agrupadas).
+let trendRange = '14d';
+function setTrendRange(r){
+  if(r !== '14d' && r !== '8w' && r !== '6m') return;
+  trendRange = r;
+  renderHistory();
+}
+function computeTrendSeries(range){
+  if(range === '14d') return computeDailyTrend(14);
+  const runs = state.runs || [];
+  const today = new Date(); today.setHours(0,0,0,0);
+  const out = [];
+  if(range === '8w'){
+    for(let i=7; i>=0; i--){
+      const end = new Date(today); end.setDate(end.getDate() - i*7);
+      const start = new Date(end); start.setDate(start.getDate() - 6);
+      const a = localDateISO(start), b = localDateISO(end);
+      const km = runs.filter(r => { const d = localDateISO(r.date); return d >= a && d <= b; }).reduce((s,r)=>s+(r.distanceKm||0),0);
+      out.push({date:a, end:b, km, planned:false, day:start.getDate() + '/' + (start.getMonth()+1)});
+    }
+    return out;
+  }
+  for(let i=5; i>=0; i--){
+    const first = new Date(today.getFullYear(), today.getMonth()-i, 1);
+    const last = new Date(first.getFullYear(), first.getMonth()+1, 0);
+    const a = localDateISO(first), b = localDateISO(last);
+    const km = runs.filter(r => { const d = localDateISO(r.date); return d >= a && d <= b; }).reduce((s,r)=>s+(r.distanceKm||0),0);
+    out.push({date:a, end:b, km, planned:false, month:true, day:first.toLocaleDateString(LOCALE_MAP[lang], {month:'short'}).replace('.','')});
+  }
+  return out;
+}
 function computeTrends(){
   // (state.runs||[]): renderHistory() llama a esto (y a computeDailyTrend) ANTES de su
   // propio chequeo de "sin carreras" -- si state.runs llegara undefined (ej. un estado
@@ -17402,7 +17433,7 @@ function renderHistory(){
   const el = document.getElementById('history-list');
   const stravaSyncCard = buildStravaSyncBanner();
   const tr = computeTrends();
-  const daily = computeDailyTrend(14);
+  const daily = computeTrendSeries(trendRange);
   const maxKmDay = Math.max(...daily.map(x=>x.km), 1);
   // Con pocas salidas en los 14 días el gráfico es más bajo (casi todo sería espacio vacío); desde 5 días con carrera vuelve a la altura completa.
   const trendCompact = daily.filter(x=>x.km>0).length < 5;
@@ -17412,6 +17443,7 @@ function renderHistory(){
       <span class="info-row"><h3 style="margin:0;" data-i18n="hist_trends">${t('hist_trends')}</h3>${infoBtnHtml('trends')}</span>
       <button class="tap-pad" data-on-click="shareWeeklyRecapImage()" style="background:none; border:1.5px solid var(--asphalt-4); color:var(--hivis-text); font-size:12px; cursor:pointer; padding:5px 9px; border-radius:6px; display:flex; align-items:center; gap:5px; font-weight:700; flex-shrink:0;">${t('hist_share')}</button>
     </div>
+    <div class="trend-range" role="group">${['14d','8w','6m'].map(k=>`<button type="button" class="trend-range-btn${trendRange===k?' on':''}" aria-pressed="${trendRange===k}" data-on-click="setTrendRange('${k}')">${t('trend_range_'+k)}</button>`).join('')}</div>
     <div class="stat-row-divided">
       <div class="stat-cell"><div class="n">${fmtDist(tr.totalKm, tr.totalKm < 100 ? 1 : 0)}</div><div class="l">${t('hist_total_km')} (${distUnit()})</div></div>
       <div class="stat-cell"><div class="n">${tr.totalRuns}</div><div class="l">${t('hist_total_runs')}</div></div>
@@ -17420,7 +17452,7 @@ function renderHistory(){
     <div class="trend-bars" id="hist-trend-bars" style="margin-top:46px;${trendCompact ? ' height:62px;' : ''}">${trendAvgLine(daily, maxKmDay, trendBarMax)}${daily.map((x,i)=>{
       const h = x.km>0 ? Math.max(6, Math.round((x.km/maxKmDay)*trendBarMax)) : (x.planned ? 4 : 2);
       const cls = (x.km>0 ? '' : (x.planned ? 'trend-planned' : 'trend-rest')) + (i===daily.length-1 ? ' trend-today' : '');
-      return `<div class="trend-col" data-km="${x.km}" data-date="${x.date}" data-on-click="showTrendTip(this)"><div class="trend-stroke ${cls}" data-h="${h}" style="height:0px; transition-delay:${i*30}ms;"></div><div class="trend-lbl">${x.day}</div></div>`;
+      return `<div class="trend-col" data-km="${x.km}" data-date="${x.date}"${x.end ? ` data-end="${x.end}"${x.month ? ' data-month="1"' : ''}` : ''} data-on-click="showTrendTip(this)"><div class="trend-stroke ${cls}" data-h="${h}" style="height:0px; transition-delay:${i*30}ms;"></div><div class="trend-lbl">${x.day}</div></div>`;
     }).join('')}</div>
   </div>`;
   // Los récords personales se muestran ahora en Logros (Perfil), junto con el resto de
@@ -17495,7 +17527,9 @@ function trendAvgLine(daily, maxKmDay, barMax = 70){
   if(ran.length < 2) return '';
   const avg = ran.reduce((s, x) => s + x.km, 0) / ran.length;
   const h = Math.max(6, Math.round((avg / maxKmDay) * barMax));
-  return '<div class="trend-avg" style="bottom:' + (h + 18) + 'px;"><span>' + escapeHtml(t('trend_avg', {v: fmtDist(avg, 1) + ' ' + distUnit()})) + '</span></div>';
+  // la etiqueta va del lado libre: a la izquierda si la última barra es alta (si no, la taparía)
+  const left = daily[daily.length-1].km > avg;
+  return '<div class="trend-avg' + (left ? ' trend-avg-left' : '') + '" style="bottom:' + (h + 18) + 'px;"><span>' + escapeHtml(t('trend_avg', {v: fmtDist(avg, 1) + ' ' + distUnit()})) + '</span></div>';
 }
 // Tocar una barra del grafico de Tendencias: globito con los km de ese dia (se va solo a los 2,6s).
 let trendTipTimer = null;
@@ -17506,7 +17540,10 @@ function showTrendTip(col){
   if(!tip){ tip = document.createElement('div'); tip.id = 'trend-tip'; tip.className = 'trend-tip'; bars.appendChild(tip); }
   const km = parseFloat(col.dataset.km) || 0;
   const d = new Date(col.dataset.date + 'T12:00:00');
-  const dl = d.toLocaleDateString(LOCALE_MAP[lang], {weekday:'short', day:'numeric', month:'short'});
+  let dl;
+  if(col.dataset.month) dl = d.toLocaleDateString(LOCALE_MAP[lang], {month:'long', year:'numeric'});
+  else if(col.dataset.end){ const e = new Date(col.dataset.end + 'T12:00:00'); const f = {day:'numeric', month:'short'}; dl = d.toLocaleDateString(LOCALE_MAP[lang], f) + ' – ' + e.toLocaleDateString(LOCALE_MAP[lang], f); }
+  else dl = d.toLocaleDateString(LOCALE_MAP[lang], {weekday:'short', day:'numeric', month:'short'});
   tip.innerHTML = '<strong>' + (km > 0 ? fmtDist(km) + ' ' + distUnit() : '—') + '</strong><span>' + escapeHtml(dl) + '</span>';
   const br = bars.getBoundingClientRect(), cr = col.getBoundingClientRect();
   tip.style.left = Math.min(Math.max(cr.left - br.left + cr.width / 2, 46), br.width - 46) + 'px';
@@ -17943,6 +17980,22 @@ async function restorePaywall(){
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ try{ checkPaywall(false); }catch(e){} } });
 // Ritmos de tramos sin los imposibles: por debajo de 2:00/km (o no numéricos) es un salto del GPS, no una marca humana ("Más rápido 0:01/km").
 function humanPaces(list){ return (list || []).filter(p => Number.isFinite(p) && p >= 2); }
+// Las cifras grandes del detalle suben desde 0 en 400 ms (sin movimiento si el sistema lo pide).
+function rdCountUp(root){
+  if(typeof requestAnimationFrame !== 'function' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  root.querySelectorAll('.rd-count').forEach(el => {
+    const target = parseFloat(el.dataset.count), final = el.textContent;
+    if(!isFinite(target) || target <= 0) return;
+    const m = final.match(/[.,](\d+)$/), dec = m ? m[1].length : 0;
+    const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 400), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = k >= 1 ? final : (dec ? decimalText((target*e).toFixed(dec)) : String(Math.round(target*e)));
+      if(k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
 function renderRDRuta(panel){
   const {r, paceMin, cal} = rdCurrent;
   const timeStr = new Date(r.date).toLocaleTimeString(LOCALE_MAP[lang], {hour:'numeric', minute:'2-digit'});
@@ -17966,7 +18019,7 @@ function renderRDRuta(panel){
       <div class="rd-map-handle" id="rd-map-handle" data-on-click="toggleRDMapExpanded()"></div>
     </div>
     <div class="rd-ruta-below" id="rd-ruta-below">
-      <div class="rd-big-dist">${fmtDist(r.distanceKm)} <span style="font-size:19px; font-weight:700; color:var(--mist);">${distUnit()}</span></div>
+      <div class="rd-big-dist"><span class="rd-count" data-count="${r.distanceKm}">${fmtDist(r.distanceKm)}</span> <span style="font-size:19px; font-weight:700; color:var(--mist);">${distUnit()}</span></div>
       <p class="muted" style="margin-top:2px;">${timeStr}</p>
       <!-- Botón "Video del recorrido" sacado a pedido del usuario: en la web (PWA)
            nunca se pudo lograr que el video se guarde/comparta de forma confiable
@@ -17985,11 +18038,12 @@ function renderRDRuta(panel){
       <div class="rd-stat-row">
         <div><span class="mono">${fmtRunClock(r.durationSec)}</span><span class="muted" style="font-size:11px;">${t('run_time')}</span></div>
         <div><span class="mono">${fmtPace(paceMin)}</span><span class="muted" style="font-size:11px;">${t('run_pace_word')}/${distUnit()}</span></div>
-        <div><span class="mono">${cal}</span><span class="muted" style="font-size:11px;">${t('run_calories')}</span></div>
+        <div><span class="mono rd-count" data-count="${cal}">${cal}</span><span class="muted" style="font-size:11px;">${t('run_calories')}</span></div>
       </div>
       ${extraRutaHtml}
     </div>
   `;
+  rdCountUp(panel);
   rdMapExpanded = false;
   document.querySelector('.rd-map-controls button')?.classList.remove('visible');
   setTimeout(async ()=>{
@@ -18507,7 +18561,7 @@ function renderRDSegmentos(panel){
 // arriba (para ritmo: correr más rápido = número más chico = arriba, como
 // leería cualquier corredor el gráfico).
 let rdChartData = {};
-function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV){
+function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV, zoneFn, zoneExtra){
   const W=300, H=100, padT=6, padB=6;
   const pairs = tArr.map((tv,i)=>({tv, v:valArr[i]})).filter(p=>p.v!=null);
   if(pairs.length<2) return '';
@@ -18537,6 +18591,25 @@ function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV){
     const ay = invertY ? (padT + (1-af)*(H-padT-padB)) : (padT + af*(H-padT-padB));
     avgLine = `<line x1="0" x2="${W}" y1="${ay.toFixed(1)}" y2="${ay.toFixed(1)}" class="rd-avg-line"/>`;
   }
+  // franjas de zona de fondo (muy tenues): se muestrean 48 alturas y se juntan las vecinas de la misma zona
+  let bands = '';
+  if(zoneFn){
+    const N = 48, hStep = (H-padT-padB)/N;
+    let runStart = 0, runZone = null;
+    const yOf = k => padT + k*hStep;
+    for(let k=0; k<=N; k++){
+      let z = null;
+      if(k<N){
+        const f = (k+0.5)/N;
+        const v = invertY ? (maxV - f*spanV) : (minV + f*spanV);
+        z = zoneFn(v, zoneExtra);
+      }
+      if(z !== runZone){
+        if(runZone != null) bands += `<rect x="0" width="${W}" y="${yOf(runStart).toFixed(1)}" height="${(yOf(k)-yOf(runStart)).toFixed(1)}" fill="${zoneColorVar(runZone)}" opacity=".13"/>`;
+        runStart = k; runZone = z;
+      }
+    }
+  }
   // marcas de tiempo: inicio, mitad y final
   const tk = [minT, minT+spanT/2, maxT].map((v,i)=>`<span class="rd-tick rd-tick-${i}">${fmtRunClock(Math.round(v-minT))}</span>`).join('');
   rdChartData[gradId] = {pairs, minT, spanT, fmt, pts};
@@ -18545,16 +18618,17 @@ function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV){
       <stop offset="0%" stop-color="${colorHex}" stop-opacity="0.45"/>
       <stop offset="100%" stop-color="${colorHex}" stop-opacity="0"/>
     </linearGradient></defs>
+    ${bands}
     <path d="${areaPath}" fill="url(#${gradId})" stroke="none"/>
     ${avgLine}
     <path d="${linePath}" fill="none" stroke="${colorHex}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg><div class="rd-ticks">${tk}</div><div class="rd-probe" aria-hidden="true"><span class="rd-probe-line"></span><span class="rd-probe-tip"></span></div></div>`;
+  </svg><div class="rd-ticks">${tk}</div><div class="rd-probe" aria-hidden="true"><span class="rd-probe-line"></span><span class="rd-probe-dot" style="background:${colorHex};"></span><span class="rd-probe-tip"></span></div></div>`;
 }
 // Toca o desliza sobre el gráfico: línea vertical con el valor y el tiempo de ese punto.
 function bindChartProbes(panel){
   panel.querySelectorAll('.rd-chart-wrap[data-chart]').forEach(wrap=>{
     const d = rdChartData[wrap.dataset.chart]; if(!d) return;
-    const svg = wrap.querySelector('svg'), probe = wrap.querySelector('.rd-probe'), tip = wrap.querySelector('.rd-probe-tip');
+    const svg = wrap.querySelector('svg'), probe = wrap.querySelector('.rd-probe'), tip = wrap.querySelector('.rd-probe-tip'), dot = wrap.querySelector('.rd-probe-dot');
     const show = e => {
       const rc = svg.getBoundingClientRect(); if(!rc.width) return;
       const f = Math.max(0, Math.min(1, (e.clientX-rc.left)/rc.width));
@@ -18562,8 +18636,9 @@ function bindChartProbes(panel){
       let lo = 0, hi = d.pairs.length-1;
       while(lo<hi){ const m = (lo+hi)>>1; if(d.pairs[m].tv < target) lo = m+1; else hi = m; }
       const p = d.pairs[lo];
+      const y = (d.pts[lo][1]/100) * rc.height + (rc.top - wrap.getBoundingClientRect().top);
       const x = ((p.tv-d.minT)/d.spanT) * rc.width + (rc.left - wrap.getBoundingClientRect().left);
-      probe.style.display = 'block'; probe.style.left = x.toFixed(1)+'px';
+      probe.style.display = 'block'; probe.style.left = x.toFixed(1)+'px'; dot.style.top = y.toFixed(1)+'px';
       tip.textContent = d.fmt(p.v) + ' · ' + fmtRunClock(Math.round(p.tv-d.minT));
       tip.classList.toggle('rd-probe-tip-left', f > 0.6);
     };
@@ -18616,7 +18691,7 @@ function renderRDGraficos(panel){
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${avgHr||'–'}</span><span class="muted" style="font-size:12px;">${t('rd_avg_hr_full')}</span></div>
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${maxHr||'–'}</span><span class="muted" style="font-size:12px;">${t('hist_max_hr')}</span></div>
       </div>
-      ${buildAreaChartSVG(r.series.t, r.series.hr, hrColor, true, v => Math.round(v), avgHr)}
+      ${buildAreaChartSVG(r.series.t, r.series.hr, hrColor, true, v => Math.round(v), avgHr, classifyHR)}
       <div class="rd-donut-row">
         ${buildDonutCSS(zoneMin)}
         <div class="rd-donut-legend">
@@ -18635,7 +18710,7 @@ function renderRDGraficos(panel){
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${fmtPace(paceMin)}</span><span class="muted" style="font-size:12px;">${t('rd_avg_pace')}</span></div>
         <div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${fmtPace(fastest)}</span><span class="muted" style="font-size:12px;">${t('rd_peak_pace')}</span></div>
       </div>
-      ${buildAreaChartSVG(r.series.t, r.series.paceMin, paceColor, false, v => fmtPace(v), paceMin)}
+      ${buildAreaChartSVG(r.series.t, r.series.paceMin, paceColor, false, v => fmtPace(v), paceMin, classifyPaceRelative, paceMin)}
       <div class="rd-donut-row">
         ${buildDonutCSS(zoneMin)}
         <div class="rd-donut-legend">

@@ -1917,9 +1917,8 @@
 
   /* ===== Rediseño del chat con Zonda ===== */
   .coach-head{display:flex; align-items:center; gap:12px; padding:12px 20px; flex-shrink:0; border-bottom:1px solid var(--asphalt-4);}
-  .coach-head-avatar{width:42px; height:42px; flex-shrink:0; border-radius:50%; box-shadow:var(--neon-press); display:block;}
+  .coach-head-avatar{width:42px; height:42px; flex-shrink:0; display:block; filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));}
   .coach-head-avatar svg{width:100%; height:100%; display:block;}
-  .coach-head-avatar circle{fill:var(--hivis);} .coach-head-avatar ellipse{fill:var(--ink);}
   .coach-head-text{min-width:0; flex:1;}
   #coachChatTitle{font-size:26px; line-height:1; padding:0; margin:0;}
   .coach-head-sub{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif; font-size:12px; letter-spacing:0; color:var(--mist); margin-left:4px; vertical-align:middle;}
@@ -2001,6 +2000,10 @@
   nav.tabbar::before{content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; background:radial-gradient(110% 80% at 10% -30%, var(--liq-sheen), transparent 55%);}
   /* (2) Gráfico de Tendencias: globito al tocar una barra y hoy encendido */
   .trend-bars{position:relative;}
+  .trend-range{display:flex; gap:6px; margin:0 0 14px;}
+  .trend-range-btn{flex:1; min-height:32px; padding:0 8px; border-radius:999px; border:1.5px solid var(--asphalt-4); background:none; color:var(--mist); font:600 12px inherit; font-family:inherit; cursor:pointer; transition:background .13s ease, color .13s ease, border-color .13s ease;}
+  .trend-range-btn.on{background:var(--hivis-soft, var(--asphalt-3)); border-color:var(--hivis-text); color:var(--hivis-text);}
+  .trend-range-btn:active{transform:scale(.97);}
   .trend-col{cursor:pointer;}
   .trend-col.sel .trend-stroke{box-shadow:none;}
   .trend-stroke.trend-today{box-shadow:none;}
@@ -2581,13 +2584,16 @@
   .rd-ax-top{top:0;} .rd-ax-bot{bottom:0;}
   /* Marcas de tiempo, promedio y valor al tocar */
   .rd-chart-wrap{touch-action:pan-y; -webkit-user-select:none; user-select:none;}
+  .rd-chart-wrap{padding-top:26px;}
+  .rd-ax-top{top:26px;}
   .rd-ax-bot{bottom:20px;}
   .rd-ticks{display:flex; justify-content:space-between; margin-top:4px; font:11px 'JetBrains Mono',monospace; color:var(--mist-dim);}
   .rd-avg-line{stroke:var(--mist-dim); stroke-width:1; stroke-dasharray:4 4; vector-effect:non-scaling-stroke; opacity:.7;}
   .rd-probe{display:none; position:absolute; top:0; bottom:20px; width:0; pointer-events:none; z-index:2;}
-  .rd-probe-line{position:absolute; left:-.75px; top:0; bottom:0; width:1.5px; background:var(--mist);}
-  .rd-probe-tip{position:absolute; top:-2px; left:8px; white-space:nowrap; padding:3px 8px; border-radius:8px; background:var(--asphalt-3); border:1px solid var(--asphalt-4); color:var(--mist); font:600 11px 'JetBrains Mono',monospace;}
-  .rd-probe-tip.rd-probe-tip-left{left:auto; right:8px;}
+  .rd-probe-line{position:absolute; left:-.75px; top:22px; bottom:0; width:1.5px; background:var(--mist);}
+  .rd-probe-dot{position:absolute; left:-5px; width:10px; height:10px; margin-top:-5px; border-radius:50%; border:2px solid var(--asphalt-2);}
+  .rd-probe-tip{position:absolute; top:0; left:-8px; white-space:nowrap; padding:3px 8px; border-radius:8px; background:var(--asphalt-3); border:1px solid var(--asphalt-4); color:var(--mist); font:600 11px 'JetBrains Mono',monospace;}
+  .rd-probe-tip.rd-probe-tip-left{left:auto; right:-8px;}
   /* Cambio de tema con un fundido corto (solo durante el cambio) */
   html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after{transition:background-color .2s ease, color .2s ease, border-color .2s ease, fill .2s ease, stroke .2s ease, box-shadow .2s ease !important;}
   @media (prefers-reduced-motion:reduce){ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after{transition:none !important;} }
@@ -2701,7 +2707,6 @@
   :root[data-theme="light"] header.top .brand .dot{background:var(--hivis-edge); box-shadow:0 0 0 3px rgba(140,190,0,.2);}
   :root[data-theme="light"] .switch input:checked + .switch-slider{background:var(--hivis-line);}
   :root[data-theme="light"] .mascot-body{stroke:var(--hivis-edge); stroke-width:1.4;}
-  :root[data-theme="light"] .coach-head-avatar circle{stroke:var(--hivis-edge); stroke-width:1.2;}
   /* Mapa de calor claro */
   :root[data-theme="light"] .heat-overlay, :root[data-theme="light"] .heat-overlay .leaflet-container{background:var(--asphalt);}
   :root[data-theme="light"] #heatmap-map::after{display:none;}
@@ -2837,7 +2842,6 @@
     :root:not([data-theme="dark"]) header.top .brand .dot{background:var(--hivis-edge); box-shadow:0 0 0 3px rgba(140,190,0,.2);}
     :root:not([data-theme="dark"]) .switch input:checked + .switch-slider{background:var(--hivis-line);}
     :root:not([data-theme="dark"]) .mascot-body{stroke:var(--hivis-edge); stroke-width:1.4;}
-    :root:not([data-theme="dark"]) .coach-head-avatar circle{stroke:var(--hivis-edge); stroke-width:1.2;}
     /* Mapa de calor claro */
     :root:not([data-theme="dark"]) .heat-overlay, :root:not([data-theme="dark"]) .heat-overlay .leaflet-container{background:var(--asphalt);}
     :root:not([data-theme="dark"]) #heatmap-map::after{display:none;}
@@ -2971,6 +2975,7 @@
   .trend-stroke.trend-rest{width:2px;}
   .trend-avg{position:absolute; left:0; right:0; height:0; border-top:1px dashed rgba(135,141,144,.7); pointer-events:none;}
   .trend-avg span{position:absolute; right:0; bottom:3px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--mist); background:var(--asphalt-2); padding:0 0 0 6px;}
+  .trend-avg-left span{right:auto; left:0; padding:0 6px 0 0;}
   :root:not([data-theme="light"]) .day-badge .muted, :root:not([data-theme="light"]) .pr-row.achieved small, :root:not([data-theme="light"]) .rp-range-cell.on span, :root:not([data-theme="light"]) .run-mode-card.active .muted{color:#8B9296;}
   @media (prefers-color-scheme:light){ :root:not([data-theme="dark"]) .day-badge .muted, :root:not([data-theme="dark"]) .pr-row.achieved small, :root:not([data-theme="dark"]) .rp-range-cell.on span, :root:not([data-theme="dark"]) .run-mode-card.active .muted{color:var(--mist);} }
   /* Respuesta al toque: lo que se podia tocar y no cambiaba al presionarlo (mismo gesto que el resto de la app: achicarse un poco o atenuarse) */
@@ -5261,7 +5266,7 @@ body{overflow-wrap:break-word;}
          realmente visible (visualViewport) y el chat interno se scrollea solo. -->
     <div id="coachChatWrap">
       <div class="coach-head">
-        <span class="coach-head-avatar" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20"/><ellipse cx="14" cy="18" rx="2.6" ry="4.2"/><ellipse cx="26" cy="18" rx="2.6" ry="4.2"/></svg></span>
+        <span class="coach-head-avatar" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><radialGradient id="headSheen" cx="36%" cy="28%" r="60%"><stop offset="0%" stop-color="#fff" stop-opacity=".5"/><stop offset="55%" stop-color="#fff" stop-opacity=".1"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="headShade" cx="50%" cy="82%" r="55%"><stop offset="0%" stop-color="#000" stop-opacity=".2"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient></defs><circle class="mascot-body" cx="32" cy="32" r="28" fill="var(--hivis)"/><circle cx="32" cy="32" r="28" fill="url(#headShade)"/><circle cx="32" cy="32" r="28" fill="url(#headSheen)"/><path class="mascot-eye" d="M21.5 25.5 a2.5 2.5 0 0 1 5 0 v9 a2.5 2.5 0 0 1 -5 0 z"/><path class="mascot-eye" d="M37.5 25.5 a2.5 2.5 0 0 1 5 0 v9 a2.5 2.5 0 0 1 -5 0 z"/></svg></span>
         <div class="coach-head-text">
           <h2 class="display" id="coachChatTitle">Zonda <span class="coach-head-sub" data-i18n="coach_title"></span></h2>
           <p class="coach-disclaimer" data-i18n="coach_disclaimer"></p>
