@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T18:17:27Z';
+const APP_VERSION = '2026-12-05T18:38:21Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -12223,7 +12223,7 @@ function renderPerfil(){
         <div class="swipe-content"><div class="shoe-info">
           <div class="n"><span class="shoe-name">${escapeHtml(s.name)}</span> <span class="tag tag-${s.terrain}">${t('ob_terrain_'+s.terrain)}</span></div>
           <div class="muted mono" style="font-size:12px; margin-top:2px;">${fmtDist(s.km,0)} / ${fmtDist(threshold,0)} ${distUnit()}</div>
-          <div class="wearbar ${pct>80?'warn':''}"><div style="width:${pct}%;"></div></div></div>
+          <div class="wearbar ${pct>=100?'over':pct>80?'warn':''}"><div style="width:${pct}%;${s.km>0 ? ' min-width:6px;' : ''}"></div></div></div>
           <button class="small-link" style="display:inline-flex;" aria-label="${t('aria_edit')}" data-on-click="startEditShoe(${s.id})"><span class="icon-sq" style="width:15px; height:15px;">${ICONS.edit}</span></button>
         </div>
       </div>
@@ -17436,6 +17436,18 @@ function renderHeatmapRaster(runs){
     if(b) heatMap.fitBounds(b, {padding:[40,40], maxZoom:16});
   }, 60);
 }
+// Tira de ritmo de la tarjeta: una barrita por kilómetro entero (más alta = más rápido), con el color de su zona de ritmo. Sirve para ver de un vistazo si fue pareja o con cambios.
+function histPaceStripHtml(r, paceMin){
+  const full = fullSplitsOnly(r && r.splits).slice(0, 40);
+  if(full.length < 4 || !(paceMin > 0)) return '';
+  const speeds = full.map(s => 1 / s.paceMin);
+  const lo = Math.min(...speeds), hi = Math.max(...speeds), span = (hi - lo) || 1;
+  const bars = full.map((s, i) => {
+    const h = Math.round(30 + 70 * ((speeds[i] - lo) / span));
+    return '<i style="height:' + h + '%; background:' + zoneColorVar(classifyPaceRelative(s.paceMin, paceMin)) + ';"></i>';
+  }).join('');
+  return '<div class="hist-pace-strip" aria-hidden="true">' + bars + '</div>';
+}
 function renderHistory(){
   updateHeatmapButton();
   scheduleMapPreload();
@@ -17516,6 +17528,7 @@ function renderHistory(){
           <div class="stat-cell"><div class="n">${avgHr||'—'}</div><div class="l">${t('hist_avg_hr')}</div></div>
           <div class="stat-cell"><div class="n">${cal}</div><div class="l">${t('run_calories')}</div></div>
         </div>
+        ${histPaceStripHtml(r, paceMin)}
         ${shoe ? `<p class="muted hist-shoe">${t('hist_shoe')}: ${escapeHtml(shoe.name)}</p>` : ''}
       </div>
     </div>`;
@@ -18591,10 +18604,16 @@ function renderRDSegmentos(panel){
   const fmtSegTime = sec => { const s = fmtTime(sec); return s.startsWith('00:') ? s.slice(3) : s; };
   const anyHr = splits.some(s=>s.avgHr!=null);
   const anyCad = splits.some(s=>s.avgCadence!=null);
-  const rows = splits.map(s=>{
+  // el parcial más rápido y el más lento (solo entre los tramos enteros, y con al menos 3) quedan marcados con una franja; con ruta propia cada fila se toca para verla en el mapa
+  const fullOnes = fullSplitsOnly(splits);
+  const bestSplit = fullOnes.length >= 3 ? fullOnes.reduce((a, b) => b.paceMin < a.paceMin ? b : a) : null;
+  const worstSplit = fullOnes.length >= 3 ? fullOnes.reduce((a, b) => b.paceMin > a.paceMin ? b : a) : null;
+  const canPickRow = !!(r.points && r.points.length > 1 && r.splits && r.splits.length === splits.length && !milesOk);
+  const rows = splits.map((s, si)=>{
     const segDistKm = (Number.isInteger(s.km) ? 1 : s.km) * unitKm;
     const segSec = Math.round(s.paceMin*60*segDistKm);
-    return `<tr>
+    const rowCls = (s === bestSplit ? ' seg-best' : s === worstSplit ? ' seg-worst' : '') + (canPickRow ? ' seg-pick' : '');
+    return `<tr${rowCls ? ` class="${rowCls.trim()}"` : ''}${canPickRow ? ` role="button" tabindex="0" data-on-click="rdPickSegment(${si})"` : ''}>
       <td>${decimalText(s.km)}</td>
       ${showSegDur ? `<td>${fmtSegTime(segSec)}</td>` : ''}
       <td>${fmtSegDist(segDistKm)}</td>
@@ -18621,6 +18640,7 @@ function renderRDSegmentos(panel){
       </tbody>
     </table>
     </div>
+    ${bestSplit ? `<div class="rd-seg-legend"><span><i class="seg-sw seg-sw-best"></i>${t('rd_fastest')}</span><span><i class="seg-sw seg-sw-worst"></i>${t('rd_slowest')}</span></div>` : ''}
   `;
 }
 // Área de FC/ritmo en el tiempo, dibujada como SVG a mano (sin librería de
@@ -18698,6 +18718,11 @@ function bindChartProbes(panel){
   panel.querySelectorAll('.rd-chart-wrap[data-chart]').forEach(wrap=>{
     const d = rdChartData[wrap.dataset.chart]; if(!d) return;
     const svg = wrap.querySelector('svg'), probe = wrap.querySelector('.rd-probe'), tip = wrap.querySelector('.rd-probe-tip'), dot = wrap.querySelector('.rd-probe-dot');
+    // vibración suave al pasar por el punto más alto o el más bajo de la curva (una vez por pasada)
+    let iMax = 0, iMin = 0;
+    d.pairs.forEach((p, k) => { if(p.v > d.pairs[iMax].v) iMax = k; if(p.v < d.pairs[iMin].v) iMin = k; });
+    const near = Math.max(1, Math.floor(d.pairs.length * 0.004));
+    let inExtreme = false;
     const show = e => {
       const rc = svg.getBoundingClientRect(); if(!rc.width) return;
       const f = Math.max(0, Math.min(1, (e.clientX-rc.left)/rc.width));
@@ -18705,6 +18730,9 @@ function bindChartProbes(panel){
       let lo = 0, hi = d.pairs.length-1;
       while(lo<hi){ const m = (lo+hi)>>1; if(d.pairs[m].tv < target) lo = m+1; else hi = m; }
       const p = d.pairs[lo];
+      const atExt = Math.abs(lo - iMax) <= near || Math.abs(lo - iMin) <= near;
+      if(atExt && !inExtreme) hapticTap();
+      inExtreme = atExt;
       const y = (d.pts[lo][1]/100) * rc.height + (rc.top - wrap.getBoundingClientRect().top);
       const x = ((p.tv-d.minT)/d.spanT) * rc.width + (rc.left - wrap.getBoundingClientRect().left);
       probe.style.display = 'block'; probe.style.left = x.toFixed(1)+'px'; dot.style.top = y.toFixed(1)+'px';
