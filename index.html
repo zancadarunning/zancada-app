@@ -551,7 +551,7 @@
      opciones mutuamente excluyentes (sueño, terreno, unidades, voz). Los grupos con
      muchas opciones (dolores, idioma) siguen usando .choice-row sin esta clase. */
   .choice-row.segmented{flex-wrap:nowrap; gap:2px; background:var(--asphalt-3); border-radius:var(--radius-sm); padding:3px;}
-  .choice-row.segmented .choice{min-width:0; min-height:40px; border:none; background:none; box-shadow:none; padding:9px 4px; color:var(--chalk);}
+  .choice-row.segmented .choice{min-width:0; min-height:40px; border:none; background:none; box-shadow:none; padding:9px 10px; color:var(--chalk);}
   .choice-row.segmented .choice.active{background:var(--hivis); color:var(--ink); box-shadow:var(--neon-press);}
   /* Avisos de voz: cuatro opciones con texto largo ("Solo lo importante") no entran en una fila de 360px sin cortar palabras a la mitad */
   #voice-toggle{display:grid; grid-template-columns:1fr 1fr;}
@@ -1397,6 +1397,16 @@
   .rd-seg-table td:first-child{padding-left:0; padding-right:4px;}
   .hist-pace-strip{display:flex; align-items:flex-end; gap:2px; height:20px; margin-top:12px;}
   .hist-pace-strip i{flex:1; min-width:2px; max-width:14px; border-radius:2px; opacity:.9;}
+  .rd-stat-tile.rd-stat-tile-wide{grid-column:1 / -1;}
+  /* sin el contorno naranja que pone el sistema al enfocar: el campo ya cambia de borde (verde) */
+  input:focus, textarea:focus, select:focus{outline:none;}
+  #feedback-message:focus{box-shadow:0 0 0 3px var(--hivis-dim);}
+  .sum-pr{position:relative; overflow:hidden;}
+  .sum-pr.sum-pr-celebrate .sum-pr-medal{animation:medalPop .7s cubic-bezier(.2,.9,.3,1.3) both;}
+  .sum-pr.sum-pr-celebrate::after{content:''; position:absolute; inset:0; background:linear-gradient(105deg, transparent 35%, rgba(255,255,255,.6) 50%, transparent 65%); transform:translateX(-130%); animation:prSheen 1.1s .3s ease-out forwards; pointer-events:none;}
+  @keyframes medalPop{0%{transform:scale(.4) rotate(-14deg); opacity:0;} 60%{transform:scale(1.2) rotate(5deg); opacity:1;} 100%{transform:scale(1) rotate(0);}}
+  @keyframes prSheen{to{transform:translateX(130%);}}
+  @media (prefers-reduced-motion:reduce){ .sum-pr.sum-pr-celebrate .sum-pr-medal, .sum-pr.sum-pr-celebrate::after{animation:none;} }
   .rd-seg-table tr.seg-pick{cursor:pointer;}
   .rd-seg-table tr.seg-pick:active td{background:var(--press);}
   .rd-seg-table tr.seg-best td:first-child{box-shadow:inset 3px 0 0 var(--hivis-line); padding-left:8px;}
@@ -1761,6 +1771,10 @@
     display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .2s var(--ease-out), opacity .2s ease;
     transform-origin:bottom right;}
   .coach-fab:active{transform:scale(.92);}
+  /* en reposo Zonda se achica y se aclara (solo el dibujo: la zona de toque no cambia) */
+  .coach-fab svg{transition:transform .3s var(--ease-out), opacity .3s ease; transform-origin:bottom right;}
+  .coach-fab-wrap.coach-fab-idle .coach-fab svg{transform:scale(.62); opacity:.6;}
+  @media (prefers-reduced-motion:reduce){ .coach-fab svg{transition:none;} }
   /* Encontrado en una auditoría: al ser position:fixed, este personaje tapa lo que sea que
      esté scrolleado justo ahí en ese momento -- confirmado tapando contenido real en Inicio,
      Historial y Perfil según cuánto haya bajado cada pantalla. En vez de reacomodar el
@@ -2944,6 +2958,7 @@
   .shoe-row .shoe-info .n{display:flex; align-items:center; gap:4px; overflow:visible; text-overflow:clip;}
   .shoe-row .shoe-info .n .shoe-name{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .shoe-row .shoe-info .n .tag{flex:none; margin-left:0 !important;}
+  .shoe-row .shoe-info .n .shoe-name{white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere;}
   /* Zapatillas en 320 px: el nombre ocupa todo el ancho y el terreno baja debajo; el formulario para agregar se apila */
   @media (max-width:340px){
     .shoe-row .shoe-info .n{flex-wrap:wrap; row-gap:3px;}

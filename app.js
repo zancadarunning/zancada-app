@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T18:38:21Z';
+const APP_VERSION = '2026-12-05T19:12:43Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -13591,6 +13591,25 @@ function updateCoachFabVisibility(){
     clearTimeout(fabBackTimer);
     fabBackTimer = setTimeout(()=>fabWrap.classList.remove('coach-fab-away'), 250);
   }, {passive:true});
+  // En reposo (5 s sin tocar ni deslizar) Zonda se achica y se aclara en su esquina para no tapar valores; con un toque o al deslizar vuelve a su tamaño.
+  let fabIdleTimer = 0;
+  const fabWake = () => {
+    try{
+      fabWrap.classList.remove('coach-fab-idle');
+      clearTimeout(fabIdleTimer);
+      fabIdleTimer = setTimeout(() => {
+        try{
+          const bubble = document.getElementById('coach-fab-thinking');
+          if(bubble && bubble.classList.contains('show')) return fabWake();   // con un mensaje sin leer o pensando se queda a la vista
+          fabWrap.classList.add('coach-fab-idle');
+        }catch(e){}
+      }, 5000);
+      if(fabIdleTimer && typeof fabIdleTimer === 'object' && fabIdleTimer.unref) fabIdleTimer.unref();
+    }catch(e){}
+  };
+  document.addEventListener('pointerdown', fabWake, {passive:true});
+  window.addEventListener('scroll', fabWake, {passive:true});
+  fabWake();
 })();
 // Titulo de la pantalla (TU SEMANA, TU HISTORIAL, CORRER) que sube a la barra de arriba cuando el grande sale de la vista.
 let headerTitleTicking = false;
@@ -15765,6 +15784,9 @@ function showRunSummaryUI(){
     prCard.style.display = pr ? 'flex' : 'none';
     if(pr){
       document.getElementById('sum-pr-medal').innerHTML = MEDAL_SVG;
+      // pequeña celebración: la medalla salta, un destello cruza la tarjeta y vibra una vez
+      prCard.classList.remove('sum-pr-celebrate'); void prCard.offsetWidth; prCard.classList.add('sum-pr-celebrate');
+      haptic([12, 70, 18]);
       document.getElementById('sum-pr-title').textContent = t('sum_pr_title', {label: pr.label});
       document.getElementById('sum-pr-sub').textContent = pr.prev ? t('sum_pr_delta', {d: (function(x){ return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); })(Math.max(1, Math.round(pr.prev.durationSec - tracker.elapsedSec)))}) : t('sum_pr_first');
     }
@@ -17658,13 +17680,14 @@ async function openRunDetail(runId){
   const hasSplits = !!(r.splits && r.splits.length>0);
   const hasHrSeries = !!(r.series && r.series.hr && r.series.t && r.series.hr.filter(v=>v!=null).length>1);
   const hasPaceSeries = !!(r.series && r.series.paceMin && r.series.t && r.series.paceMin.filter(v=>v!=null).length>1);
-  rdCurrent = {r, paceMin, avgHr, cal, hasRoute, hasSplits, hasHrSeries, hasPaceSeries};
+  const elev = rdElevationSeries(r);
+  rdCurrent = {r, paceMin, avgHr, cal, hasRoute, hasSplits, hasHrSeries, hasPaceSeries, elev};
 
   const tabs = [];
   if(hasRoute) tabs.push('ruta');
   if(hasSplits) tabs.push('ritmo');
   if(hasSplits) tabs.push('segmentos');
-  if(hasHrSeries || hasPaceSeries) tabs.push('graficos');
+  if(hasHrSeries || hasPaceSeries || elev) tabs.push('graficos');
   tabs.push('detalles');
   rdCurrent.tabs = tabs;
   const tabLabels = {ruta:t('rd_tab_ruta'), ritmo:t('rd_tab_ritmo'), segmentos:t('rd_tab_segmentos'), graficos:t('rd_tab_graficos'), detalles:t('rd_tab_detalles')};
@@ -18650,7 +18673,7 @@ function renderRDSegmentos(panel){
 // arriba (para ritmo: correr más rápido = número más chico = arriba, como
 // leería cualquier corredor el gráfico).
 let rdChartData = {};
-function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV, zoneFn, zoneExtra){
+function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV, zoneFn, zoneExtra, xFmt){
   const W=300, H=100, padT=6, padB=6;
   const pairs = tArr.map((tv,i)=>({tv, v:valArr[i]})).filter(p=>p.v!=null);
   if(pairs.length<2) return '';
@@ -18700,8 +18723,8 @@ function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV, zoneFn, z
     }
   }
   // marcas de tiempo: inicio, mitad y final
-  const tk = [minT, minT+spanT/2, maxT].map((v,i)=>`<span class="rd-tick rd-tick-${i}">${fmtRunClock(Math.round(v-minT))}</span>`).join('');
-  rdChartData[gradId] = {pairs, minT, spanT, fmt, pts};
+  const tk = [minT, minT+spanT/2, maxT].map((v,i)=>`<span class="rd-tick rd-tick-${i}">${xFmt ? xFmt(v-minT) : fmtRunClock(Math.round(v-minT))}</span>`).join('');
+  rdChartData[gradId] = {pairs, minT, spanT, fmt, pts, xFmt};
   return `<div class="rd-chart-wrap" data-chart="${gradId}">${ax}<svg class="rd-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${colorHex}" stop-opacity="0.45"/>
@@ -18736,7 +18759,7 @@ function bindChartProbes(panel){
       const y = (d.pts[lo][1]/100) * rc.height + (rc.top - wrap.getBoundingClientRect().top);
       const x = ((p.tv-d.minT)/d.spanT) * rc.width + (rc.left - wrap.getBoundingClientRect().left);
       probe.style.display = 'block'; probe.style.left = x.toFixed(1)+'px'; dot.style.top = y.toFixed(1)+'px';
-      tip.textContent = d.fmt(p.v) + ' · ' + fmtRunClock(Math.round(p.tv-d.minT));
+      tip.textContent = d.fmt(p.v) + ' · ' + (d.xFmt ? d.xFmt(p.tv-d.minT) : fmtRunClock(Math.round(p.tv-d.minT)));
       tip.classList.toggle('rd-probe-tip-left', f > 0.6);
     };
     const hide = () => { probe.style.display = 'none'; };
@@ -18774,6 +18797,24 @@ function buildDonutCSS(zoneMinutes){
   </div>`;
 }
 function fmtZoneMin(min){ return min<1 ? '<1' : Math.round(min); }
+// Perfil de elevación: altura (m) contra distancia (km), alisada y reducida a unos 300 puntos. Devuelve null si no hay altitud confiable o el recorrido es casi plano.
+function rdElevationSeries(r){
+  const pts = (r && r.points) || [];
+  if(pts.length < 10) return null;
+  const xs = [], alts = [];
+  let cum = 0;
+  for(let i=0;i<pts.length;i++){
+    if(i > 0) cum += gpsStepKm(pts[i-1], pts[i]);
+    const a = Number(pts[i].alt);
+    if(pts[i].alt != null && isFinite(a)){ xs.push(cum); alts.push(a); }
+  }
+  if(alts.length < 10 || cum <= 0) return null;
+  const W = 7, sm = alts.map((_, i) => { let s = 0, n = 0; for(let k=Math.max(0,i-W); k<=Math.min(alts.length-1,i+W); k++){ s += alts[k]; n++; } return s / n; });
+  if(Math.max(...sm) - Math.min(...sm) < 4) return null;
+  const step = Math.max(1, Math.floor(sm.length / 300)), x = [], v = [];
+  for(let i=0;i<sm.length;i+=step){ x.push(xs[i]); v.push(sm[i]); }
+  return {x, v};
+}
 function renderRDGraficos(panel){
   const {r, paceMin, avgHr} = rdCurrent;
   let html = '';
@@ -18816,6 +18857,19 @@ function renderRDGraficos(panel){
       </div>
     </div>`;
   }
+  if(rdCurrent.elev){
+    const e = rdCurrent.elev, imp = isImperial();
+    const fmtAlt = v => imp ? Math.round(v * 3.28084) + ' ft' : Math.round(v) + ' m';
+    const elevColor = isLightThemeNow() ? '#689000' : '#D6FF3F';
+    html += `<div class="card rd-chart-card">
+      <div class="info-row" style="margin-bottom:14px;"><h3 style="font-size:16px; margin:0;">${t('rd_chart_elev')}</h3>${infoBtnHtml('elevchart')}</div>
+      ${r.elevationGain != null || r.elevationLoss != null ? `<div style="display:flex; justify-content:space-around; text-align:center; margin-bottom:12px;">
+        ${r.elevationGain != null ? `<div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${fmtAlt(r.elevationGain)}</span><span class="muted" style="font-size:12px;">${t('rd_ascent')}</span></div>` : ''}
+        ${r.elevationLoss != null ? `<div><span class="mono" style="font-size:20px; font-weight:800; display:block;">${fmtAlt(r.elevationLoss)}</span><span class="muted" style="font-size:12px;">${t('rd_descent')}</span></div>` : ''}
+      </div>` : ''}
+      ${buildAreaChartSVG(e.x, e.v, elevColor, true, fmtAlt, null, null, null, d => fmtDist(d) + ' ' + distUnit())}
+    </div>`;
+  }
   panel.innerHTML = html;
   bindChartProbes(panel);
 }
@@ -18840,8 +18894,11 @@ function renderRDDetalles(panel){
   // if(r.avgPower) ese 0 legítimo escondía la tile igual que si no hubiera sensor.
   if(r.avgPower!=null) tiles.push([t('hist_power'), Math.round(r.avgPower)+' W']);
   if(r.maxPower!=null) tiles.push([t('hist_max_power'), Math.round(r.maxPower)+' W']);
-  if(r.elevationGain!=null) tiles.push([t('rd_ascent'), isImperial() ? Math.round(r.elevationGain*3.28084)+' ft' : Math.round(r.elevationGain)+' m']);
-  if(r.elevationLoss!=null) tiles.push([t('rd_descent'), isImperial() ? Math.round(r.elevationLoss*3.28084)+' ft' : Math.round(r.elevationLoss)+' m']);
+  // subida y bajada van juntas en un solo tile ("+31 / −31 m"): deja la cuadrícula en pares y ocupa menos
+  const elevUnit = isImperial() ? 'ft' : 'm', elevConv = v => Math.round(isImperial() ? v * 3.28084 : v);
+  if(r.elevationGain!=null && r.elevationLoss!=null) tiles.push([t('rd_elev_both'), '+' + elevConv(r.elevationGain) + ' / −' + elevConv(r.elevationLoss) + ' ' + elevUnit]);
+  else if(r.elevationGain!=null) tiles.push([t('rd_ascent'), elevConv(r.elevationGain) + ' ' + elevUnit]);
+  else if(r.elevationLoss!=null) tiles.push([t('rd_descent'), elevConv(r.elevationLoss) + ' ' + elevUnit]);
 
   // Selector de zapatilla con el estilo de la app (pastilla + flecha propia) en lugar del desplegable gris del sistema
   const shoeSelect = `<span class="rd-shoe-pick"><select data-on-change="changeRunShoe('${r.id}', this.value)" aria-label="${escapeHtml(t('hist_shoe'))}">
@@ -18852,7 +18909,7 @@ function renderRDDetalles(panel){
   panel.innerHTML = `
     <div class="card">
       <div class="rd-stat-grid">
-        ${tiles.map(([lbl,val])=>`<div class="rd-stat-tile"><div><div class="rd-tile-val mono">${val}</div><div class="rd-tile-lbl">${lbl}</div></div></div>`).join('')}
+        ${tiles.map(([lbl,val], ti)=>`<div class="rd-stat-tile${tiles.length % 2 === 1 && ti === tiles.length - 1 ? ' rd-stat-tile-wide' : ''}"><div><div class="rd-tile-val mono">${val}</div><div class="rd-tile-lbl">${lbl}</div></div></div>`).join('')}
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; padding-top:16px; border-top:1px solid var(--asphalt-3); gap:8px; flex-wrap:wrap;"><span class="muted">${t('hist_shoe')}</span>${shoeSelect}</div>
     </div>
