@@ -107,3 +107,11 @@ test('Ritmo: el parcial final usa coma decimal como el resto de la app', () => {
   assert.ok(APP.includes('<div class="pace-bar-label">${decimalText(s.km)}</div>'));
   assert.ok(!APP.includes('<div class="pace-bar-label">${s.km}</div>'));
 });
+
+test('tema claro: los botones lima no llevan reborde verde oliva (solo sombra suave) y la foto de perfil conserva su anillo', () => {
+  const light = HTML.slice(HTML.indexOf(':root[data-theme="light"]{'));
+  assert.match(light, /--neon:0 5px 14px -3px rgba\(140,190,0,\.5\);/);
+  assert.match(light, /--neon-press:0 2px 7px -2px rgba\(140,190,0,\.5\);/);
+  assert.doesNotMatch(light.slice(0, light.indexOf('}')), /--neon:0 0 0 1\.5px/);
+  assert.match(HTML, /\.avatar-big\{box-shadow:var\(--avatar-ring, var\(--neon-press\)\);\}/);
+});
