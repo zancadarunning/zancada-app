@@ -22,7 +22,7 @@ test('histFootHtml: sin zapatilla ni tira no hay pie; con cualquiera de las dos,
 test('estilos del pie: línea fina arriba, zapatilla que se recorta con puntos suspensivos y tira de ritmo a la derecha', () => {
   assert.match(HTML, /\.hist-foot\{display:flex; align-items:center; justify-content:space-between;[^}]*border-top:1px solid var\(--asphalt-3\);/);
   assert.match(HTML, /\.hist-foot \.hist-shoe-name\{[^}]*text-overflow:ellipsis;/);
-  assert.match(HTML, /\.hist-foot \.hist-pace-strip\{margin-top:0; flex:0 0 46%;/);
+  assert.match(HTML, /\.hist-foot \.hist-pace-strip\{margin-top:0; flex:0 0 46%;[^}]*justify-content:flex-end;/);
 });
 
 test('tira de ritmo: hasta 20 km una barra por km; con 40 o 100 km se agrupan (siempre 20 barras que cubren toda la carrera)', () => {
