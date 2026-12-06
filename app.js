@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T19:02:43Z';
+const APP_VERSION = '2026-12-06T19:11:43Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -17799,7 +17799,7 @@ function histFootHtml(shoe, stripHtml){
   const left = shoe ? `<span class="muted hist-shoe"><span class="icon-sq hist-shoe-ico" aria-hidden="true">${ICONS.shoe}</span><span class="hist-shoe-name">${escapeHtml(shoe.name)}</span></span>` : '<span></span>';
   return `<div class="hist-foot">${left}${stripHtml}</div>`;
 }
-const HIST_STRIP_MAX_BARS = 20;
+const HIST_STRIP_MAX_BARS = 10;
 function histPaceStripHtml(r, paceMin){
   let full = fullSplitsOnly(r && r.splits);
   if(full.length < 4 || !(paceMin > 0)) return '';

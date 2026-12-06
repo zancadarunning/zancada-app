@@ -25,15 +25,16 @@ test('estilos del pie: línea fina arriba, zapatilla que se recorta con puntos s
   assert.match(HTML, /\.hist-foot \.hist-pace-strip\{margin-top:0; flex:0 0 46%;[^}]*justify-content:flex-end;/);
 });
 
-test('tira de ritmo: hasta 20 km una barra por km; con 40 o 100 km se agrupan (siempre 20 barras que cubren toda la carrera)', () => {
+test('tira de ritmo: hasta 10 km una barra por km; con más de 10 se agrupan (siempre 10 barras como máximo, que cubren toda la carrera)', () => {
   const app = loadApp();
   const run = n => ({ splits: Array.from({ length: n }, (_, i) => ({ km: i + 1, paceMin: i < n / 2 ? 6 : 5 })) });
   const barras = html => (html.match(/<i /g) || []).length;
   assert.equal(barras(app.histPaceStripHtml(run(3), 5.5)), 0, 'con menos de 4 km no hay tira');
   assert.equal(barras(app.histPaceStripHtml(run(10), 5.5)), 10);
-  assert.equal(barras(app.histPaceStripHtml(run(20), 5.5)), 20);
-  assert.equal(barras(app.histPaceStripHtml(run(40), 5.5)), 20);
-  assert.equal(barras(app.histPaceStripHtml(run(100), 5.5)), 20);
+  assert.equal(barras(app.histPaceStripHtml(run(11), 5.5)), 10, '11 km ya se agrupan');
+  assert.equal(barras(app.histPaceStripHtml(run(20), 5.5)), 10);
+  assert.equal(barras(app.histPaceStripHtml(run(40), 5.5)), 10);
+  assert.equal(barras(app.histPaceStripHtml(run(100), 5.5)), 10);
   // la segunda mitad de la carrera (más rápida) tiene que verse: las barras finales son más altas que las iniciales
   const alt = html => [...html.matchAll(/height:(\d+)%/g)].map(m => Number(m[1]));
   const h = alt(app.histPaceStripHtml(run(100), 5.5));
