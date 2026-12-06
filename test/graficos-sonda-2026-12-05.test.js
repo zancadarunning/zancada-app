@@ -57,7 +57,7 @@ test('Segmentos tocables con mejor/peor km, tira de ritmo en el Historial, desga
   assert.match(HTML, /:root\{--garmin-blue:#007CC3;\}/, 'el km más rápido va en azul de Garmin (en oscuro antes desaparecía: usaba un color que solo existía en claro)');
   assert.match(HTML, /\.seg-sw-best\{background:var\(--garmin-blue\);\}/);
   assert.ok(APP.includes('<div id="rd-plan-score">${renderRunPlanScore(r)}</div>') && APP.includes("(tab === rdCurrent.scoreTab) ? '' : 'none'"), 'la puntuación del entrenamiento solo en la pestaña Ruta');
-  assert.ok(APP.includes('function histPaceStripHtml(r, paceMin){') && APP.includes('${histPaceStripHtml(r, paceMin)}'));
+  assert.ok(APP.includes('function histPaceStripHtml(r, paceMin){') && APP.includes('${histFootHtml(shoe, histPaceStripHtml(r, paceMin))}'));
   assert.match(HTML, /\.hist-pace-strip\{display:flex; align-items:flex-end;/);
   assert.ok(APP.includes("pct>=100?'over':pct>80?'warn':''") && APP.includes('min-width:6px;'));
   assert.match(HTML, /\.wearbar\.warn > div\{background:var\(--clay\);\}/);

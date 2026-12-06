@@ -166,7 +166,7 @@ test('mapa de la tarjeta para Strava/Garmin/Wahoo/Polar: a Mapbox va solo el cen
 
 test('tarjeta del Historial: compartir chico arriba a la derecha (zona de toque ampliada), sin fila vacía abajo y columnas iguales', () => {
   assert.ok(SRC.includes('<span class="hist-top-right">'));
-  assert.ok(SRC.includes("${shoe ? `<p class=\"muted hist-shoe\">${t('hist_shoe')}: ${escapeHtml(shoe.name)}</p>` : ''}"));
+  assert.ok(SRC.includes('class="muted hist-shoe"') && SRC.includes('escapeHtml(shoe.name)') && SRC.includes('${histFootHtml(shoe, histPaceStripHtml(r, paceMin))}'));
   assert.ok(!SRC.includes(": '<span></span>'}\n          <button class=\"hist-share-btn\""), 'ya no hay fila de abajo con el botón');
   assert.match(HTML, /\.hist-share-btn\{position:relative; width:32px; height:32px;/);
   assert.match(HTML, /\.hist-share-btn::before\{content:''; position:absolute; inset:-7px;\}/);

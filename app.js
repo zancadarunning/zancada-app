@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T18:49:48Z';
+const APP_VERSION = '2026-12-06T19:02:43Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -17793,9 +17793,26 @@ function renderHeatmapRaster(runs){
   }, 60);
 }
 // Tira de ritmo de la tarjeta: una barrita por kilómetro entero (más alta = más rápido), con el color de su zona de ritmo. Sirve para ver de un vistazo si fue pareja o con cambios.
+// Pie fijo de cada tarjeta del Historial: la zapatilla a la izquierda y la tira de ritmo a la derecha (sin ninguna de las dos, no hay pie)
+function histFootHtml(shoe, stripHtml){
+  if(!shoe && !stripHtml) return '';
+  const left = shoe ? `<span class="muted hist-shoe"><span class="icon-sq hist-shoe-ico" aria-hidden="true">${ICONS.shoe}</span><span class="hist-shoe-name">${escapeHtml(shoe.name)}</span></span>` : '<span></span>';
+  return `<div class="hist-foot">${left}${stripHtml}</div>`;
+}
+const HIST_STRIP_MAX_BARS = 20;
 function histPaceStripHtml(r, paceMin){
-  const full = fullSplitsOnly(r && r.splits).slice(0, 40);
+  let full = fullSplitsOnly(r && r.splits);
   if(full.length < 4 || !(paceMin > 0)) return '';
+  // Una tarjeta chica no tiene lugar para 40 o 100 barras (antes se cortaba en los primeros 40 km y se desbordaba): pasado el tope, se agrupan km consecutivos
+  // y cada barra es el ritmo medio de su grupo, así la tira siempre cubre TODA la carrera.
+  if(full.length > HIST_STRIP_MAX_BARS){
+    const size = full.length / HIST_STRIP_MAX_BARS, grouped = [];
+    for(let g = 0; g < HIST_STRIP_MAX_BARS; g++){
+      const part = full.slice(Math.floor(g * size), Math.floor((g + 1) * size));
+      if(part.length) grouped.push({paceMin: part.reduce((a, x) => a + x.paceMin, 0) / part.length});
+    }
+    full = grouped;
+  }
   const speeds = full.map(s => 1 / s.paceMin);
   const lo = Math.min(...speeds), hi = Math.max(...speeds), span = (hi - lo) || 1;
   const bars = full.map((s, i) => {
@@ -17890,8 +17907,7 @@ function renderHistory(){
           <div class="stat-cell"><div class="n">${avgHr||'—'}</div><div class="l">${t('hist_avg_hr')}</div></div>
           <div class="stat-cell"><div class="n">${cal}</div><div class="l">${t('run_calories')}</div></div>
         </div>
-        ${histPaceStripHtml(r, paceMin)}
-        ${shoe ? `<p class="muted hist-shoe">${t('hist_shoe')}: ${escapeHtml(shoe.name)}</p>` : ''}
+        ${histFootHtml(shoe, histPaceStripHtml(r, paceMin))}
       </div>
     </div>`;
   }).join('');

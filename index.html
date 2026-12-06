@@ -3131,7 +3131,10 @@
   /* Primeros pasos: cierre al completar los tres */
   .fs-alldone{margin-bottom:0; gap:14px;}
   .fs-check-on{background:var(--hivis); border-color:var(--hivis);}
-  .hist-shoe{margin:10px 0 0; font-size:13px;}
+  .hist-foot{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding-top:10px; border-top:1px solid var(--asphalt-3); min-height:30px;}
+  .hist-foot .hist-shoe{margin:0; font-size:13px; min-width:0; display:flex; align-items:center; gap:6px;}
+  .hist-foot .hist-shoe-ico{width:16px; height:16px; flex:none; color:var(--mist-dim);} .hist-foot .hist-shoe-name{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .hist-foot .hist-pace-strip{margin-top:0; flex:0 0 46%; max-width:46%; height:18px; margin-left:auto; justify-content:flex-end;}
   /* las 4 columnas de datos de la tarjeta miden lo mismo (antes la primera y la última tenían menos margen y quedaban corridas) */
   .hist-card .stat-row-divided .stat-cell, .hist-card .stat-row-divided .stat-cell:first-child, .hist-card .stat-row-divided .stat-cell:last-child{padding:0 4px;}
   /* recorrido dibujado sobre el mapa de la zona (carreras de marcas que no dejan mandar la ruta a terceros) */
