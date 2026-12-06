@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T19:11:43Z';
+const APP_VERSION = '2026-12-06T19:18:39Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -10565,8 +10565,7 @@ function buildRacePlanImageBlob(){
       });
       ctx.textAlign = 'center';
       const lastY = 900 + (rows.length - 1) * gap;
-      drawTrackEmblem(ctx, W/2, lastY + 110, 200, 84);
-      drawBrandWord(ctx, W/2, lastY + 250, 80);
+      drawBrandWord(ctx, W/2, lastY + 200, 80);
       canvas.toBlob(b => resolve(b || null), 'image/png');
     }catch(e){ resolve(null); }
   });
@@ -17219,8 +17218,7 @@ function buildPRShareImageBlob(bucketKey, rec){
       ctx.font = '700 40px "JetBrains Mono", monospace';
       ctx.fillText(`${fmtPace(paceMin)}/${distUnit()}`, W/2, 1205);
 
-      drawTrackEmblem(ctx, W/2, 1305, 200, 84);
-      drawBrandWord(ctx, W/2, 1445, 80);
+      drawBrandWord(ctx, W/2, 1400, 80);
       { const src = rec && rec.runId != null ? (state.runs || []).find(x => String(x.id) === String(rec.runId)) : null; if(src) drawShareAttribution(ctx, W, H, garminAttribution(src)); }   // el récord sale de una carrera de Garmin: lleva su atribución
 
       canvas.toBlob((blob)=>resolve(blob||null), 'image/png');
@@ -19644,11 +19642,10 @@ function buildRunShareBlob(r, tpl){
         ctx.font = '700 34px "Inter", Arial, sans-serif';
         ctx.fillText(dateStr.toUpperCase(), W / 2, 170);
         if(hasRoute) drawRouteSilhouette(ctx, r.points, 110, 250, W - 220, 820);
-        else drawTrackEmblem(ctx, W / 2, 660, 620, 270);
+        else drawBrandWord(ctx, W / 2, 700, 150);   // sin recorrido, el centro de la tarjeta lo ocupa el nombre de la marca
         ctx.save(); ctx.fillStyle = 'rgba(214,255,63,0.7)'; ctx.fillRect(W / 2 - 54, 1150, 108, 3); ctx.restore();
         drawShareStatsRow(ctx, stats, W, 1290, 56, '#8B9296');
-        drawTrackEmblem(ctx, W / 2, 1640, 150, 62);
-        drawBrandWord(ctx, W / 2, 1760, 64);
+        if(hasRoute) drawBrandWord(ctx, W / 2, 1700, 64);
       } else if(tpl === 'route'){
         // solo el recorrido, grande, con la distancia: sticker transparente
         ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3;
@@ -19695,8 +19692,7 @@ function buildShareImageBlob(r){
       ctx.shadowOffsetY = 3;
 
       ctx.textAlign = 'center';
-      drawTrackEmblem(ctx, W/2, 395, 200, 84);
-      drawBrandWord(ctx, W/2, 515, 84);
+      drawBrandWord(ctx, W/2, 475, 84);
 
       const paceMin = r.distanceKm>0.02 ? (r.durationSec/60)/r.distanceKm : 0;
       const stats = [
@@ -19754,8 +19750,7 @@ function buildWeeklyShareImageBlob(){
       ctx.shadowOffsetY = 3;
 
       ctx.textAlign = 'center';
-      drawTrackEmblem(ctx, W/2, 370, 200, 84);
-      drawBrandWord(ctx, W/2, 490, 84);
+      drawBrandWord(ctx, W/2, 450, 84);
       ctx.fillStyle = '#EDEFEF';
       ctx.font = '700 42px "Inter", Arial, sans-serif';
       ctx.fillText(t('share_week_word').toUpperCase(), W/2, 555);
@@ -19794,27 +19789,6 @@ function buildWeeklyShareImageBlob(){
       canvas.toBlob((blob)=>resolve(blob||null), 'image/png');
     }catch(e){ resolve(null); }
   });
-}
-// Pista de atletismo en miniatura (4 carriles): la marca de Zancada en las tarjetas para compartir. Los sticker son transparentes a propósito.
-function drawTrackEmblem(ctx, cx, cy, w, h){
-  ctx.save();
-  ctx.strokeStyle = '#D6FF3F';
-  ctx.lineWidth = 5;
-  ctx.shadowColor = 'rgba(214,255,63,0.65)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 0;
-  const g = h * 0.13;
-  for(let i = 0; i < 4; i++){
-    const x = cx - w / 2 + i * g, y = cy - h / 2 + i * g, ww = w - 2 * i * g, hh = h - 2 * i * g, r = hh / 2;
-    ctx.beginPath();
-    ctx.moveTo(x + r, y); ctx.lineTo(x + ww - r, y);
-    ctx.arc(x + ww - r, y + r, r, -Math.PI / 2, Math.PI / 2);
-    ctx.lineTo(x + r, y + hh);
-    ctx.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5);
-    ctx.closePath();
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 // Texto de marca (ZANCADA) con un resplandor lima suave.
 function drawBrandWord(ctx, x, y, size){
