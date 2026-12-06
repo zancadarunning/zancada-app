@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T15:35:45Z';
+const APP_VERSION = '2026-12-06T16:39:07Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -10180,7 +10180,7 @@ function renderHomeRecap(){
     '<div class="recap-stats"><div class="recap-stat"><b>' + fmtDist(w.km, 1) + '</b><span>' + distUnit() + '</span></div>' +
     '<div class="recap-stat"><b>' + n + '</b><span>' + t('hist_total_runs') + '</span></div>' +
     '<div class="recap-stat"><b>' + (w.pace ? fmtPace(w.pace) : '--') + '</b><span>' + t('recap_pace') + '</span></div></div>' + delta +
-    '<div class="recap-actions"><button class="btn btn-primary" data-on-click="shareWeeklyRecapImage()">' + t('hist_share') + '</button>' +
+    '<div class="recap-actions"><button class="btn btn-outline" data-on-click="shareWeeklyRecapImage()">' + t('hist_share') + '</button>' +
     '<button class="small-link" data-on-click="dismissHomeRecap(this.dataset.iso)" data-iso="' + w.iso + '">' + t('recap_done') + '</button></div>';
   el.style.display = 'block';
 }
@@ -12316,7 +12316,7 @@ function renderPerfil(){
   { const st = document.getElementById('perfil-stats'); if(st){
       const runs = (state.runs||[]).length, km = (state.runs||[]).reduce((a,r)=>a+(Number(r.distanceKm)||0),0), wk = state.streakWeeks||0;
       const cell = (n, l) => `<div class="perfil-stat"><div class="n">${n}</div><div class="l">${escapeHtml(l)}</div></div>`;
-      st.innerHTML = cell(runs, t('perfil_stat_runs', {n: runs})) + cell(fmtDist(km, km>=100 ? 0 : 1), t('perfil_stat_dist', {u: distUnit()})) + cell(wk, t('perfil_stat_streak', {n: wk}));
+      st.innerHTML = cell(runs, t('perfil_stat_runs', {n: runs})) + cell(fmtDist(km, km>=100 ? 0 : 1), t('perfil_stat_dist', {u: distUnit()})) + (wk > 0 ? cell(wk, t('perfil_stat_streak', {n: wk})) : cell(ICONS.flame, t('perfil_stat_streak_start')));
       st.style.display = runs ? 'grid' : 'none';
   } }
   document.getElementById('perfil-sub').textContent = avgKm!=null
@@ -12365,6 +12365,17 @@ function renderPerfil(){
     document.getElementById('perfil-availmin').value = p.availableMinPerSession || '';
   }
 
+  { // resumen arriba de la lista y formulario de alta plegado (abierto solo si todavía no hay ninguna zapatilla)
+    const sm = document.getElementById('shoe-summary');
+    if(sm){
+      const tot = state.shoes.reduce((a,x)=>a+(Number(x.km)||0),0), top = state.shoes.reduce((a,x)=>(!a || (Number(x.km)||0) > (Number(a.km)||0)) ? x : a, null);
+      sm.style.display = state.shoes.length ? 'grid' : 'none';
+      if(state.shoes.length) sm.innerHTML = `<div class="perfil-stat"><div class="n">${fmtDist(tot, tot>=100 ? 0 : 1)} ${distUnit()}</div><div class="l">${escapeHtml(t('shoes_total_lbl'))}</div></div><div class="perfil-stat"><div class="n txt">${escapeHtml(top ? top.name : '')}</div><div class="l">${escapeHtml(t('shoes_top_lbl'))}</div></div>`;
+    }
+    const tg = document.getElementById('shoe-add-toggle'), fm = document.getElementById('shoe-add-form');
+    if(tg && fm && !state.shoes.length){ tg.style.display = 'none'; fm.style.display = 'block'; }
+    else if(tg && fm && fm.dataset.open !== '1'){ tg.style.display = ''; fm.style.display = 'none'; }
+  }
   const list = document.getElementById('shoe-list');
   list.innerHTML = state.shoes.length===0 ? `<div style="text-align:center; padding:14px 0;">${emptyZondaHtml()}<p class="muted" style="margin:0; font-size:13px;">${t('perfil_no_shoes')}</p></div>` : state.shoes.map(s=>{
     if(s.id === editingShoeId){
@@ -12487,7 +12498,7 @@ function openPersonalDataOverlay(){ openOverlaySheetEl(document.getElementById('
 function closePersonalDataOverlay(){ document.getElementById('personal-data-overlay').classList.remove('overlay-open'); }
 function openGoalsOverlay(){ openOverlaySheetEl(document.getElementById('goals-overlay')); }
 function closeGoalsOverlay(){ document.getElementById('goals-overlay').classList.remove('overlay-open'); }
-function openShoesOverlay(){ openOverlaySheetEl(document.getElementById('shoes-overlay')); }
+function openShoesOverlay(){ { const fm = document.getElementById('shoe-add-form'); if(fm) fm.dataset.open = '0'; renderPerfil(); } openOverlaySheetEl(document.getElementById('shoes-overlay')); }
 function closeShoesOverlay(){ document.getElementById('shoes-overlay').classList.remove('overlay-open'); }
 function openEventOverlay(){ openOverlaySheetEl(document.getElementById('event-overlay')); }
 function closeEventOverlay(){ document.getElementById('event-overlay').classList.remove('overlay-open'); }
@@ -13914,10 +13925,18 @@ function goCoachWithPrompt(prefill){
 }
 
 /* ================= SHOES / EVENT ================= */
+function toggleAddShoe(open){
+  const tg = document.getElementById('shoe-add-toggle'), fm = document.getElementById('shoe-add-form');
+  if(!tg || !fm) return;
+  fm.dataset.open = open ? '1' : '0';
+  fm.style.display = open ? 'block' : 'none'; tg.style.display = open ? 'none' : '';
+  if(open){ const i = document.getElementById('shoe-name'); if(i) try{ i.focus(); }catch(e){} }
+}
 function addShoe(){
   const name = document.getElementById('shoe-name').value.trim(); if(!name) return;
   state.shoes.push({id:Date.now(), name, terrain:document.getElementById('shoe-terrain').value, km:0});
   document.getElementById('shoe-name').value='';
+  toggleAddShoe(false);
   renderPerfil(); persist();
   showToast(t('save_confirmed'), 'success');
   setTimeout(closeShoesOverlay, 600);
