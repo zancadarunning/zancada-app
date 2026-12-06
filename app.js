@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T19:54:25Z';
+const APP_VERSION = '2026-12-06T20:10:35Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -12359,9 +12359,10 @@ function renderPerfil(){
   // Cifras de la cabecera: carreras, distancia total y semanas de racha (reemplazan a la etiqueta de racha, que repetía el último dato)
   { const st = document.getElementById('perfil-stats'); if(st){
       const runs = (state.runs||[]).length, km = (state.runs||[]).reduce((a,r)=>a+(Number(r.distanceKm)||0),0), wk = state.streakWeeks||0;
-      const cell = (n, l) => `<div class="perfil-stat"><div class="n">${n}</div><div class="l">${escapeHtml(l)}</div></div>`;
-      st.innerHTML = cell(runs, t('perfil_stat_runs', {n: runs})) + cell(fmtDist(km, km>=100 ? 0 : 1), t('perfil_stat_dist', {u: distUnit()})) + (wk > 0 ? cell(wk, t('perfil_stat_streak', {n: wk})) : cell(ICONS.flame, t('perfil_stat_streak_start')));
+      const cell = (n, l, key, num) => `<div class="perfil-stat"><div class="n${key ? ' rd-count' : ''}"${key ? ` data-key="${key}" data-count="${num}"` : ''}>${n}</div><div class="l">${escapeHtml(l)}</div></div>`;
+      st.innerHTML = cell(runs, t('perfil_stat_runs', {n: runs}), 'perfil-runs', runs) + cell(fmtDist(km, km>=100 ? 0 : 1), t('perfil_stat_dist', {u: distUnit()}), 'perfil-km', km) + (wk > 0 ? cell(wk, t('perfil_stat_streak', {n: wk})) : cell(ICONS.flame, t('perfil_stat_streak_start')));
       st.style.display = runs ? 'grid' : 'none';
+      countUpOnChange(st);
   } }
   document.getElementById('perfil-sub').textContent = avgKm!=null
     ? `${t('perfil_avg_weekly_label')} ${t('perfil_per_week', {d: fmtDist(avgKm,1), u: distUnit()})} · ${t('ob_goal_'+p.goal)}`
@@ -17797,8 +17798,15 @@ function histFootHtml(shoe, stripHtml){
 }
 const HIST_STRIP_MAX_BARS = 10;
 function histPaceStripHtml(r, paceMin){
-  let full = fullSplitsOnly(r && r.splits);
-  if(full.length < 4 || !(paceMin > 0)) return '';
+  // Toda carrera de más de 1 km lleva su tira de ritmo. Los km salen de los parciales guardados o, si no hay, del recorrido GPS; sin ninguno de los dos (carga a mano,
+  // importación sin recorrido) se dibujan barras parejas al ritmo medio, una por km (hasta el tope).
+  if(!r || !(r.distanceKm > 1) || !(paceMin > 0)) return '';
+  let full = fullSplitsOnly(r.splits);
+  if(!full.length && r.points && r.points.length > 1){ try{ full = fullSplitsOnly(computeSplitsFromPoints(r.points)); }catch(e){ full = []; } }
+  if(!full.length){
+    const n = Math.min(HIST_STRIP_MAX_BARS, Math.max(1, Math.floor(r.distanceKm)));
+    full = Array.from({length: n}, () => ({paceMin}));
+  }
   // Una tarjeta chica no tiene lugar para 40 o 100 barras (antes se cortaba en los primeros 40 km y se desbordaba): pasado el tope, se agrupan km consecutivos
   // y cada barra es el ritmo medio de su grupo, así la tira siempre cubre TODA la carrera.
   if(full.length > HIST_STRIP_MAX_BARS){
@@ -17812,7 +17820,7 @@ function histPaceStripHtml(r, paceMin){
   const speeds = full.map(s => 1 / s.paceMin);
   const lo = Math.min(...speeds), hi = Math.max(...speeds), span = (hi - lo) || 1;
   const bars = full.map((s, i) => {
-    const h = Math.round(30 + 70 * ((speeds[i] - lo) / span));
+    const h = hi === lo ? 60 : Math.round(30 + 70 * ((speeds[i] - lo) / span));   // ritmo parejo: barras a media altura
     return '<i style="height:' + h + '%; background:' + zoneColorVar(classifyPaceRelative(s.paceMin, paceMin)) + ';"></i>';
   }).join('');
   return '<div class="hist-pace-strip" aria-hidden="true">' + bars + '</div>';
@@ -17836,8 +17844,8 @@ function renderHistory(){
     </div>
     <div class="trend-range" role="group">${['1w','1m','6m'].map(k=>`<button type="button" class="trend-range-btn${trendRange===k?' on':''}" aria-pressed="${trendRange===k}" data-on-click="setTrendRange('${k}')">${t('trend_range_'+k)}</button>`).join('')}</div>
     <div class="stat-row-divided">
-      <div class="stat-cell"><div class="n">${fmtDist(trTotals.km, trTotals.km < 100 ? 1 : 0)}</div><div class="l">${t('hist_total_km')} (${distUnit()})</div></div>
-      <div class="stat-cell"><div class="n">${trTotals.runs}</div><div class="l">${t('hist_total_runs')}</div></div>
+      <div class="stat-cell"><div class="n rd-count" data-key="trend-km-${trendRange}" data-count="${trTotals.km}">${fmtDist(trTotals.km, trTotals.km < 100 ? 1 : 0)}</div><div class="l">${t('hist_total_km')} (${distUnit()})</div></div>
+      <div class="stat-cell"><div class="n rd-count" data-key="trend-runs-${trendRange}" data-count="${trTotals.runs}">${trTotals.runs}</div><div class="l">${t('hist_total_runs')}</div></div>
     </div>
     ${trendDeltaHtml(trendRange)}
     ${(state.runs||[]).some(r=>r.source==='garmin') ? `<p class="muted garmin-derived" style="margin:10px 0 0; font-size:12px;">${t('garmin_derived_note')}</p>` : ''}
@@ -17908,6 +17916,7 @@ function renderHistory(){
       </div>
     </div>`;
   }).join('');
+  countUpOnChange(el);   // los totales de Tendencias cuentan hacia arriba solo cuando cambian
   // Los mini-mapas de esta lista son <img> con loading="lazy" (ver buildHistMapStaticUrl()
   // más arriba) -- ya no hace falta crear/destruir mapas de Leaflet acá ni un
   // IntersectionObserver a mano, el navegador se encarga solo de no pedir la imagen hasta
@@ -18387,6 +18396,20 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 // Ritmos de tramos sin los imposibles: por debajo de 2:00/km (o no numéricos) es un salto del GPS, no una marca humana ("Más rápido 0:01/km").
 function humanPaces(list){ return (list || []).filter(p => Number.isFinite(p) && p >= 2); }
 // Las cifras grandes del detalle suben desde 0 en 400 ms (sin movimiento si el sistema lo pide).
+// Cuenta animada solo si el número cambió desde la última vez que se vio (así no se repite en cada redibujo de Perfil o del Historial)
+const countSeen = {};
+function countUpOnChange(root){
+  if(!root || !root.querySelectorAll) return;
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.querySelectorAll('.rd-count[data-key]').forEach(el => {
+    const key = el.dataset.key, final = el.textContent;
+    if(countSeen[key] === final) return;
+    countSeen[key] = final;
+    if(reduce) return;
+    // rdCountUp anima los .rd-count de un contenedor: se le pasa un envoltorio con este solo elemento
+    rdCountUp({querySelectorAll: () => [el]});
+  });
+}
 function rdCountUp(root){
   if(typeof requestAnimationFrame !== 'function' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   root.querySelectorAll('.rd-count').forEach(el => {
