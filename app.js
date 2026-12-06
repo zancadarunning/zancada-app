@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-05T23:26:23Z';
+const APP_VERSION = '2026-12-06T01:44:19Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -9962,7 +9962,18 @@ function planLabelBody(d){
   }
   return {type:t('type_'+d.typeKey), desc};
 }
+// Estado vacío con Zonda (mismos ojos y color que el resto de la app, sin ids para poder repetirse en la página)
+function emptyZondaHtml(){
+  return '<span class="empty-zonda" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="mascot-body" cx="32" cy="32" r="28" fill="var(--hivis)"/><path class="mascot-eye" d="M21.5 25.5 a2.5 2.5 0 0 1 5 0 v9 a2.5 2.5 0 0 1 -5 0 z"/><path class="mascot-eye" d="M37.5 25.5 a2.5 2.5 0 0 1 5 0 v9 a2.5 2.5 0 0 1 -5 0 z"/></svg></span>';
+}
+// Planes guardados antes de quitar los guiones largos todavía los traen en su texto: se limpian al mostrarlos (el dato guardado no se toca)
+function stripLongDash(str){ return typeof str === 'string' ? str.replace(/\s+—\s+/g, ', ').replace(/—/g, ', ') : str; }
 function planLabel(d){
+  const out = planLabelRaw(d);
+  if(out && typeof out.desc === 'string') out.desc = stripLongDash(out.desc);
+  return out;
+}
+function planLabelRaw(d){
   if(d.raceDay) return {type: t('plan_race_day_type'), desc: t('plan_race_day_desc', {name: escapeHtml(d.raceEventName || '')})};
   const lbl = planLabelBody(d);
   // Entrada en calor y vuelta a la calma para toda sesión que implique correr (no en
@@ -12349,7 +12360,7 @@ function renderPerfil(){
   }
 
   const list = document.getElementById('shoe-list');
-  list.innerHTML = state.shoes.length===0 ? `<div style="text-align:center; padding:18px 0;"><div class="icon-sq" style="width:26px; height:26px; margin:0 auto 8px; color:var(--mist-dim);">${ICONS.shoe}</div><p class="muted" style="margin:0; font-size:13px;">${t('perfil_no_shoes')}</p></div>` : state.shoes.map(s=>{
+  list.innerHTML = state.shoes.length===0 ? `<div style="text-align:center; padding:14px 0;">${emptyZondaHtml()}<p class="muted" style="margin:0; font-size:13px;">${t('perfil_no_shoes')}</p></div>` : state.shoes.map(s=>{
     if(s.id === editingShoeId){
       return `<div class="shoe-item">
         <div class="shoe-icon">${ICONS.shoe}</div>
@@ -17767,7 +17778,7 @@ function renderHistory(){
     return haystack.includes(query);
   });
   if((query || anyFilter) && !filteredRuns.length){
-    el.innerHTML = stravaSyncCard + trendsCard + `<div class="card" style="text-align:center; padding:32px 18px;"><p class="muted" style="margin:0;">${t('hist_search_empty')}</p></div>`;
+    el.innerHTML = stravaSyncCard + trendsCard + `<div class="card" style="text-align:center; padding:28px 18px;">${emptyZondaHtml()}<p class="muted" style="margin:0;">${t('hist_search_empty')}</p></div>`;
     animateHistTrendBars();
     return;
   }
@@ -18816,7 +18827,7 @@ function scoreRunAgainstPlan(run, d, date){
   }catch(e){ quality = null; }
   const raw = (quality != null ? 0.7 * completion + 0.3 * quality : completion) * 100 - overPenalty;
   const score = Math.max(0, Math.min(100, Math.round(raw)));
-  return {score, planned, actual, byTime, fade, hrHigh, hrOk};
+  return {score, planned, plannedTotal, actual, byTime, fade, hrHigh, hrOk};
 }
 function renderRunPlanScore(r){
   let found = null, sc = null;
@@ -18832,7 +18843,9 @@ function renderRunPlanScore(r){
   const color = sc.score >= 85 ? 'var(--zone2-fill)' : sc.score >= 65 ? 'var(--zone3-fill)' : 'var(--zone5-fill)';
   const unit = sc.byTime ? t('time_unit_min') : distUnit();
   const fmtAmt = v => sc.byTime ? String(Math.round(v)) : fmtDist(v, 1);
-  const lines = [t('score_band_' + band), t('score_done', {done: fmtAmt(sc.actual), plan: fmtAmt(sc.planned), unit})];
+  // Si corrió más que el tramo principal, se compara con lo que el plan muestra completo (con calentamiento y vuelta a la calma): "38 de 25" contradecía los 35 min del plan
+  const shownPlan = (sc.actual > sc.planned && sc.plannedTotal > sc.planned) ? sc.plannedTotal : sc.planned;
+  const lines = [t('score_band_' + band), t('score_done', {done: fmtAmt(sc.actual), plan: fmtAmt(shownPlan), unit})];
   if(sc.fade) lines.push(t('score_fade'));
   if(sc.hrHigh) lines.push(t('score_hr_high'));
   else if(sc.hrOk) lines.push(t('score_hr_ok'));
