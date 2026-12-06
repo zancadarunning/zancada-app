@@ -43,7 +43,8 @@ test('atribución de Garmin: "Garmin [modelo]" (sin repetir "Garmin") en el hist
   assert.ok(!/<script/.test(a.sourceBadgeHtml('garmin', false, { source: 'garmin', device: '<script>x</script>' })), 'el modelo se escapa');
   assert.match(app, /sourceBadgeHtml\(r\.source, false, r\)/);
   assert.match(app, /garmin-attr[^`]*escapeHtml\(garminAttribution\(r\)\)/);
-  assert.match(app, /drawShareAttribution\(ctx, W, H, garminAttribution\(r\)\);\s*canvas\.toBlob/);
+  assert.ok(app.includes('runShareDateText(r), garminAttribution(r))'), 'las imágenes de una carrera pasan la atribución');
+  assert.match(app, /drawShareStyle\(ctx, W, H, style, kmText, unitText, dateText\);\s*drawShareAttribution\(ctx, W, H, attribution\);/);
   assert.match(app, /ctx\.fillText\(garminAttribution\(r\), W-40, 124\)/);
   assert.match(app, /garmin_derived_note/);
 });

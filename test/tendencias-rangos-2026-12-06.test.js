@@ -36,20 +36,12 @@ test('totales del período: kilómetros, carreras y tiempo de lo que cae dentro 
   assert.equal(p.cur, 5);
 });
 
-test('Compartir de Tendencias crea la imagen del rango elegido (no la de la semana actual) y las imágenes ya no dibujan la pista', () => {
-  assert.ok(APP.includes('data-on-click="shareTrendImage()"'));
-  assert.ok(APP.includes('async function shareTrendImage(){') && APP.includes('buildTrendShareImageBlob(trendRange)'));
-  assert.ok(APP.includes("t('trend_range_' + range).toUpperCase()"));
+test('Compartir de Tendencias abre la hoja de estilos con el rango elegido y las imágenes ya no dibujan la pista', () => {
+  assert.ok(APP.includes('data-on-click="openTrendShareSheet()"'));
+  assert.ok(APP.includes('function openTrendShareSheet(){') && APP.includes('trendDateRangeText(range)'));
   assert.ok(!APP.includes('drawTrackEmblem'));
 });
 
 test('con 1 mes solo se rotula una de cada 5 barras', () => {
   assert.ok(APP.includes("(trendRange === '1m' && i % 5 !== 4) ? '' : x.day"));
-});
-
-test('la imagen de Tendencias lleva solo el período, los kilómetros y el tiempo (sin barras ni número de carreras)', () => {
-  const i = APP.indexOf('function buildTrendShareImageBlob(range){');
-  const cuerpo = APP.slice(i, APP.indexOf('async function shareWeeklyRecapImage(){'));
-  assert.ok(cuerpo.includes('fmtDist(tot.km') && cuerpo.includes('fmtTime(tot.sec)') && cuerpo.includes("t('run_time')"));
-  assert.ok(!cuerpo.includes('computeTrendSeries') && !cuerpo.includes('tot.runs') && !cuerpo.includes('hist_total_runs'));
 });

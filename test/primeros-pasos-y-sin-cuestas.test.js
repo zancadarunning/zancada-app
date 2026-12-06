@@ -196,8 +196,9 @@ test('carga más liviana: el ícono de iPhone es un archivo (no 31 KB incrustado
   }
 });
 
-test('imagen para compartir: una carrera de menos de una hora muestra "34:10", no "00:34:10"', () => {
-  assert.equal(SRC.split("[fmtTime(r.durationSec).replace(/^00:/, ''), t('run_time').toUpperCase()],").length - 1, 2);
+test('imagen para compartir: ya no lleva el tiempo (solo ZANCADA, kilómetros y fecha)', () => {
+  assert.ok(!SRC.includes('function shareStatsOf(r){'));
+  assert.ok(!SRC.includes("[fmtTime(r.durationSec).replace(/^00:/, ''), t('run_time').toUpperCase()],"));
 });
 
 test('los textos nuevos existen en los 6 idiomas', () => {

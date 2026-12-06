@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T19:30:02Z';
+const APP_VERSION = '2026-12-06T19:51:08Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -16128,9 +16128,7 @@ function runSummaryPR(){
 }
 async function shareSummaryRun(){
   const r = {id: 'summary', date: new Date(tracker.startedAt || Date.now()).toISOString(), distanceKm: tracker.distanceKm, durationSec: tracker.elapsedSec, points: tracker.points || [], hrLog: tracker.hrLog || []};
-  const blob = await buildShareImageBlob(r);
-  if(!blob) return;
-  await shareImageBlobFile(blob, 'zancada.png');
+  openShareSheet(r);   // los mismos cuatro estilos que en el Historial
 }
 // Opciones de zapatilla para los selectores de carrera: la última que usaste viene preseleccionada.
 function shoeOptionsHtml(){
@@ -17834,7 +17832,7 @@ function renderHistory(){
   const trendsCard = `<div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <span class="info-row"><h3 style="margin:0;" data-i18n="hist_trends">${t('hist_trends')}</h3>${infoBtnHtml('trends')}</span>
-      <button class="tap-pad" data-on-click="shareTrendImage()" style="background:none; border:1.5px solid var(--asphalt-4); color:var(--hivis-text); font-size:12px; cursor:pointer; padding:5px 9px; border-radius:6px; display:flex; align-items:center; gap:5px; font-weight:700; flex-shrink:0;">${t('hist_share')}</button>
+      <button class="tap-pad" data-on-click="openTrendShareSheet()" style="background:none; border:1.5px solid var(--asphalt-4); color:var(--hivis-text); font-size:12px; cursor:pointer; padding:5px 9px; border-radius:6px; display:flex; align-items:center; gap:5px; font-weight:700; flex-shrink:0;">${t('hist_share')}</button>
     </div>
     <div class="trend-range" role="group">${['1w','1m','6m'].map(k=>`<button type="button" class="trend-range-btn${trendRange===k?' on':''}" aria-pressed="${trendRange===k}" data-on-click="setTrendRange('${k}')">${t('trend_range_'+k)}</button>`).join('')}</div>
     <div class="stat-row-divided">
@@ -19472,28 +19470,48 @@ window.addEventListener('appinstalled', ()=>{
    Tocar "Compartir" en una carrera abre este panel: cuatro plantillas para elegir (con vista previa), y abajo Copiar / Guardar / Más.
    Todas se dibujan en un canvas de 1080x1920 (formato historia). Las "transparentes" son stickers para poner sobre una foto propia. */
 let shareSheetState = null;
-function shareTemplatesFor(r){
-  const hasRoute = !!(r.points && r.points.length > 1);
-  return hasRoute ? ['sticker', 'card', 'route', 'strip'] : ['sticker', 'card', 'strip'];
-}
+// Cuatro estilos, todos transparentes y solo con kilómetros y fecha: a centrado simple, d número gigante, f línea compacta, k cartel vertical
+const SHARE_STYLE_KEYS = ['a', 'd', 'f', 'k'];
+function shareTemplatesFor(r){ return SHARE_STYLE_KEYS.slice(); }
 async function shareRunImage(runId){
   const r = state.runs.find(x => String(x.id) === String(runId));
   if(!r) return;
   openShareSheet(r);
 }
+// Fecha corta de una carrera para la imagen: "DOM 6 DIC"
+function runShareDateText(r){
+  return new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {weekday:'short', day:'numeric', month:'short'}).replace(/\./g, '').toUpperCase();
+}
+// Fechas del período de Tendencias: "30 NOV – 6 DIC" (1 semana y 1 mes) o "JUL 2026 – DIC 2026" (6 meses)
+function trendDateRangeText(range){
+  const {cur} = trendWindow(range);
+  const start = new Date(cur + 'T12:00:00'), end = new Date();
+  const f = range === '6m' ? {month:'short', year:'numeric'} : {day:'numeric', month:'short'};
+  const fmt = d => d.toLocaleDateString(LOCALE_MAP[lang], f).replace(/\./g, '').toUpperCase();
+  return fmt(start) + ' \u2013 ' + fmt(end);
+}
 function shareSheetRevoke(){
   if(!shareSheetState) return;
   Object.values(shareSheetState.urls).forEach(u => { try{ URL.revokeObjectURL(u); }catch(e){} });
 }
-function openShareSheet(r){
+// Tendencias abre la misma hoja, con los mismos cuatro estilos, pero con los kilómetros y las fechas del período elegido
+function openTrendShareSheet(){
+  const range = trendRange;
+  const tot = trendTotals(range);
+  openShareSheet(null, {km: fmtDist(tot.km, tot.km < 100 ? 1 : 0), dateText: trendDateRangeText(range)});
+}
+function openShareSheet(r, trend){
   const el = document.getElementById('share-sheet-modal');
   if(!el) return;
   shareSheetRevoke();
   const tpls = shareTemplatesFor(r);
-  shareSheetState = { run: r, tpls, blobs: {}, urls: {}, selected: tpls[0], token: Date.now() };
+  const build = trend
+    ? (k => buildShareStyleBlob(k, trend.km, distUnit().toUpperCase(), trend.dateText, ''))
+    : (k => buildRunShareBlob(r, k));
+  shareSheetState = { run: r, build, tpls, blobs: {}, urls: {}, selected: tpls[0], token: Date.now() };
   const token = shareSheetState.token;
   const grid = document.getElementById('share-grid');
-  grid.innerHTML = tpls.map(k => `<button class="share-tile${k === tpls[0] ? ' selected' : ''}${k === 'card' ? ' opaque' : ''}" data-tpl="${k}" data-on-click="selectShareTemplate('${k}')" aria-label="${escapeHtml(t('share_tpl_' + k))}"><span class="share-tile-skel"></span><span class="share-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17.5 19 7.5"/></svg></span></button>`).join('');
+  grid.innerHTML = tpls.map(k => `<button class="share-tile${k === tpls[0] ? ' selected' : ''}" data-tpl="${k}" data-on-click="selectShareTemplate('${k}')" aria-label="${escapeHtml(t('share_tpl_' + k))}"><span class="share-tile-skel"></span><span class="share-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17.5 19 7.5"/></svg></span></button>`).join('');
   // Copiar solo si el navegador sabe copiar imágenes
   const copyBtn = document.getElementById('share-act-copy');
   if(copyBtn) copyBtn.style.display = (navigator.clipboard && window.ClipboardItem) ? '' : 'none';
@@ -19501,7 +19519,7 @@ function openShareSheet(r){
   haptic(10);
   // cada plantilla se dibuja por separado y aparece apenas está lista
   tpls.forEach(async (k) => {
-    const blob = await buildRunShareBlob(r, k);
+    const blob = await build(k);
     if(!shareSheetState || shareSheetState.token !== token || !blob) return;
     shareSheetState.blobs[k] = blob;
     const url = URL.createObjectURL(blob);
@@ -19530,9 +19548,9 @@ function selectShareTemplate(k){
 // La plantilla elegida, ya dibujada (si todavía se está dibujando, se espera un momento)
 async function shareSheetCurrentBlob(){
   if(!shareSheetState) return null;
-  const { run, selected } = shareSheetState;
+  const { build, selected } = shareSheetState;
   if(!shareSheetState.blobs[selected]){
-    const b = await buildRunShareBlob(run, selected);
+    const b = await build(selected);
     if(shareSheetState) shareSheetState.blobs[selected] = b;
     return b;
   }
@@ -19583,30 +19601,6 @@ async function shareLoadFonts(){
     await document.fonts.ready;
   }catch(e){}
 }
-function shareStatsOf(r){
-  const paceMin = r.distanceKm > 0.02 ? (r.durationSec / 60) / r.distanceKm : 0;
-  return [
-    [fmtDist(r.distanceKm), distUnit().toUpperCase()],
-    [`${fmtPace(paceMin)}/${distUnit()}`, t('run_pace_word').toUpperCase()],
-    [fmtTime(r.durationSec).replace(/^00:/, ''), t('run_time').toUpperCase()],   // menos de una hora: "34:10", no "00:34:10"
-  ];
-}
-// tres cifras en fila, centradas en cada tercio del ancho
-function drawShareStatsRow(ctx, stats, W, topY, valueSize, labelColor){
-  ctx.save();
-  ctx.textAlign = 'center';
-  const colW = (W - 160) / 3;
-  stats.forEach((s, i) => {
-    const cx = 80 + colW * i + colW / 2;
-    ctx.fillStyle = '#EDEFEF';
-    ctx.font = '700 ' + valueSize + 'px "JetBrains Mono", monospace';
-    ctx.fillText(s[0], cx, topY);
-    ctx.fillStyle = labelColor || '#EDEFEF';
-    ctx.font = '700 28px "Inter", Arial, sans-serif';
-    ctx.fillText(s[1], cx, topY + 52);
-  });
-  ctx.restore();
-}
 // Garmin exige que toda imagen con datos de sus dispositivos lleve "Garmin [modelo]" visible. Se dibuja chico y legible abajo del todo, con sombra para que se vea sobre cualquier foto.
 function drawShareAttribution(ctx, W, H, text){
   if(!text) return;
@@ -19619,149 +19613,73 @@ function drawShareAttribution(ctx, W, H, text){
   ctx.restore();
 }
 function buildRunShareBlob(r, tpl){
-  if(tpl === 'sticker') return buildShareImageBlob(r);
+  return buildShareStyleBlob(tpl, fmtDist(r.distanceKm), distUnit().toUpperCase(), runShareDateText(r), garminAttribution(r));
+}
+// Los cuatro estilos transparentes (1080 x 1920): solo ZANCADA, kilómetros y fecha. Garmin exige "Garmin [modelo]" en toda imagen con datos de sus dispositivos.
+function buildShareStyleBlob(style, kmText, unitText, dateText, attribution){
   return new Promise(async (resolve) => {
     try{
-      await ensureRunTrack(r);   // la silueta de la ruta se dibuja con el recorrido completo
       await shareLoadFonts();
       const W = 1080, H = 1920;
       const canvas = document.createElement('canvas');
       canvas.width = W; canvas.height = H;
       const ctx = canvas.getContext('2d');
-      const stats = shareStatsOf(r);
-      const hasRoute = !!(r.points && r.points.length > 1);
-      ctx.textAlign = 'center';
-      if(tpl === 'card'){
-        // tarjeta con fondo propio: fondo oscuro con un halo lima, la ruta grande arriba y las cifras abajo
-        ctx.fillStyle = '#0A0A0A';
-        ctx.fillRect(0, 0, W, H);
-        const g = ctx.createRadialGradient(W / 2, 640, 40, W / 2, 640, 900);
-        g.addColorStop(0, 'rgba(214,255,63,0.16)'); g.addColorStop(1, 'rgba(214,255,63,0)');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        const dateStr = new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], { weekday: 'long', day: 'numeric', month: 'long' });
-        ctx.fillStyle = '#8B9296';
-        ctx.font = '700 34px "Inter", Arial, sans-serif';
-        ctx.fillText(dateStr.toUpperCase(), W / 2, 170);
-        if(hasRoute) drawRouteSilhouette(ctx, r.points, 110, 250, W - 220, 820);
-        else drawBrandWord(ctx, W / 2, 700, 150);   // sin recorrido, el centro de la tarjeta lo ocupa el nombre de la marca
-        ctx.save(); ctx.fillStyle = 'rgba(214,255,63,0.7)'; ctx.fillRect(W / 2 - 54, 1150, 108, 3); ctx.restore();
-        drawShareStatsRow(ctx, stats, W, 1290, 56, '#8B9296');
-        if(hasRoute) drawBrandWord(ctx, W / 2, 1700, 64);
-      } else if(tpl === 'route'){
-        // solo el recorrido, grande, con la distancia: sticker transparente
-        ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3;
-        drawRouteSilhouette(ctx, r.points, 90, 330, W - 180, 1000, 14, 16);
-        ctx.fillStyle = '#EDEFEF';
-        ctx.font = '700 120px "JetBrains Mono", monospace';
-        ctx.fillText(fmtDist(r.distanceKm) + ' ' + distUnit(), W / 2, 1530);
-        drawBrandWord(ctx, W / 2, 1700, 70);
-      } else {
-        // 'strip': franja de cifras en el tercio de abajo, para una foto con el fondo libre
-        ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 3;
-        drawShareStatsRow(ctx, stats, W, 1500, 60, '#EDEFEF');
-        drawBrandWord(ctx, W / 2, 1700, 72);
-      }
-      drawShareAttribution(ctx, W, H, garminAttribution(r));
+      ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3;
+      drawShareStyle(ctx, W, H, style, kmText, unitText, dateText);
+      drawShareAttribution(ctx, W, H, attribution);
       canvas.toBlob((blob) => resolve(blob || null), 'image/png');
     }catch(e){ resolve(null); }
   });
 }
-function buildShareImageBlob(r){
-  return new Promise(async (resolve)=>{
-    try{
-      await ensureRunTrack(r);   // la silueta de la ruta se dibuja con el recorrido completo
-      // aseguramos que las tipografías de la app (JetBrains Mono, Bebas Neue) ya estén cargadas
-      // antes de dibujar; si no, el canvas dibuja con una fuente de reemplazo de menor calidad.
-      try{
-        await Promise.all([
-          document.fonts.load('400 64px "Bebas Neue"'),
-          document.fonts.load('700 92px "JetBrains Mono"'),
-          document.fonts.load('700 28px "Inter"'),
-        ]);
-        await document.fonts.ready;
-      }catch(e){}
-
-      const W = 1080, H = 1920;
-      const canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      // el canvas queda transparente a propósito, sin ningún fondo ni caja detrás del texto:
-      // es un sticker para subir sobre una foto propia en Instagram.
-
-      ctx.shadowColor = 'rgba(0,0,0,0.6)';
-      ctx.shadowBlur = 16;
-      ctx.shadowOffsetY = 3;
-
-      ctx.textAlign = 'center';
-      drawBrandWord(ctx, W/2, 475, 84);
-
-      const paceMin = r.distanceKm>0.02 ? (r.durationSec/60)/r.distanceKm : 0;
-      const stats = [
-        [fmtDist(r.distanceKm), distUnit().toUpperCase()],
-        [`${fmtPace(paceMin)}/${distUnit()}`, t('run_pace_word').toUpperCase()],
-        [fmtTime(r.durationSec).replace(/^00:/, ''), t('run_time').toUpperCase()],   // menos de una hora: "34:10", no "00:34:10"
-      ];
-      const rowTop = 610, rowHeight = 240; // apilados uno abajo del otro, con espacio entre cada uno
-      stats.forEach((s,i)=>{
-        const top = rowTop + i*rowHeight;
-        ctx.fillStyle = '#EDEFEF';
-        ctx.font = '700 92px "JetBrains Mono", monospace';
-        ctx.fillText(s[0], W/2, top + 95);
-        ctx.fillStyle = '#EDEFEF';
-        ctx.font = '700 28px "Inter", Arial, sans-serif';
-        ctx.fillText(s[1], W/2, top + 148);
-        if(i < stats.length - 1){ ctx.save(); ctx.fillStyle = 'rgba(214,255,63,0.7)'; ctx.shadowColor = 'rgba(214,255,63,0.5)'; ctx.shadowBlur = 10; ctx.fillRect(W/2 - 54, top + 192, 108, 3); ctx.restore(); }
-      });
-
-      if(r.points && r.points.length>1){
-        drawRouteSilhouette(ctx, r.points, 140, 1360, W-280, 420);
-      }
-      drawShareAttribution(ctx, W, H, garminAttribution(r));   // Garmin exige "Garmin [modelo]" en toda imagen con datos de sus dispositivos (esta es la plantilla por defecto)
-
-      canvas.toBlob((blob)=>resolve(blob||null), 'image/png');
-    }catch(e){ resolve(null); }
-  });
+// Achica la letra hasta que el texto entre en el ancho dado
+function shareFitFont(ctx, text, family, weight, size, maxW){
+  let sz = size;
+  ctx.font = weight + ' ' + sz + 'px ' + family;
+  while(sz > 20 && ctx.measureText(text).width > maxW){ sz -= 4; ctx.font = weight + ' ' + sz + 'px ' + family; }
+  return sz;
 }
-// Imagen para compartir de Tendencias: el rango elegido (1 semana, 1 mes o 6 meses) con sus kilómetros y su tiempo
-async function shareTrendImage(){
-  const blob = await buildTrendShareImageBlob(trendRange);
-  if(!blob) return;
-  await shareImageBlobFile(blob, 'zancada-tendencias.png');
-}
-function buildTrendShareImageBlob(range){
-  return new Promise(async (resolve)=>{
-    try{
-      try{
-        await Promise.all([
-          document.fonts.load('400 64px "Bebas Neue"'),
-          document.fonts.load('700 92px "JetBrains Mono"'),
-          document.fonts.load('700 28px "Inter"'),
-        ]);
-        await document.fonts.ready;
-      }catch(e){}
-      const W = 1080, H = 1920;
-      const canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3;
-      ctx.textAlign = 'center';
-      drawBrandWord(ctx, W/2, 450, 84);
-      ctx.fillStyle = '#EDEFEF';
-      ctx.font = '700 42px "Inter", Arial, sans-serif';
-      ctx.fillText(t('trend_range_' + range).toUpperCase(), W/2, 515);
-      const tot = trendTotals(range);
-      // solo kilómetros y tiempo del período
-      ctx.font = '700 92px "JetBrains Mono", monospace';
-      ctx.fillText(fmtDist(tot.km, tot.km < 100 ? 1 : 0), W/2, 880);
-      ctx.font = '700 28px "Inter", Arial, sans-serif';
-      ctx.fillText(distUnit().toUpperCase(), W/2, 933);
-      ctx.font = '700 92px "JetBrains Mono", monospace';
-      ctx.fillText(fmtTime(tot.sec), W/2, 1180);
-      ctx.font = '700 28px "Inter", Arial, sans-serif';
-      ctx.fillText(t('run_time').toUpperCase(), W/2, 1233);
-      canvas.toBlob((blob)=>resolve(blob||null), 'image/png');
-    }catch(e){ resolve(null); }
-  });
+function drawShareStyle(ctx, W, H, style, km, unit, date){
+  const MONO = '"JetBrains Mono", monospace', BEBAS = '"Bebas Neue", Arial, sans-serif', INTER = '"Inter", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  if(style === 'd'){
+    // número gigante en lima, la unidad y la fecha debajo, la marca abajo del todo
+    ctx.fillStyle = '#D6FF3F';
+    shareFitFont(ctx, km, BEBAS, '400', 640, W - 160);
+    ctx.fillText(km, W / 2, 1000);
+    ctx.fillStyle = '#EDEFEF';
+    ctx.font = '700 52px ' + INTER; ctx.fillText(unit, W / 2, 1100);
+    ctx.font = '700 44px ' + INTER; ctx.fillText(date, W / 2, 1200);
+    drawBrandWord(ctx, W / 2, 1700, 90);
+  } else if(style === 'f'){
+    // una sola línea compacta: marca, kilómetros y fecha
+    const y = 1360;
+    ctx.save(); ctx.fillStyle = '#D6FF3F'; ctx.shadowColor = 'rgba(214,255,63,0.55)'; ctx.shadowBlur = 26; ctx.font = '400 78px ' + BEBAS; ctx.fillText('ZANCADA', W * 0.2, y); ctx.restore();
+    ctx.fillStyle = '#EDEFEF';
+    ctx.font = '700 64px ' + MONO; ctx.fillText(km + ' ' + unit.toLowerCase(), W * 0.5, y);
+    shareFitFont(ctx, date, INTER, '700', 40, W * 0.3);
+    ctx.fillText(date, W * 0.82, y);
+  } else if(style === 'k'){
+    // la marca girada a lo largo del borde izquierdo y el número grande a la derecha
+    ctx.save();
+    ctx.translate(150, 1500); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#D6FF3F';
+    ctx.shadowColor = 'rgba(214,255,63,0.55)'; ctx.shadowBlur = 26;
+    ctx.font = '400 330px ' + BEBAS; ctx.fillText('ZANCADA', 0, 0);
+    ctx.restore();
+    ctx.textAlign = 'right'; ctx.fillStyle = '#EDEFEF';
+    shareFitFont(ctx, km, MONO, '700', 230, W - 460);
+    ctx.fillText(km, W - 90, 1250);
+    ctx.font = '700 50px ' + INTER; ctx.fillText(unit, W - 90, 1325);
+    ctx.font = '700 44px ' + INTER; ctx.fillText(date, W - 90, 1405);
+  } else {
+    // 'a': centrado simple, marca arriba, kilómetros grandes, unidad y fecha
+    drawBrandWord(ctx, W / 2, 560, 120);
+    ctx.fillStyle = '#EDEFEF';
+    shareFitFont(ctx, km, MONO, '700', 260, W - 160);
+    ctx.fillText(km, W / 2, 940);
+    ctx.font = '700 48px ' + INTER; ctx.fillText(unit, W / 2, 1030);
+    ctx.font = '700 44px ' + INTER; ctx.fillText(date, W / 2, 1150);
+  }
 }
 async function shareWeeklyRecapImage(){
   const blob = await buildWeeklyShareImageBlob();
@@ -19769,7 +19687,7 @@ async function shareWeeklyRecapImage(){
   await shareImageBlobFile(blob, 'zancada-semana.png');
 }
 function buildWeeklyShareImageBlob(){
-  // Mismo formato "sticker" que el resumen de una carrera individual (buildShareImageBlob),
+  // Mismo formato "sticker" transparente que las imágenes de una carrera,
   // pero con las cifras de la semana completa en vez de una sola corrida.
   return new Promise(async (resolve)=>{
     try{
