@@ -46,3 +46,10 @@ test('Compartir de Tendencias crea la imagen del rango elegido (no la de la sema
 test('con 1 mes solo se rotula una de cada 5 barras', () => {
   assert.ok(APP.includes("(trendRange === '1m' && i % 5 !== 4) ? '' : x.day"));
 });
+
+test('la imagen de Tendencias lleva solo el período, los kilómetros y el tiempo (sin barras ni número de carreras)', () => {
+  const i = APP.indexOf('function buildTrendShareImageBlob(range){');
+  const cuerpo = APP.slice(i, APP.indexOf('async function shareWeeklyRecapImage(){'));
+  assert.ok(cuerpo.includes('fmtDist(tot.km') && cuerpo.includes('fmtTime(tot.sec)') && cuerpo.includes("t('run_time')"));
+  assert.ok(!cuerpo.includes('computeTrendSeries') && !cuerpo.includes('tot.runs') && !cuerpo.includes('hist_total_runs'));
+});
