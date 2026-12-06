@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T17:13:08Z';
+const APP_VERSION = '2026-12-06T17:19:56Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -284,7 +284,7 @@ const ICONS = {
   flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4.5s2-1.3 4.5-1.3 3.5 1.5 6 1.5 3.5-1 3.5-1v9s-1.5 1-3.5 1-3.5-1.5-6-1.5-4.5 1.3-4.5 1.3z"/></svg>',
   // Mismo ícono que usa el tab "Plan" de la tabbar (index.html) -- lo reusamos acá para
   // que "agregar al calendario" se lea visualmente como la misma acción en toda la app.
-  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.6 3.2 4.5 5 4.5 9.6A4.5 4.5 0 0 1 12 17a4.5 4.5 0 0 1-4.5-4.4c0-1.6.7-2.7 1.5-3.6.3 1 .9 1.6 1.7 1.8C10.4 8.2 10.8 5.2 12 3z"/><path d="M12 21a3 3 0 0 0 3-3"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="flame-out" d="M12 2.2c.5 3.1 2.4 4.7 4.1 6.6 1.5 1.7 2.6 3.7 2.6 6.2a6.7 6.7 0 0 1-13.4 0c0-2.3 1-4 2.4-5.5.4 1.3 1.2 2.1 2.4 2.5C9.4 9.2 10.5 5.2 12 2.2z"/><path class="flame-in" d="M12 21.8a3.7 3.7 0 0 1-3.7-3.7c0-2 1.3-3.2 2.1-4.3.5.9 1.2 1.3 2 1.5.7-.6 1-1.6 1-2.6 1.5 1.2 2.3 3 2.3 5.4a3.7 3.7 0 0 1-3.7 3.7z"/></svg>',
   wxClear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>',
   wxPartly: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8.5" r="2.8"/><path d="M8.5 3v1.2M3 8.5h1.2M4.6 4.6l.9.9M12.4 4.6l-.9.9"/><path d="M8.5 19h8.8a3.6 3.6 0 0 0 .4-7.2A5 5 0 0 0 8 13a3 3 0 0 0 .5 6z"/></svg>',
   wxCloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.4 10.6 3.8 3.8 0 0 0 7 18z"/></svg>',
