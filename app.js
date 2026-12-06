@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T18:33:27Z';
+const APP_VERSION = '2026-12-06T18:49:48Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -4191,14 +4191,25 @@ async function disconnectHealthConnectNow(){
   updateHealthConnectStatusDisplay();
 }
 
+// Un error de formulario aparece justo debajo del campo que falló (antes "Ingresa un email válido." salía debajo de la contraseña) y el campo queda marcado
+function showFieldError(errEl, inputId, text){
+  try{
+    const input = document.getElementById(inputId);
+    const field = input && input.closest ? input.closest('.field') : null;
+    if(field && errEl.parentNode !== field) field.appendChild(errEl);
+    if(input && input.setAttribute){ input.setAttribute('aria-invalid', 'true'); if(input.focus) input.focus(); }
+  }catch(e){}
+  errEl.textContent = text; errEl.style.display = 'block';
+}
+function clearFieldErrors(ids){ ids.forEach(id => { const el = document.getElementById(id); if(el && el.removeAttribute) el.removeAttribute('aria-invalid'); }); }
 async function handleSignIn(){
   if(document.getElementById('login-submit-btn')?.disabled) return;
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
   const err = document.getElementById('login-err');
-  err.style.display='none'; err.style.color='';
-  if(!email || !email.includes('@')){ err.textContent = t('login_err'); err.style.display='block'; return; }
-  if(!password){ err.textContent = t('login_err_password'); err.style.display='block'; return; }
+  err.style.display='none'; err.style.color=''; clearFieldErrors(['login-email', 'login-password']);
+  if(!email || !email.includes('@')){ showFieldError(err, 'login-email', t('login_err')); return; }
+  if(!password){ showFieldError(err, 'login-password', t('login_err_password')); return; }
   // Antes de firmar in: dualAuthStorage (ver la creación de supabaseClient) mira esta
   // preferencia recién en el momento de guardar la sesión que devuelve signInWithPassword,
   // así que hay que dejarla puesta ANTES de esa llamada, no después.
@@ -4262,9 +4273,9 @@ async function handleSignUp(){
   const email = document.getElementById('signup-email').value.trim();
   const password = document.getElementById('signup-password').value;
   const err = document.getElementById('signup-err');
-  err.style.display='none'; err.style.color='';
-  if(!email || !email.includes('@')){ err.textContent = t('login_err'); err.style.display='block'; return; }
-  if(!password || !isPasswordStrong(password)){ err.textContent = t('login_err_password_weak'); err.style.display='block'; return; }
+  err.style.display='none'; err.style.color=''; clearFieldErrors(['signup-email', 'signup-password']);
+  if(!email || !email.includes('@')){ showFieldError(err, 'signup-email', t('login_err')); return; }
+  if(!password || !isPasswordStrong(password)){ showFieldError(err, 'signup-password', t('login_err_password_weak')); return; }
   if(!checkLegalAccepted()) return;
   setBtnBusy('signup-submit-btn', true, t('signup_loading'));
   try{
@@ -4380,8 +4391,8 @@ async function handleForgotPassword(){
   if(document.getElementById('login-forgot-btn')?.disabled) return;
   const email = document.getElementById('login-email').value.trim();
   const err = document.getElementById('login-err');
-  err.style.display='none'; err.style.color='';
-  if(!email || !email.includes('@')){ err.textContent = t('login_err'); err.style.display='block'; return; }
+  err.style.display='none'; err.style.color=''; clearFieldErrors(['login-email', 'login-password']);
+  if(!email || !email.includes('@')){ showFieldError(err, 'login-email', t('login_err')); return; }
   setBtnBusy('login-forgot-btn', true, t('forgot_loading'));
   try{
     const captchaToken = await getCaptchaToken('captcha-login');
