@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T19:23:31Z';
+const APP_VERSION = '2026-12-06T19:30:02Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -19722,7 +19722,7 @@ function buildShareImageBlob(r){
     }catch(e){ resolve(null); }
   });
 }
-// Imagen para compartir de Tendencias: el rango elegido (1 semana, 1 mes o 6 meses) con sus kilómetros, carreras y tiempo, y las barras del gráfico
+// Imagen para compartir de Tendencias: el rango elegido (1 semana, 1 mes o 6 meses) con sus kilómetros y su tiempo
 async function shareTrendImage(){
   const blob = await buildTrendShareImageBlob(trendRange);
   if(!blob) return;
@@ -19750,33 +19750,15 @@ function buildTrendShareImageBlob(range){
       ctx.font = '700 42px "Inter", Arial, sans-serif';
       ctx.fillText(t('trend_range_' + range).toUpperCase(), W/2, 515);
       const tot = trendTotals(range);
-      // kilómetros, arriba
+      // solo kilómetros y tiempo del período
       ctx.font = '700 92px "JetBrains Mono", monospace';
-      ctx.fillText(fmtDist(tot.km, tot.km < 100 ? 1 : 0), W/2, 705);
+      ctx.fillText(fmtDist(tot.km, tot.km < 100 ? 1 : 0), W/2, 880);
       ctx.font = '700 28px "Inter", Arial, sans-serif';
-      ctx.fillText(distUnit().toUpperCase(), W/2, 758);
-      // las barras del gráfico (una por día o por mes), repartidas parejo
-      const series = computeTrendSeries(range);
-      const maxKm = Math.max(...series.map(x => x.km), 1);
-      const baseY = 1180, maxH = 300, marginX = 110, gap = series.length > 12 ? 6 : 16;
-      const bw = (W - marginX * 2 - gap * (series.length - 1)) / series.length;
-      series.forEach((x, i) => {
-        const h = x.km > 0 ? Math.max(8, Math.round((x.km / maxKm) * maxH)) : 4;
-        ctx.fillStyle = x.km > 0 ? '#D6FF3F' : 'rgba(237,239,239,0.35)';
-        const bx = marginX + i * (bw + gap), r = Math.min(bw / 2, 10);
-        ctx.beginPath();
-        ctx.moveTo(bx, baseY); ctx.lineTo(bx, baseY - h + r); ctx.quadraticCurveTo(bx, baseY - h, bx + r, baseY - h);
-        ctx.lineTo(bx + bw - r, baseY - h); ctx.quadraticCurveTo(bx + bw, baseY - h, bx + bw, baseY - h + r); ctx.lineTo(bx + bw, baseY);
-        ctx.closePath(); ctx.fill();
-      });
-      // carreras y tiempo, abajo
-      ctx.fillStyle = '#EDEFEF';
+      ctx.fillText(distUnit().toUpperCase(), W/2, 933);
       ctx.font = '700 92px "JetBrains Mono", monospace';
-      ctx.fillText(String(tot.runs), W/2 - 250, 1475);
-      ctx.fillText(fmtTime(tot.sec), W/2 + 170, 1475);
+      ctx.fillText(fmtTime(tot.sec), W/2, 1180);
       ctx.font = '700 28px "Inter", Arial, sans-serif';
-      ctx.fillText(t('hist_total_runs').toUpperCase(), W/2 - 250, 1528);
-      ctx.fillText(t('run_time').toUpperCase(), W/2 + 170, 1528);
+      ctx.fillText(t('run_time').toUpperCase(), W/2, 1233);
       canvas.toBlob((blob)=>resolve(blob||null), 'image/png');
     }catch(e){ resolve(null); }
   });
