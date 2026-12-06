@@ -104,6 +104,7 @@
        recurso principal. */
     --asphalt:#0A0A0A; --asphalt-2:#18181B; --asphalt-3:#202023; --asphalt-4:#2C2C30; --ui-edge:#6B6B70;
     --chalk:#EDEFEF; --mist:#9AA1A5;
+    --flame-out:#D6FF3F; --flame-in:rgba(255,255,255,.88);
     /* #7E8588 daba 4.34:1 contra --asphalt-3 -- por debajo del 4.5:1 que pide AA para
        texto chico. El peor caso real: .pr-medal-locked ("Te faltan X km" en una medalla
        bloqueada) usa --asphalt-3 como fondo de la medalla, más oscuro que el fondo de
@@ -402,6 +403,9 @@
   .settile, .pr-row, .shoe-row, .hist-card{transition:transform .13s var(--ease-out);}
   .settile:active, .hist-card:active{transform:scale(.99);}
   @media (prefers-reduced-motion:reduce){ .overlay, .fold[open] > .fold-body, #view-history.active > *, #view-perfil.active > *, #view-plan.active > *, #achievements-content > *, .near-ach .ob-progress-fill{animation:none !important;} .settile, .pr-row, .shoe-row, .hist-card{transition:none;} }
+  .flame-out{fill:var(--flame-out);} .flame-in{fill:var(--flame-in);}
+  .perfil-stat .n svg{opacity:.5;}
+  .card .info-row > h3:not([style]) + .info-btn{position:relative; top:-5px;}   /* el h3 trae 10 px de margen abajo: sin esto el botón ⓘ queda 5 px más bajo que el texto */
   /* El detalle de una carrera entra con un deslizado corto en vez de aparecer de golpe */
   #run-detail-modal{animation:rdOpen .24s var(--ease-out);}
   @keyframes rdOpen{from{opacity:0; transform:translateY(16px) scale(.985);} to{opacity:1; transform:none;}}
@@ -2715,7 +2719,7 @@
     --sk-hl:rgba(255,255,255,.7); --ambient:rgba(141,182,0,.10); --ambient-card:rgba(140,190,0,.16);
     --neon-rim:#8DB600;
     /* los botones lima del tema claro no llevan reborde verde oliva: solo la sombra suave (pedido del dueño 2026-12-05) */
-    --neon:inset 0 1px 0 rgba(255,255,255,.65), 0 6px 14px -4px rgba(96,136,0,.55);
+    --neon:inset 0 1px 0 rgba(255,255,255,.65), 0 6px 14px -4px rgba(96,136,0,.55); --flame-out:#6A9400; --flame-in:#D3F93C;
     --neon-press:inset 0 1px 0 rgba(255,255,255,.5), 0 2px 6px -2px rgba(96,136,0,.5);
     --avatar-ring:0 0 0 1.5px var(--neon-rim), 0 2px 7px -2px rgba(140,190,0,.5);
     --press:rgba(23,26,16,.05); --overlay-hairline:rgba(23,26,16,.09);
@@ -2862,7 +2866,7 @@
       --glow-a:rgba(140,190,0,.40); --glow-b:rgba(140,190,0,.20); --glow-c:rgba(140,190,0,.08);
       --sk-hl:rgba(255,255,255,.7); --ambient:rgba(141,182,0,.10); --ambient-card:rgba(140,190,0,.16);
       --neon-rim:#8DB600;
-      --neon:inset 0 1px 0 rgba(255,255,255,.65), 0 6px 14px -4px rgba(96,136,0,.55);
+      --neon:inset 0 1px 0 rgba(255,255,255,.65), 0 6px 14px -4px rgba(96,136,0,.55); --flame-out:#6A9400; --flame-in:#D3F93C;
       --neon-press:inset 0 1px 0 rgba(255,255,255,.5), 0 2px 6px -2px rgba(96,136,0,.5);
       --avatar-ring:0 0 0 1.5px var(--neon-rim), 0 2px 7px -2px rgba(140,190,0,.5);
       --press:rgba(23,26,16,.05); --overlay-hairline:rgba(23,26,16,.09);
