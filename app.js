@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T18:16:37Z';
+const APP_VERSION = '2026-12-06T18:27:12Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -15974,6 +15974,8 @@ function stopRun(){
   // mata el sistema operativo), la próxima apertura recupera el resumen ya calculado
   // en vez de perder la carrera por completo (ver saved.finished en startRun()).
   saveRunProgress(true);
+  // una carrera demasiado corta no se guarda: en vez de mostrar un resumen de 0,00 km se descarta al instante, con el aviso de siempre
+  if(isTooShortRun()){ closeSummary(); return; }
   showRunSummaryUI();
 }
 function showRunSummaryUI(){
@@ -16259,10 +16261,12 @@ function lowerRemainingIntensity(pct){
   });
   renderPlan(); renderHome(); persist();
 }
+// Arrancar y frenar sin querer: menos de 50 m y menos de 2 minutos (una cinta, con 0 km pero tiempo real, sí cuenta)
+function isTooShortRun(){ return tracker.distanceKm < 0.05 && tracker.elapsedSec < 120; }
 async function closeSummary(){
   // Arrancar y frenar sin querer (menos de 50 m y menos de 2 minutos) no es una carrera: guardarla sumaba una carrera fantasma a los logros y al Historial
   // y hacía que Correr creyera que ya se había corrido hoy. Una cinta (0 km pero con tiempo real) sí se guarda.
-  if(tracker.distanceKm < 0.05 && tracker.elapsedSec < 120){
+  if(isTooShortRun()){
     clearRunProgress();
     document.getElementById('runSummary').style.display='none';
     document.getElementById('runIdle').style.display='block';

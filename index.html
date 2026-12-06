@@ -1355,6 +1355,9 @@
   .rd-tab-btn.active{color:var(--hivis-text); border-bottom-color:var(--hivis);}
   .rd-panel{display:none;}
   .rd-panel.active{display:block;}
+  .rd-panel.active:not(#rd-panel-ruta){animation:rdPanelIn .16s ease-out;}   /* fundido corto al cambiar de pestaña (solo opacidad; la de Ruta lleva el mapa y no se anima) */
+  @keyframes rdPanelIn{from{opacity:0;} to{opacity:1;}}
+  @media (prefers-reduced-motion:reduce){ .rd-panel.active{animation:none;} }
   .rd-map-full{position:relative; isolation:isolate; height:340px; margin:0 -24px 16px; background:var(--asphalt-3); transition:height .3s cubic-bezier(.22,.9,.3,1);}
   .rd-map-full.rd-map-dragging{transition:none;}
   .rd-map-full .leaflet-control-attribution{background:rgba(10,10,10,.75); color:var(--mist-dim); font-size:9px; padding:1px 5px;}
@@ -3026,9 +3029,9 @@
     .conn-row-head .brand-logo-chip > span{white-space:normal; line-height:1.1; max-width:74px;}
   }
   /* Zapatillas: el nombre se corta con puntos suspensivos pero el tipo de terreno (ASFALTO / TRAIL) siempre se ve */
-  .shoe-row .shoe-info .n{display:flex; align-items:center; gap:4px; overflow:visible; text-overflow:clip;}
+  .shoe-row .shoe-info .n{display:flex; align-items:flex-start; gap:6px; overflow:visible; text-overflow:clip;}   /* con el nombre en dos líneas, el terreno queda a la altura de la primera (antes quedaba en el medio) */
   .shoe-row .shoe-info .n .shoe-name{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .shoe-row .shoe-info .n .tag{flex:none; margin-left:0 !important;}
+  .shoe-row .shoe-info .n .tag{flex:none; margin-left:0 !important; margin-top:1px;}
   .shoe-row .shoe-info .n .shoe-name{white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere;}
   /* Zapatillas en 320 px: el nombre ocupa todo el ancho y el terreno baja debajo; el formulario para agregar se apila */
   @media (max-width:340px){
