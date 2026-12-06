@@ -31,7 +31,8 @@ test('todos los botones, pestañas desplegables y campos tienen transición de c
 
 test('los gráficos se dibujan: línea con trazo, área con fundido, anillo de la puntuación y barras de ritmo', () => {
   assert.ok(APP.includes('class="rd-chart-line" pathLength="1"') && APP.includes('class="rd-chart-area"') && APP.includes('class="rd-score-arc"'));
-  assert.match(HTML, /\.rd-chart-line\{stroke-dasharray:1; stroke-dashoffset:0; animation:lineDraw/);
+  assert.match(HTML, /\.rd-chart-line\{stroke-dasharray:2 2; stroke-dashoffset:0; animation:lineDraw/);
+  assert.match(HTML, /@keyframes lineDraw\{from\{stroke-dashoffset:2;\}\}/);
   assert.match(HTML, /@keyframes ringFill\{from\{stroke-dashoffset:276\.5;\}\}/);
   assert.match(HTML, /\.pace-bar-fill\{animation:barReveal/);
 });
