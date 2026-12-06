@@ -22,7 +22,7 @@ test('un tramo claramente más rápido pero humano sí se destaca', () => {
 });
 
 test('la distancia total del Historial muestra un decimal hasta 100 km (antes 0,2 km se veía como 0)', () => {
-  assert.match(app, /fmtDist\(tr\.totalKm, tr\.totalKm < 100 \? 1 : 0\)/);
+  assert.match(app, /fmtDist\(trTotals\.km, trTotals\.km < 100 \? 1 : 0\)/);   // ahora son los km del período elegido
 });
 
 test('los tiempos de menos de una hora se muestran mm:ss (no 00:02:49) en Inicio, Historial y el detalle de la carrera', () => {

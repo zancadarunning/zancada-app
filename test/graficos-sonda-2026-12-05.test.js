@@ -29,7 +29,7 @@ test('franjas de zona, punto sobre la curva, contador, selector de rango y avata
   assert.ok(APP.includes('function computeTrendSeries(range){') && APP.includes("data-on-click=\"setTrendRange('${k}')\""));
   for (const l of ['es', 'en', 'pt', 'fr', 'it', 'de']) {
     const loc = read('locales/' + l + '.js');
-    for (const k of ['14d', '8w', '6m']) assert.match(loc, new RegExp('trend_range_' + k + ':"[^"]{3,}"'), l + ' ' + k);
+    for (const k of ['1w', '1m', '6m']) assert.match(loc, new RegExp('trend_range_' + k + ':"[^"]{3,}"'), l + ' ' + k);
   }
   const head = HTML.slice(HTML.indexOf('<span class="coach-head-avatar"'), HTML.indexOf('</span>', HTML.indexOf('<span class="coach-head-avatar"')));
   assert.match(head, /viewBox="0 0 64 64"/);

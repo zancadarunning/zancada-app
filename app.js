@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T19:11:43Z';
+const APP_VERSION = '2026-12-06T19:23:31Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -10565,8 +10565,7 @@ function buildRacePlanImageBlob(){
       });
       ctx.textAlign = 'center';
       const lastY = 900 + (rows.length - 1) * gap;
-      drawTrackEmblem(ctx, W/2, lastY + 110, 200, 84);
-      drawBrandWord(ctx, W/2, lastY + 250, 80);
+      drawBrandWord(ctx, W/2, lastY + 200, 80);
       canvas.toBlob(b => resolve(b || null), 'image/png');
     }catch(e){ resolve(null); }
   });
@@ -16465,30 +16464,39 @@ function computeDailyTrend(days){
   }
   return result;
 }
-// Rango del gráfico de Tendencias: 14 días (barras diarias), 8 semanas o 6 meses (barras agrupadas).
-let trendRange = '14d';
+// Rango del gráfico de Tendencias: 1 semana (7 barras diarias), 1 mes (30 barras diarias) o 6 meses (barras por mes calendario).
+let trendRange = '1m';
 function setTrendRange(r){
-  if(r !== '14d' && r !== '8w' && r !== '6m') return;
+  if(r !== '1w' && r !== '1m' && r !== '6m') return;
   trendRange = r;
   renderHistory();
 }
 // Volumen del período elegido contra el período anterior de la misma longitud (14 días, 8 semanas o 6 meses calendario).
-function trendPeriodKm(range){
-  const runs = state.runs || [];
+function trendWindow(range){
   const today = new Date(); today.setHours(0,0,0,0);
   let curStart, prevStart;
   if(range === '6m'){
     curStart = new Date(today.getFullYear(), today.getMonth() - 5, 1);
     prevStart = new Date(today.getFullYear(), today.getMonth() - 11, 1);
   } else {
-    const n = range === '8w' ? 56 : 14;
+    const n = range === '1m' ? 30 : 7;
     curStart = new Date(today); curStart.setDate(curStart.getDate() - (n - 1));
     prevStart = new Date(curStart); prevStart.setDate(prevStart.getDate() - n);
   }
-  const c = localDateISO(curStart), p = localDateISO(prevStart);
+  return {cur: localDateISO(curStart), prev: localDateISO(prevStart)};
+}
+function trendPeriodKm(range){
+  const runs = state.runs || [];
+  const {cur: c, prev: p} = trendWindow(range);
   let cur = 0, prev = 0;
   runs.forEach(r => { const d = localDateISO(r.date); if(d >= c) cur += r.distanceKm || 0; else if(d >= p) prev += r.distanceKm || 0; });
   return {cur, prev};
+}
+// Totales del período elegido (kilómetros, carreras y tiempo): lo que se ve arriba del gráfico y lo que lleva la imagen para compartir
+function trendTotals(range){
+  const {cur: c} = trendWindow(range);
+  const runs = (state.runs || []).filter(r => localDateISO(r.date) >= c);
+  return {km: runs.reduce((a, r) => a + (r.distanceKm || 0), 0), runs: runs.length, sec: runs.reduce((a, r) => a + (r.durationSec || 0), 0)};
 }
 function trendDeltaHtml(range){
   const {cur, prev} = trendPeriodKm(range);
@@ -16528,20 +16536,11 @@ function trendColLabel(x){
   return when + ': ' + fmtDist(x.km) + ' ' + distUnit();
 }
 function computeTrendSeries(range){
-  if(range === '14d') return computeDailyTrend(14);
+  if(range === '1w') return computeDailyTrend(7);
+  if(range === '1m') return computeDailyTrend(30);
   const runs = state.runs || [];
   const today = new Date(); today.setHours(0,0,0,0);
   const out = [];
-  if(range === '8w'){
-    for(let i=7; i>=0; i--){
-      const end = new Date(today); end.setDate(end.getDate() - i*7);
-      const start = new Date(end); start.setDate(start.getDate() - 6);
-      const a = localDateISO(start), b = localDateISO(end);
-      const km = runs.filter(r => { const d = localDateISO(r.date); return d >= a && d <= b; }).reduce((s,r)=>s+(r.distanceKm||0),0);
-      out.push({date:a, end:b, km, planned:false, day:start.getDate() + '/' + (start.getMonth()+1)});
-    }
-    return out;
-  }
   for(let i=5; i>=0; i--){
     const first = new Date(today.getFullYear(), today.getMonth()-i, 1);
     const last = new Date(first.getFullYear(), first.getMonth()+1, 0);
@@ -17219,8 +17218,7 @@ function buildPRShareImageBlob(bucketKey, rec){
       ctx.font = '700 40px "JetBrains Mono", monospace';
       ctx.fillText(`${fmtPace(paceMin)}/${distUnit()}`, W/2, 1205);
 
-      drawTrackEmblem(ctx, W/2, 1305, 200, 84);
-      drawBrandWord(ctx, W/2, 1445, 80);
+      drawBrandWord(ctx, W/2, 1400, 80);
       { const src = rec && rec.runId != null ? (state.runs || []).find(x => String(x.id) === String(rec.runId)) : null; if(src) drawShareAttribution(ctx, W, H, garminAttribution(src)); }   // el récord sale de una carrera de Garmin: lleva su atribución
 
       canvas.toBlob((blob)=>resolve(blob||null), 'image/png');
@@ -17827,6 +17825,7 @@ function renderHistory(){
   const el = document.getElementById('history-list');
   const stravaSyncCard = buildStravaSyncBanner();
   const tr = computeTrends();
+  const trTotals = trendTotals(trendRange);
   const daily = computeTrendSeries(trendRange);
   const maxKmDay = Math.max(...daily.map(x=>x.km), 1);
   // Con pocas salidas en los 14 días el gráfico es más bajo (casi todo sería espacio vacío); desde 5 días con carrera vuelve a la altura completa.
@@ -17835,19 +17834,19 @@ function renderHistory(){
   const trendsCard = `<div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <span class="info-row"><h3 style="margin:0;" data-i18n="hist_trends">${t('hist_trends')}</h3>${infoBtnHtml('trends')}</span>
-      <button class="tap-pad" data-on-click="shareWeeklyRecapImage()" style="background:none; border:1.5px solid var(--asphalt-4); color:var(--hivis-text); font-size:12px; cursor:pointer; padding:5px 9px; border-radius:6px; display:flex; align-items:center; gap:5px; font-weight:700; flex-shrink:0;">${t('hist_share')}</button>
+      <button class="tap-pad" data-on-click="shareTrendImage()" style="background:none; border:1.5px solid var(--asphalt-4); color:var(--hivis-text); font-size:12px; cursor:pointer; padding:5px 9px; border-radius:6px; display:flex; align-items:center; gap:5px; font-weight:700; flex-shrink:0;">${t('hist_share')}</button>
     </div>
-    <div class="trend-range" role="group">${['14d','8w','6m'].map(k=>`<button type="button" class="trend-range-btn${trendRange===k?' on':''}" aria-pressed="${trendRange===k}" data-on-click="setTrendRange('${k}')">${t('trend_range_'+k)}</button>`).join('')}</div>
+    <div class="trend-range" role="group">${['1w','1m','6m'].map(k=>`<button type="button" class="trend-range-btn${trendRange===k?' on':''}" aria-pressed="${trendRange===k}" data-on-click="setTrendRange('${k}')">${t('trend_range_'+k)}</button>`).join('')}</div>
     <div class="stat-row-divided">
-      <div class="stat-cell"><div class="n">${fmtDist(tr.totalKm, tr.totalKm < 100 ? 1 : 0)}</div><div class="l">${t('hist_total_km')} (${distUnit()})</div></div>
-      <div class="stat-cell"><div class="n">${tr.totalRuns}</div><div class="l">${t('hist_total_runs')}</div></div>
+      <div class="stat-cell"><div class="n">${fmtDist(trTotals.km, trTotals.km < 100 ? 1 : 0)}</div><div class="l">${t('hist_total_km')} (${distUnit()})</div></div>
+      <div class="stat-cell"><div class="n">${trTotals.runs}</div><div class="l">${t('hist_total_runs')}</div></div>
     </div>
     ${trendDeltaHtml(trendRange)}
     ${(state.runs||[]).some(r=>r.source==='garmin') ? `<p class="muted garmin-derived" style="margin:10px 0 0; font-size:12px;">${t('garmin_derived_note')}</p>` : ''}
     <div class="trend-bars" id="hist-trend-bars" style="margin-top:46px;${trendCompact ? ' height:62px;' : ''}">${trendAvgLine(daily, maxKmDay, trendBarMax)}${daily.map((x,i)=>{
       const h = x.km>0 ? Math.max(6, Math.round((x.km/maxKmDay)*trendBarMax)) : (x.planned ? 4 : 2);
       const cls = (x.km>0 ? '' : (x.planned ? 'trend-planned' : 'trend-rest')) + (i===daily.length-1 ? ' trend-today' : '');
-      return `<div class="trend-col" role="button" tabindex="0" aria-label="${escapeHtml(trendColLabel(x))}" data-km="${x.km}" data-date="${x.date}"${x.end ? ` data-end="${x.end}"${x.month ? ' data-month="1"' : ''}` : ''} data-on-click="showTrendTip(this)"><div class="trend-stroke ${cls}" data-h="${h}" style="height:0px; transition-delay:${i*30}ms;"></div><div class="trend-lbl">${x.day}</div></div>`;
+      return `<div class="trend-col" role="button" tabindex="0" aria-label="${escapeHtml(trendColLabel(x))}" data-km="${x.km}" data-date="${x.date}"${x.end ? ` data-end="${x.end}"${x.month ? ' data-month="1"' : ''}` : ''} data-on-click="showTrendTip(this)"><div class="trend-stroke ${cls}" data-h="${h}" style="height:0px; transition-delay:${i*30}ms;"></div><div class="trend-lbl">${(trendRange === '1m' && i % 5 !== 4) ? '' : x.day}</div></div>`;
     }).join('')}</div>
   </div>`;
   // Los récords personales se muestran ahora en Logros (Perfil), junto con el resto de
@@ -19644,11 +19643,10 @@ function buildRunShareBlob(r, tpl){
         ctx.font = '700 34px "Inter", Arial, sans-serif';
         ctx.fillText(dateStr.toUpperCase(), W / 2, 170);
         if(hasRoute) drawRouteSilhouette(ctx, r.points, 110, 250, W - 220, 820);
-        else drawTrackEmblem(ctx, W / 2, 660, 620, 270);
+        else drawBrandWord(ctx, W / 2, 700, 150);   // sin recorrido, el centro de la tarjeta lo ocupa el nombre de la marca
         ctx.save(); ctx.fillStyle = 'rgba(214,255,63,0.7)'; ctx.fillRect(W / 2 - 54, 1150, 108, 3); ctx.restore();
         drawShareStatsRow(ctx, stats, W, 1290, 56, '#8B9296');
-        drawTrackEmblem(ctx, W / 2, 1640, 150, 62);
-        drawBrandWord(ctx, W / 2, 1760, 64);
+        if(hasRoute) drawBrandWord(ctx, W / 2, 1700, 64);
       } else if(tpl === 'route'){
         // solo el recorrido, grande, con la distancia: sticker transparente
         ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3;
@@ -19695,8 +19693,7 @@ function buildShareImageBlob(r){
       ctx.shadowOffsetY = 3;
 
       ctx.textAlign = 'center';
-      drawTrackEmblem(ctx, W/2, 395, 200, 84);
-      drawBrandWord(ctx, W/2, 515, 84);
+      drawBrandWord(ctx, W/2, 475, 84);
 
       const paceMin = r.distanceKm>0.02 ? (r.durationSec/60)/r.distanceKm : 0;
       const stats = [
@@ -19721,6 +19718,65 @@ function buildShareImageBlob(r){
       }
       drawShareAttribution(ctx, W, H, garminAttribution(r));   // Garmin exige "Garmin [modelo]" en toda imagen con datos de sus dispositivos (esta es la plantilla por defecto)
 
+      canvas.toBlob((blob)=>resolve(blob||null), 'image/png');
+    }catch(e){ resolve(null); }
+  });
+}
+// Imagen para compartir de Tendencias: el rango elegido (1 semana, 1 mes o 6 meses) con sus kilómetros, carreras y tiempo, y las barras del gráfico
+async function shareTrendImage(){
+  const blob = await buildTrendShareImageBlob(trendRange);
+  if(!blob) return;
+  await shareImageBlobFile(blob, 'zancada-tendencias.png');
+}
+function buildTrendShareImageBlob(range){
+  return new Promise(async (resolve)=>{
+    try{
+      try{
+        await Promise.all([
+          document.fonts.load('400 64px "Bebas Neue"'),
+          document.fonts.load('700 92px "JetBrains Mono"'),
+          document.fonts.load('700 28px "Inter"'),
+        ]);
+        await document.fonts.ready;
+      }catch(e){}
+      const W = 1080, H = 1920;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3;
+      ctx.textAlign = 'center';
+      drawBrandWord(ctx, W/2, 450, 84);
+      ctx.fillStyle = '#EDEFEF';
+      ctx.font = '700 42px "Inter", Arial, sans-serif';
+      ctx.fillText(t('trend_range_' + range).toUpperCase(), W/2, 515);
+      const tot = trendTotals(range);
+      // kilómetros, arriba
+      ctx.font = '700 92px "JetBrains Mono", monospace';
+      ctx.fillText(fmtDist(tot.km, tot.km < 100 ? 1 : 0), W/2, 705);
+      ctx.font = '700 28px "Inter", Arial, sans-serif';
+      ctx.fillText(distUnit().toUpperCase(), W/2, 758);
+      // las barras del gráfico (una por día o por mes), repartidas parejo
+      const series = computeTrendSeries(range);
+      const maxKm = Math.max(...series.map(x => x.km), 1);
+      const baseY = 1180, maxH = 300, marginX = 110, gap = series.length > 12 ? 6 : 16;
+      const bw = (W - marginX * 2 - gap * (series.length - 1)) / series.length;
+      series.forEach((x, i) => {
+        const h = x.km > 0 ? Math.max(8, Math.round((x.km / maxKm) * maxH)) : 4;
+        ctx.fillStyle = x.km > 0 ? '#D6FF3F' : 'rgba(237,239,239,0.35)';
+        const bx = marginX + i * (bw + gap), r = Math.min(bw / 2, 10);
+        ctx.beginPath();
+        ctx.moveTo(bx, baseY); ctx.lineTo(bx, baseY - h + r); ctx.quadraticCurveTo(bx, baseY - h, bx + r, baseY - h);
+        ctx.lineTo(bx + bw - r, baseY - h); ctx.quadraticCurveTo(bx + bw, baseY - h, bx + bw, baseY - h + r); ctx.lineTo(bx + bw, baseY);
+        ctx.closePath(); ctx.fill();
+      });
+      // carreras y tiempo, abajo
+      ctx.fillStyle = '#EDEFEF';
+      ctx.font = '700 92px "JetBrains Mono", monospace';
+      ctx.fillText(String(tot.runs), W/2 - 250, 1475);
+      ctx.fillText(fmtTime(tot.sec), W/2 + 170, 1475);
+      ctx.font = '700 28px "Inter", Arial, sans-serif';
+      ctx.fillText(t('hist_total_runs').toUpperCase(), W/2 - 250, 1528);
+      ctx.fillText(t('run_time').toUpperCase(), W/2 + 170, 1528);
       canvas.toBlob((blob)=>resolve(blob||null), 'image/png');
     }catch(e){ resolve(null); }
   });
@@ -19754,8 +19810,7 @@ function buildWeeklyShareImageBlob(){
       ctx.shadowOffsetY = 3;
 
       ctx.textAlign = 'center';
-      drawTrackEmblem(ctx, W/2, 370, 200, 84);
-      drawBrandWord(ctx, W/2, 490, 84);
+      drawBrandWord(ctx, W/2, 450, 84);
       ctx.fillStyle = '#EDEFEF';
       ctx.font = '700 42px "Inter", Arial, sans-serif';
       ctx.fillText(t('share_week_word').toUpperCase(), W/2, 555);
@@ -19794,27 +19849,6 @@ function buildWeeklyShareImageBlob(){
       canvas.toBlob((blob)=>resolve(blob||null), 'image/png');
     }catch(e){ resolve(null); }
   });
-}
-// Pista de atletismo en miniatura (4 carriles): la marca de Zancada en las tarjetas para compartir. Los sticker son transparentes a propósito.
-function drawTrackEmblem(ctx, cx, cy, w, h){
-  ctx.save();
-  ctx.strokeStyle = '#D6FF3F';
-  ctx.lineWidth = 5;
-  ctx.shadowColor = 'rgba(214,255,63,0.65)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 0;
-  const g = h * 0.13;
-  for(let i = 0; i < 4; i++){
-    const x = cx - w / 2 + i * g, y = cy - h / 2 + i * g, ww = w - 2 * i * g, hh = h - 2 * i * g, r = hh / 2;
-    ctx.beginPath();
-    ctx.moveTo(x + r, y); ctx.lineTo(x + ww - r, y);
-    ctx.arc(x + ww - r, y + r, r, -Math.PI / 2, Math.PI / 2);
-    ctx.lineTo(x + r, y + hh);
-    ctx.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5);
-    ctx.closePath();
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 // Texto de marca (ZANCADA) con un resplandor lima suave.
 function drawBrandWord(ctx, x, y, size){
