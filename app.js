@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T01:44:19Z';
+const APP_VERSION = '2026-12-06T15:32:24Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -4749,7 +4749,7 @@ function renderPerfilDays(){
     `<div class="day-pill${selected.includes(d)?' active':''}" data-v="${d}" role="button" tabindex="0">${t('day_'+d).slice(0,3)}</div>`).join('');
   updateOneDayHint();
   const daysSummaryEl = document.getElementById('perfil-days-summary');
-  if(daysSummaryEl) daysSummaryEl.textContent = DAY_KEYS.filter(d=>selected.includes(d)).map(d=>t('day_'+d)).join(', ');
+  if(daysSummaryEl) daysSummaryEl.textContent = DAY_KEYS.filter(d=>selected.includes(d)).map(d=>['es','pt','fr','it'].includes(lang) ? t('day_'+d).toLocaleLowerCase(lang) : t('day_'+d)).join(', ');   // los días van en minúscula en estos idiomas
 }
 // La selección de deporte ya no es un grid fijo de chips siempre visible (con 24 deportes en
 // pantalla a la vez no entraba/se veía espantoso) -- ahora es un botón "Seleccionar deporte"
@@ -12312,7 +12312,13 @@ function renderPerfil(){
   // semanas cerradas todavía (cuenta recién creada) cae al viejo comportamiento (la meta),
   // que sigue siendo la mejor referencia disponible hasta que haya algo real para promediar.
   const avgKm = computeActualWeeklyKmAvg(3);
-  { const sk = document.getElementById('perfil-streak'); if(sk){ const n = state.streakWeeks||0; if(n >= 2){ sk.style.display = 'inline-flex'; sk.innerHTML = '<span class="ico" aria-hidden="true">' + ICONS.flame + '</span><span>' + escapeHtml(t('home_streak_badge', {n})) + '</span>'; } else { sk.style.display = 'none'; } } }
+  // Cifras de la cabecera: carreras, distancia total y semanas de racha (reemplazan a la etiqueta de racha, que repetía el último dato)
+  { const st = document.getElementById('perfil-stats'); if(st){
+      const runs = (state.runs||[]).length, km = (state.runs||[]).reduce((a,r)=>a+(Number(r.distanceKm)||0),0), wk = state.streakWeeks||0;
+      const cell = (n, l) => `<div class="perfil-stat"><div class="n">${n}</div><div class="l">${escapeHtml(l)}</div></div>`;
+      st.innerHTML = cell(runs, t('perfil_stat_runs', {n: runs})) + cell(fmtDist(km, km>=100 ? 0 : 1), t('perfil_stat_dist', {u: distUnit()})) + cell(wk, t('perfil_stat_streak', {n: wk}));
+      st.style.display = runs ? 'grid' : 'none';
+  } }
   document.getElementById('perfil-sub').textContent = avgKm!=null
     ? `${t('perfil_avg_weekly_label')} ${t('perfil_per_week', {d: fmtDist(avgKm,1), u: distUnit()})} · ${t('ob_goal_'+p.goal)}`
     : `${t('perfil_per_week', {d: fmtDist(p.weeklyKm,1), u: distUnit()})} · ${t('ob_goal_'+p.goal)}`;
@@ -16587,17 +16593,17 @@ function getAchievementSections(){
     // (Math.ceil) en la unidad ya convertida, con un piso de 1.
     const remainingKm = km - totalKm;
     const remainingDisplay = Math.max(1, Math.ceil(isImperial() ? remainingKm*MI_PER_KM : remainingKm));
-    return {achieved, label: `${fmtDist(km,0)} ${distUnit()}`,
+    return {achieved, frac: totalKm / km, label: `${fmtDist(km,0)} ${distUnit()}`,
       progressText: achieved ? null : t('ach_locked_distance_left', {n: `${remainingDisplay} ${distUnit()}`})};
   });
   const runBadges = ACH_RUN_COUNT.map(n=>{
     const achieved = totalRuns >= n;
-    return {achieved, label: t('ach_badge_runs_label', {n}),
+    return {achieved, frac: totalRuns / n, label: t('ach_badge_runs_label', {n}),
       progressText: achieved ? null : t('ach_locked_runs_left', {n: n-totalRuns})};
   });
   const streakBadges = ACH_STREAK_WEEKS.map(n=>{
     const achieved = bestStreak >= n;
-    return {achieved, label: t('ach_badge_streak_label', {n}),
+    return {achieved, frac: bestStreak / n, label: t('ach_badge_streak_label', {n}),
       progressText: achieved ? null : t('ach_locked_streak_left', {n: n-bestStreak})};
   });
   // Los récords personales también cuentan como logros (una marca por distancia estándar
@@ -16685,6 +16691,14 @@ function renderAchievementBadgeGrid(badges){
     if(b.achieved) return `<div class="pr-medal achieved"><span class="mdl">${MEDAL_SVG}</span><span class="pr-medal-label">${b.label}</span><span class="pr-medal-time">${t('ach_unlocked_tag')}</span></div>`;
     return `<div class="pr-medal"><span class="mdl">${MEDAL_SVG}</span><span class="pr-medal-label">${b.label}</span><span class="pr-medal-locked">${b.progressText}</span></div>`;
   }).join('')}</div>`;
+}
+// "Casi lo logras": la medalla bloqueada más cercana, si ya va por el 80 % o más (si ninguna llega, no se muestra nada)
+function renderNearAchievementCard(sections){
+  const locked = [...sections.distanceBadges, ...sections.runBadges, ...sections.streakBadges].filter(b => !b.achieved && b.frac >= 0.8 && b.frac < 1);
+  if(!locked.length) return '';
+  const b = locked.reduce((a, c) => c.frac > a.frac ? c : a);
+  const pct = Math.max(0, Math.min(100, Math.round(b.frac * 100)));
+  return `<div class="card sum-pr near-ach"><span class="sum-pr-medal" aria-hidden="true">${MEDAL_SVG}</span><div style="flex:1; min-width:0;"><span class="near-ach-kicker">${t('ach_near_title')}</span><b>${b.label}</b><span>${b.progressText}</span><div class="ob-progress" style="margin-top:8px;"><div class="ob-progress-fill" style="width:100%; transform:scaleX(${pct/100}); transform-origin:left;"></div></div></div></div>`;
 }
 // ---- Marcas estimadas (fórmula de Riegel: T2 = T1 · (D2/D1)^1,06) ----
 // Usa tus carreras de los últimos 90 días (ritmo entre 2:30 y 12:00 /km, de 3 km o más) y se queda con la mejor proyección para cada distancia.
@@ -17156,6 +17170,7 @@ function openAchievements(){
     <p class="muted" style="margin:0 0 4px;">${t('ach_subtitle')}</p>
     <p style="margin:0 0 8px; font-weight:800; color:var(--hivis-text); font-size:13px;">${t('ach_unlocked_count', {unlocked:unlockedCount, total:totalCount})}</p>
     <div class="ob-progress" style="margin-bottom:16px;"><div class="ob-progress-fill" style="width:100%; transform:scaleX(${pct/100}); transform-origin:left;"></div></div>
+    ${renderNearAchievementCard({distanceBadges, runBadges, streakBadges})}
     ${renderRacePredictionsCard()}
     ${renderPersonalRecordsCard()}
     <div class="card"><h3>${t('ach_section_distance')}</h3>${renderAchievementBadgeGrid(distanceBadges)}</div>

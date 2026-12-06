@@ -373,6 +373,13 @@
     overflow-y:auto; display:none; padding:calc(28px + var(--safe-top)) 24px calc(28px + var(--safe-bottom));}
   /* Al bajar, el contenido de una hoja pasaba por debajo del reloj/batería del teléfono y se pisaba con ellos: una franja del color de la hoja, pegada arriba, lo tapa */
   .overlay{--ov-px:24px;}
+  .perfil-stats{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:0 0 16px;}
+  .perfil-stat{background:var(--asphalt-2); border-radius:var(--radius-sm); padding:10px 6px; text-align:center;}
+  .perfil-stat .n{font-family:'Bebas Neue',sans-serif; font-size:26px; line-height:1; color:var(--chalk);} .perfil-stat .l{margin-top:4px; font-size:11px; color:var(--mist); line-height:1.25;}
+  .near-ach{margin-bottom:12px;} .sum-pr .near-ach-kicker, .near-ach .near-ach-kicker{display:block; margin:0 0 4px; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--hivis-text);}
+  .fold-group{margin-bottom:12px;} .fold-group > .fold{margin-bottom:0;}
+  .fold-group > .fold:not(:last-child){border-bottom-left-radius:0; border-bottom-right-radius:0;}
+  .fold-group > .fold:not(:first-child){border-top-left-radius:0; border-top-right-radius:0; border-top:1px solid var(--overlay-hairline);}
   /* El detalle de una carrera entra con un deslizado corto en vez de aparecer de golpe */
   #run-detail-modal{animation:rdOpen .24s var(--ease-out);}
   @keyframes rdOpen{from{opacity:0; transform:translateY(16px) scale(.985);} to{opacity:1; transform:none;}}
@@ -767,7 +774,7 @@
   .tag-mixto{background:var(--hivis-dim); color:var(--hivis-text);}
   .tag-soon{background:var(--asphalt-3); color:var(--mist-dim); border:1px dashed var(--asphalt-4);}
   .tag-load-caution{background:var(--clay-dim); color:var(--clay);}
-  .tag-load-risk{background:var(--danger-dim); color:var(--danger);}
+  .tag-load-risk{background:var(--clay); color:var(--ink); font-weight:800;}   /* el riesgo va en arcilla llena (la misma familia que la atención, más fuerte): el rosado no estaba en la paleta de advertencias */
 
   .zone-chip{display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; padding:5px 10px; border-radius:999px;}
   .zone-1{background:var(--zone1-bg); color:var(--zone1);}
@@ -2416,7 +2423,7 @@
   .plan-secondary-btn{min-height:var(--tap);}
   /* Contraste de texto chico */
   .tag-trail, .tag-load-caution, .conn-hint{color:var(--clay-text);}
-  .tag-load-risk{color:var(--danger-text);}
+  .tag-load-risk{color:var(--ink);}
   .zone-5{color:var(--zone5-text);}
   input::placeholder, textarea::placeholder{color:var(--mist-dim); opacity:1;}
   .trend-tip span{color:var(--chalk); opacity:.75;}
@@ -5384,9 +5391,9 @@ body{overflow-wrap:break-word;}
       <div>
         <input type="text" id="perfil-name" class="display" data-i18n-aria="ob_name_label" style="background:none; border:none; color:var(--chalk); font-size:21px; padding:10px 0; margin:-10px 0; outline:none; width:100%;">
         <p class="muted" id="perfil-sub">—</p>
-        <p class="streak-chip" id="perfil-streak" style="display:none;"></p>
       </div>
     </div>
+    <div class="perfil-stats" id="perfil-stats" style="display:none;"></div>
 
     <!-- Perfil como pantalla de ajustes (2026-11-11, aprobado por el dueño sobre una maqueta): cuatro grupos con título
          (Entrenamiento, Relojes y equipo, Tu progreso, App) y una fila por entrada, en lugar de los 12 mosaicos iguales.
@@ -5444,7 +5451,7 @@ body{overflow-wrap:break-word;}
         <p class="muted" id="perfil-devices-summary"></p>
       </div>
       <div class="settile" role="button" tabindex="0" data-on-click="openShoesOverlay()">
-        <span class="icon-sq" style="color:var(--hivis-text);"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M3.3 15.2 C2.6 13 2.8 10.5 3.6 9.3 C4 9 4.2 8.8 4.6 9 C5.2 9.3 5.8 9.8 6.2 10.4 C6.9 9.9 7.7 9.2 8.6 9 C11 9.6 15 11 18.5 13.6 C19.6 14.3 20.4 15 20.8 16 L21 16 Q22.3 16 22.3 17.2 L22.3 18 Q22.3 19.3 21 19.3 L2.8 19.3 Q1.6 19.3 1.6 18 L1.6 16.4 Q1.6 15.2 2.8 15.2 Z"/></svg></span>
+        <span class="icon-sq" style="color:var(--hivis-text);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3.3 15.2 C2.6 13 2.8 10.5 3.6 9.3 C4 9 4.2 8.8 4.6 9 C5.2 9.3 5.8 9.8 6.2 10.4 C6.9 9.9 7.7 9.2 8.6 9 C11 9.6 15 11 18.5 13.6 C19.6 14.3 20.4 15 20.8 16 L21 16 Q22.3 16 22.3 17.2 L22.3 18 Q22.3 19.3 21 19.3 L2.8 19.3 Q1.6 19.3 1.6 18 L1.6 16.4 Q1.6 15.2 2.8 15.2 Z"/></svg></span>
         <h3 data-i18n="perfil_gear"></h3>
         <p class="muted" id="perfil-shoes-summary"></p>
       </div>
@@ -5508,6 +5515,7 @@ body{overflow-wrap:break-word;}
       </div>
     </div>
 
+    <div class="fold-group">
     <details class="card fold" id="perfil-zonda-fold">
       <summary>
         <span class="icon-sq" style="width:22px; height:22px; color:var(--hivis-text); flex-shrink:0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H8l-4 4v-4H4z"/></svg></span>
@@ -5538,16 +5546,23 @@ body{overflow-wrap:break-word;}
         <div class="set-list" id="coach-notes-list"></div>
       </div>
     </details>
+    </div>
 
     <!-- Formulario de feedback -- a diferencia del link mailto de "Contactar soporte" más
          abajo (que depende de que el corredor tenga una app de mail configurada en el
          celular), esto manda el mensaje directo desde la app vía api/send-feedback.js. -->
-    <div class="card">
-      <h3 data-i18n="perfil_feedback_title"></h3>
-      <p class="muted" style="font-size:12px; margin:2px 0 10px;" data-i18n="perfil_feedback_hint"></p>
+    <details class="card fold" id="feedback-card">
+      <summary>
+        <span class="icon-sq" style="width:22px; height:22px; color:var(--hivis-text); flex-shrink:0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.45 1 1.2 1 2.1h5c0-.9.4-1.65 1-2.1A6 6 0 0 0 12 3z"/></svg></span>
+        <h3 style="margin:0; flex:1;" data-i18n="perfil_feedback_title"></h3>
+        <span class="icon-sq fold-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+      </summary>
+      <div class="fold-body">
+      <p class="muted" style="font-size:12px; margin:0 0 10px;" data-i18n="perfil_feedback_hint"></p>
       <textarea id="feedback-message" rows="3" maxlength="4000" data-i18n-ph="perfil_feedback_ph" data-i18n-aria="perfil_feedback_ph" style="width:100%; background:var(--asphalt-2); border:1.5px solid var(--asphalt-4); color:var(--chalk); padding:12px; border-radius:var(--radius-sm); font-size:14px; font-family:inherit; resize:vertical;"></textarea>
       <button class="btn btn-gray btn-sm" id="feedback-send-btn" style="margin-top:12px; width:100%;" data-i18n="perfil_feedback_send" data-on-click="sendFeedback()"></button>
     </div>
+    </details>
 
     <div class="card" id="plan-card" style="display:none;">
       <h3 data-i18n="sub_card_title"></h3>
