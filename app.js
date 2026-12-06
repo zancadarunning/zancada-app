@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T17:15:51Z';
+const APP_VERSION = '2026-12-06T17:19:56Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -9770,9 +9770,16 @@ function estimateBasePaceMinPerKm(profile){
   }
   return isBeginnerProfile(profile) ? 7.5 : 6.2;
 }
+// Minutos reales de un trote y caminata (N tramos de trote + caminata): en un plan por distancia el plan guarda solo los km, y estimar los minutos con el ritmo base daba menos de lo que duran los tramos (15 min contra 21)
+function runWalkMinutes(rw){
+  if(!rw || !(Number(rw.reps) > 0) || !(Number(rw.runSec) > 0) || !(Number(rw.walkSec) > 0)) return 0;
+  return Math.max(1, Math.round(Number(rw.reps) * (Number(rw.runSec) + Number(rw.walkSec)) / 60));
+}
 function planDurationMin(d, profile){
   if(!(d.dist>0)) return 0;
   if(d.durMin>0) return d.durMin; // plan por tiempo: ya viene en minutos
+  const rwMin = runWalkMinutes(d.runWalk);
+  if(rwMin > 0) return rwMin;
   const pace = estimateBasePaceMinPerKm(profile);
   return Math.max(5, Math.round((d.dist*pace)/5)*5);
 }
@@ -14680,7 +14687,7 @@ function getTodayWorkoutStructureBase(){
   // plan se puedan enviar a correr, y que la voz nos diga qué hacer". 'continuous' no
   // necesita fases/reps -- es un objetivo único que se muestra fijo toda la carrera (ver
   // renderWorkoutGuide()), con un solo aviso de voz al arrancar (announceContinuousWorkoutStart).
-  if(today.dist>0 || today.zone) return {typeKey:'continuous', label:planLabelBody(today), targetDist:today.dist, targetDurMin:today.durMin, zone:today.zone, planTypeKey:today.typeKey};
+  if(today.dist>0 || today.zone) return {typeKey:'continuous', label:planLabelBody(today), targetDist:today.dist, targetDurMin:today.durMin || runWalkMinutes(today.runWalk) || undefined, zone:today.zone, planTypeKey:today.typeKey};
   return null;
 }
 // restore: el estado de la guía guardado con la carrera (ver saveRunProgress). Solo se aplica si la sesión de hoy sigue siendo la misma (mismo tipo); si cambió el plan, se arma de cero como siempre.
