@@ -16,7 +16,7 @@ test('Perfil: "Eliminar mi cuenta" es una fila justo debajo de "Borrar mis datos
   assert.ok(reset > 0 && del > reset, 'la cuenta va después de los datos');
   assert.ok(logout > del, 'cerrar sesión va al final');
   assert.equal(html.match(/data-on-click="deleteAccount\(\)"/g).length, 1, 'un solo punto de entrada');
-  assert.match(html.slice(reset, del), /<\/button>\s*<button type="button" class="set-row" $/, 'es otra fila de la misma tarjeta');
+  assert.match(html.slice(reset, del), /<\/button>\s*<button type="button" class="set-row set-row-danger" $/, 'es otra fila de la misma zona delicada');
   assert.doesNotMatch(html.slice(del, logout).replace(/<button[^>]*admin-row[\s\S]*?<\/button>/, ''), /btn-danger/, 'ya no hay un botón rojo suelto');
   assert.match(html.slice(del, del + 200), /perfil_delete_account/);
 });
