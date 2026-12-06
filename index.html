@@ -385,6 +385,23 @@
   .perfil-stat .n svg{width:24px; height:24px; color:var(--mist); display:block; margin:0 auto;}
   .near-ach .sum-pr-medal{width:40px; height:48px; animation:medalPop .7s .15s cubic-bezier(.2,.9,.3,1.3) both;}
   @media (prefers-reduced-motion:reduce){ .near-ach .sum-pr-medal{animation:none;} }
+  /* Transiciones (solo opacidad y desplazamiento: el celular no sufre con ellas) */
+  .overlay{animation:ovIn .22s var(--ease-out);}
+  @keyframes ovIn{from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;}}
+  .fold[open] > .fold-body{animation:foldIn .22s var(--ease-out);}
+  @keyframes foldIn{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;}}
+  @keyframes cardIn{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+  #view-history.active > .card, #view-perfil.active > .card, #view-plan.active > .card, #achievements-content > .card, #view-perfil.active > .perfil-stats{animation:cardIn .26s var(--ease-out) backwards;}
+  #view-history.active > :nth-child(2), #view-perfil.active > :nth-child(2), #view-plan.active > :nth-child(2), #achievements-content > :nth-child(2){animation-delay:.03s;}
+  #view-history.active > :nth-child(3), #view-perfil.active > :nth-child(3), #view-plan.active > :nth-child(3), #achievements-content > :nth-child(3){animation-delay:.06s;}
+  #view-history.active > :nth-child(4), #view-perfil.active > :nth-child(4), #view-plan.active > :nth-child(4), #achievements-content > :nth-child(4){animation-delay:.09s;}
+  #view-history.active > :nth-child(5), #view-perfil.active > :nth-child(5), #view-plan.active > :nth-child(5), #achievements-content > :nth-child(5){animation-delay:.12s;}
+  #view-history.active > :nth-child(n+6), #view-perfil.active > :nth-child(n+6), #view-plan.active > :nth-child(n+6), #achievements-content > :nth-child(n+6){animation-delay:.15s;}
+  .near-ach .ob-progress-fill{animation:barGrow .7s .2s var(--ease-out) backwards;}
+  @keyframes barGrow{from{transform:scaleX(0);}}
+  .settile, .pr-row, .shoe-row, .hist-card{transition:transform .13s var(--ease-out);}
+  .settile:active, .hist-card:active{transform:scale(.99);}
+  @media (prefers-reduced-motion:reduce){ .overlay, .fold[open] > .fold-body, #view-history.active > *, #view-perfil.active > *, #view-plan.active > *, #achievements-content > *, .near-ach .ob-progress-fill{animation:none !important;} .settile, .pr-row, .shoe-row, .hist-card{transition:none;} }
   /* El detalle de una carrera entra con un deslizado corto en vez de aparecer de golpe */
   #run-detail-modal{animation:rdOpen .24s var(--ease-out);}
   @keyframes rdOpen{from{opacity:0; transform:translateY(16px) scale(.985);} to{opacity:1; transform:none;}}
@@ -1043,7 +1060,7 @@
     border-radius:var(--radius-sm); padding:16px; margin-top:14px; text-align:left; box-shadow:var(--shadow-card);}
   .gps-status-title{margin:0 0 6px; font-weight:700; font-size:14px; color:var(--chalk);}
   .gps-status-bullet{margin:5px 0 0; font-size:12px; line-height:1.4; color:var(--mist); display:flex; gap:6px;}
-  .gps-status-bullet::before{content:'—'; color:var(--mist-dim); flex-shrink:0;}
+  .gps-status-bullet::before{content:"•"; color:var(--mist-dim); flex-shrink:0;}
   /* Elegir entre el ejercicio programado de hoy y correr libre -- ver el comentario largo
      junto a #run-mode-choice en el HTML. Mismo lenguaje visual que un choice chip normal de
      la app (asphalt-raised + hairline en reposo, hi-vis dim + borde + glow activo), solo que
