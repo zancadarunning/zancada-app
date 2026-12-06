@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T19:51:08Z';
+const APP_VERSION = '2026-12-06T19:54:25Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -19647,8 +19647,8 @@ function drawShareStyle(ctx, W, H, style, km, unit, date){
     shareFitFont(ctx, km, BEBAS, '400', 640, W - 160);
     ctx.fillText(km, W / 2, 1000);
     ctx.fillStyle = '#EDEFEF';
-    ctx.font = '700 52px ' + INTER; ctx.fillText(unit, W / 2, 1100);
-    ctx.font = '700 44px ' + INTER; ctx.fillText(date, W / 2, 1200);
+    ctx.font = '700 52px ' + INTER; ctx.fillText(unit, W / 2, 1150);
+    ctx.font = '700 44px ' + INTER; ctx.fillText(date, W / 2, 1255);
     drawBrandWord(ctx, W / 2, 1700, 90);
   } else if(style === 'f'){
     // una sola línea compacta: marca, kilómetros y fecha
@@ -19669,16 +19669,16 @@ function drawShareStyle(ctx, W, H, style, km, unit, date){
     ctx.textAlign = 'right'; ctx.fillStyle = '#EDEFEF';
     shareFitFont(ctx, km, MONO, '700', 230, W - 460);
     ctx.fillText(km, W - 90, 1250);
-    ctx.font = '700 50px ' + INTER; ctx.fillText(unit, W - 90, 1325);
-    ctx.font = '700 44px ' + INTER; ctx.fillText(date, W - 90, 1405);
+    ctx.font = '700 50px ' + INTER; ctx.fillText(unit, W - 90, 1340);
+    ctx.font = '700 44px ' + INTER; ctx.fillText(date, W - 90, 1425);
   } else {
     // 'a': centrado simple, marca arriba, kilómetros grandes, unidad y fecha
     drawBrandWord(ctx, W / 2, 560, 120);
     ctx.fillStyle = '#EDEFEF';
     shareFitFont(ctx, km, MONO, '700', 260, W - 160);
     ctx.fillText(km, W / 2, 940);
-    ctx.font = '700 48px ' + INTER; ctx.fillText(unit, W / 2, 1030);
-    ctx.font = '700 44px ' + INTER; ctx.fillText(date, W / 2, 1150);
+    ctx.font = '700 48px ' + INTER; ctx.fillText(unit, W / 2, 1060);
+    ctx.font = '700 44px ' + INTER; ctx.fillText(date, W / 2, 1185);
   }
 }
 async function shareWeeklyRecapImage(){
