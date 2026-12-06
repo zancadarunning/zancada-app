@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T20:10:35Z';
+const APP_VERSION = '2026-12-06T20:19:01Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -13899,6 +13899,8 @@ async function showView(v){
   document.documentElement.setAttribute('data-view', v); // el chat usa fondo liso (ver html[data-view="coach"] en el CSS)
   document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
   setTimeout(updateHeaderTitle, 0);
+  // la lista del Historial entra escalonada al abrir la pestaña (no en cada redibujo, para que escribir en el buscador no la parpadee)
+  if(v === 'history'){ const hl = document.getElementById('history-list'); if(hl && hl.classList){ hl.classList.add('list-enter'); setTimeout(() => { try{ hl.classList.remove('list-enter'); }catch(e){} }, 900); } }
   document.getElementById('view-'+v).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b=>{ const on = b.dataset.view===v; b.classList.toggle('active', on); if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   updateCoachFabVisibility();
