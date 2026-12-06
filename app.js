@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T18:27:12Z';
+const APP_VERSION = '2026-12-06T18:33:27Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11588,6 +11588,27 @@ function initPlanDrag(){
   list.addEventListener('touchcancel', () => reset());
 }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPlanDrag); else initPlanDrag();
+// Cabecera del Plan en una sola tarjeta: se muestra solo si hay alguna fila visible y se pone una línea fina entre filas (menos antes de la primera)
+function updatePlanHeadCard(){
+  try{
+    const head = document.getElementById('plan-head');
+    if(!head || !head.classList) return;
+    const shown = id => { const el = document.getElementById(id); return !!(el && el.style && el.style.display && el.style.display !== 'none'); };
+    const rows = [
+      ['plan-meta', shown('plan-week-tags') || shown('plan-phase-row')],
+      ['plan-taper-note', shown('plan-taper-note')], ['plan-event-week-note', shown('plan-event-week-note')],
+      ['plan-pain-note', shown('plan-pain-note')], ['plan-cutback-note', shown('plan-cutback-note')], ['plan-recovery-note', shown('plan-recovery-note')]
+    ];
+    let first = true;
+    rows.forEach(([id, vis]) => {
+      const el = document.getElementById(id);
+      if(!el || !el.classList) return;
+      el.classList.toggle('plan-head-sep', !!vis && !first);
+      if(vis) first = false;
+    });
+    head.classList.toggle('has-content', !first);
+  }catch(e){}
+}
 function renderPlan(){
   const wd = getWeekData(viewingWeekOffset);
   const wn = wd.weekNumber;
@@ -11685,6 +11706,7 @@ function renderPlan(){
   } else {
     recoveryNote.style.display='none';
   }
+  updatePlanHeadCard();
 
   if(!wd.exists){
     document.getElementById('plan-list').innerHTML = `<div style="text-align:center; padding:24px 0;"><svg viewBox="0 0 60 14" style="width:80px; height:19px; margin:0 auto 12px; display:block; opacity:.6;"><polyline points="0,12 10,12 16,4 22,10 28,2 34,9 40,12 60,12" fill="none" stroke="#C06A2E" stroke-width="1.6"/></svg><p class="muted" style="margin:0;">${t('plan_no_data')}</p></div>`;
