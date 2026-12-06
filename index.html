@@ -378,7 +378,7 @@
   .perfil-stat{background:var(--asphalt-2); border-radius:var(--radius-sm); padding:10px 6px; text-align:center;}
   .shoe-sum{grid-template-columns:1fr 1fr; margin:0 0 12px;} .shoe-sum .perfil-stat{background:var(--asphalt-3);} .shoe-sum .perfil-stat .n.txt{font-family:inherit; font-size:16px; font-weight:700; line-height:1.2; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .perfil-stat .n{font-family:'Bebas Neue',sans-serif; font-size:26px; line-height:1; color:var(--chalk);} .perfil-stat .l{margin-top:4px; font-size:11px; color:var(--mist); line-height:1.25;}
-  .near-ach{margin-bottom:12px;} .near-ach span.near-ach-kicker{display:block; margin:0 0 4px; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--hivis-text);}
+  .near-ach{margin-bottom:12px;} .sum-pr.near-ach span.near-ach-kicker{display:block; margin:0 0 4px; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--hivis-text);}
   .fold-group{margin-bottom:12px;} .fold-group > .fold{margin-bottom:0;}
   .fold-group > .fold:not(:last-child){border-bottom-left-radius:0; border-bottom-right-radius:0;}
   .fold-group > .fold:not(:first-child){border-top-left-radius:0; border-top-right-radius:0; border-top:1px solid var(--overlay-hairline);}
@@ -406,6 +406,8 @@
   .flame-out{fill:var(--flame-out);} .flame-in{fill:var(--flame-in);}
   .perfil-stat .n svg{opacity:.5;}
   .card .info-row > h3:not([style]) + .info-btn{position:relative; top:-5px;}   /* el h3 trae 10 px de margen abajo: sin esto el botón ⓘ queda 5 px más bajo que el texto */
+  #plan-phase-row{align-items:center !important;}   /* el chevron del texto y el botón ⓘ quedaban a distinta altura */
+  .day-row.day-row-rest{min-height:34px; padding-top:4px; padding-bottom:4px;}
   /* El detalle de una carrera entra con un deslizado corto en vez de aparecer de golpe */
   #run-detail-modal{animation:rdOpen .24s var(--ease-out);}
   @keyframes rdOpen{from{opacity:0; transform:translateY(16px) scale(.985);} to{opacity:1; transform:none;}}
@@ -2077,7 +2079,7 @@
   .trend-bars{position:relative;}
   .trend-delta{margin:12px 0 0; font-size:13px; font-weight:600; color:var(--mist);}
   .trend-delta.up{color:var(--hivis-text);}
-  .hist-filters{display:flex; gap:8px; margin:0 0 14px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px;}
+  .hist-filters{display:flex; gap:8px; margin:0 0 14px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:0 24px 2px 0; -webkit-mask-image:linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%); mask-image:linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);}   /* el borde derecho se difumina: se nota que se puede deslizar */
   .hist-filters::-webkit-scrollbar{display:none;}
   .hist-chip{flex:0 0 auto; white-space:nowrap; min-height:40px; padding:0 14px; border-radius:999px; border:1.5px solid var(--ui-edge); background:none; color:var(--mist); font:600 13px inherit; font-family:inherit; cursor:pointer; max-width:170px; overflow:hidden; text-overflow:ellipsis; transition:background .13s ease, color .13s ease, border-color .13s ease;}
   .hist-chip.on{background:var(--hivis-soft, var(--asphalt-3)); border-color:var(--hivis-text); color:var(--hivis-text);}
