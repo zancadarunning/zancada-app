@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T16:39:07Z';
+const APP_VERSION = '2026-12-06T16:49:32Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -9875,6 +9875,11 @@ function planAmountText(d){
 // herramientas (mover_sesion y ajustar_volumen_semana), cada vez que "congelan" un día que
 // todavía era del algoritmo puro.
 function planLabelBody(d){
+  const out = planLabelBodyRaw(d);
+  if(out && typeof out.desc === 'string') out.desc = stripLongDash(out.desc);
+  return out;
+}
+function planLabelBodyRaw(d){
   if(d.custom){
     // Una sesión "custom" es texto libre que el coach (IA) escribió a partir de un pedido
     // del usuario (modificar_sesion) -- pero sigue siendo una sesión de running como
