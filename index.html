@@ -415,6 +415,12 @@
   .plan-head.has-content > #plan-pain-note{padding-right:0 !important;}
   .plan-head.has-content > .plan-fold::after{right:0;}
   .plan-head.has-content > .plan-head-sep{border-top:1px solid var(--overlay-hairline) !important;}
+  /* el ⓘ de la fase pasa a la izquierda del texto: así el chevron de la fase queda en la misma columna que los de las otras filas */
+  .plan-head.has-content #plan-phase-row .info-btn{order:-1; margin:2px 0 0;}
+  .plan-head.has-content #plan-phase-note.plan-fold{padding-right:26px !important;}
+  .plan-head.has-content #plan-phase-note.plan-fold::after{right:0;}
+  .legal-checkbox-row input[type="checkbox"]{margin-left:0; margin-right:0;}   /* el casillero se alineaba 4 px a la derecha de los campos */
+  input[aria-invalid="true"]{border-color:var(--danger) !important;}
   /* El detalle de una carrera entra con un deslizado corto en vez de aparecer de golpe */
   #run-detail-modal{animation:rdOpen .24s var(--ease-out);}
   @keyframes rdOpen{from{opacity:0; transform:translateY(16px) scale(.985);} to{opacity:1; transform:none;}}
