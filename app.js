@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T20:19:01Z';
+const APP_VERSION = '2026-12-06T20:47:39Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -100,7 +100,7 @@ function maybeShowWhatsNew(){
   document.getElementById('whats-new-modal').style.display = 'block';
 }
 function closeWhatsNew(){
-  document.getElementById('whats-new-modal').style.display = 'none';
+  hideOverlayEl(document.getElementById('whats-new-modal'));
   try{ localStorage.setItem('zancada_last_seen_changelog', CHANGELOG[CHANGELOG.length-1].id); }catch(e){}
 }
 /* I18N ahora vive en /locales/*.js (cargados antes que este archivo, ver index.html) — window.I18N ya está armado para cuando llegamos acá. */
@@ -5053,14 +5053,14 @@ function openPlanChangeTimingModal(ctx, backup){
   document.getElementById('plan-change-timing-modal').style.display = 'block';
 }
 function cancelPlanChangeTiming(){
-  document.getElementById('plan-change-timing-modal').style.display = 'none';
+  hideOverlayEl(document.getElementById('plan-change-timing-modal'));
   if(pendingPlanChangeBackup) Object.assign(state.profile, pendingPlanChangeBackup);
   pendingPlanChangeContext = null;
   pendingPlanChangeBackup = null;
   renderPerfil(); // los inputs vuelven a mostrar los valores de verdad guardados, no lo que se había tipeado
 }
 function resolvePlanChangeTiming(choice, raceChanged){
-  document.getElementById('plan-change-timing-modal').style.display = 'none';
+  hideOverlayEl(document.getElementById('plan-change-timing-modal'));
   const ctx = pendingPlanChangeContext;
   const backup = pendingPlanChangeBackup;
   pendingPlanChangeContext = null;
@@ -5339,7 +5339,7 @@ function openCalendar(inputId){
   document.getElementById('calendar-modal').style.display = 'block';
 }
 function closeCalendar(){
-  document.getElementById('calendar-modal').style.display = 'none';
+  hideOverlayEl(document.getElementById('calendar-modal'));
 }
 function calNavigate(delta){
   /* El significado de las flechas cambia según qué grilla se esté mostrando: un mes a la
@@ -6080,6 +6080,14 @@ if(typeof document !== 'undefined'){
     if(!(el instanceof HTMLElement) || !el.classList.contains('overlay-sheet')) return;
     if(!el.classList.contains('overlay-open')) el.style.display = 'none';
   });
+}
+// Cierra una ventana (modal) con una salida corta de 0,18 s en vez de hacerla desaparecer de golpe; con "reducir movimiento" se cierra al instante
+function hideOverlayEl(el){
+  if(!el) return;
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce || !el.classList || el.style.display === 'none'){ el.style.display = 'none'; return; }
+  el.classList.add('ov-closing');
+  setTimeout(() => { try{ el.style.display = 'none'; el.classList.remove('ov-closing'); }catch(e){} }, 180);
 }
 function openOverlaySheetEl(el){
   // display:'block' explícito (no '' /limpiar el inline) -- la regla base .overlay-sheet
@@ -10164,7 +10172,7 @@ function openRaceTipsInfo(){
     </div>`).join('');
   document.getElementById('race-tips-info-modal').style.display = 'block';
 }
-function closeRaceTipsInfo(){ document.getElementById('race-tips-info-modal').style.display = 'none'; }
+function closeRaceTipsInfo(){ hideOverlayEl(document.getElementById('race-tips-info-modal')); }
 
 // Intercambia el CONTENIDO de la sesión (tipo, distancia, terreno, zona, estructura de
 // series, y también si es una sesión "custom" escrita por el coach vía chat) entre dos
@@ -11973,9 +11981,9 @@ function openPainModal(){
   [...document.getElementById('pain-body-choice').children].forEach(c=>c.classList.remove('active'));
   document.getElementById('pain-modal').style.display = 'block';
 }
-function closePainModal(){ document.getElementById('pain-modal').style.display = 'none'; }
+function closePainModal(){ hideOverlayEl(document.getElementById('pain-modal')); }
 function openPainInfo(){ document.getElementById('pain-info-modal').style.display = 'block'; }
-function closePainInfo(){ document.getElementById('pain-info-modal').style.display = 'none'; }
+function closePainInfo(){ hideOverlayEl(document.getElementById('pain-info-modal')); }
 async function savePainLog(){
   const chosen = document.querySelector('#pain-body-choice .choice.active');
   if(!chosen){ showToast(t('pain_body_required_err'), 'error'); return; }
@@ -12112,7 +12120,7 @@ function openPainUpdate(id){
   document.getElementById('pain-update-save').disabled = true;
   document.getElementById('pain-update-modal').style.display = 'block';
 }
-function closePainUpdate(){ document.getElementById('pain-update-modal').style.display = 'none'; painUpdateId = null; }
+function closePainUpdate(){ hideOverlayEl(document.getElementById('pain-update-modal')); painUpdateId = null; }
 document.getElementById('pain-update-choice').addEventListener('click', e => {
   const c = e.target.closest('.choice'); if(!c) return;
   painUpdateTrend = c.dataset.v;
@@ -16021,7 +16029,7 @@ function showRunSummaryUI(){
   updateCoachFabVisibility();
   let paceMin = tracker.distanceKm>0.02 ? (tracker.elapsedSec/60)/tracker.distanceKm : 0;
   if(paceMin > 30) paceMin = 0; // casi parado: "—" en vez de un ritmo absurdo
-  document.getElementById('sum-dist').textContent = fmtDist(tracker.distanceKm);
+  { const sd = document.getElementById('sum-dist'); sd.textContent = fmtDist(tracker.distanceKm); try{ animateCountUp(sd, parseFloat(String(fmtDist(tracker.distanceKm)).replace(',', '.')), 2); }catch(e){} }
   document.getElementById('sum-time').textContent = fmtRaceTime(tracker.elapsedSec);
   document.getElementById('sum-pace').textContent = fmtPace(paceMin);
   document.getElementById('sum-cal').textContent = Math.round((state.profile.weight||70)*tracker.distanceKm*1.036);
@@ -16165,7 +16173,7 @@ function checkPendingRating(){
 // aparecer la próxima vez que se dispare checkPendingRating(), como un recordatorio, no
 // como una obligación inmediata.
 function dismissRating(){
-  document.getElementById('rating-modal').style.display = 'none';
+  hideOverlayEl(document.getElementById('rating-modal'));
   ratingTargetIdx = null;
 }
 // Devolución de una sesión puntual: compara lo planeado (tipo, distancia) contra lo que la
@@ -16214,7 +16222,7 @@ async function submitRating(value){
   const idx = ratingTargetIdx;
   const d = state.plan[idx];
   d.rating = value;
-  document.getElementById('rating-modal').style.display = 'none';
+  hideOverlayEl(document.getElementById('rating-modal'));
   ratingTargetIdx = null;
   await persist();
   const run = d.linkedRunId ? (state.runs||[]).find(r=>r.id===d.linkedRunId) : null;
@@ -17387,7 +17395,7 @@ function openPaceCalcModal(){
   document.getElementById('pace-calc-modal').style.display = 'block';
   renderPaceCalcResults();
 }
-function closePaceCalcModal(){ document.getElementById('pace-calc-modal').style.display = 'none'; }
+function closePaceCalcModal(){ hideOverlayEl(document.getElementById('pace-calc-modal')); }
 function renderPaceCalcResults(){
   const resultsEl = document.getElementById('pc-results');
   if(!resultsEl) return;
@@ -18977,7 +18985,7 @@ function renderRunPlanScore(r){
     <p class="rd-score-title">${title}</p>
     <div class="ss-chips">${chips}</div>
     <div class="rd-score-row">
-      <svg class="rd-score-ring" viewBox="0 0 100 100" role="img" aria-label="${t('score_title')} ${sc.score}"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--asphalt-3)" stroke-width="10"/><circle cx="50" cy="50" r="44" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off}" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle" class="rd-score-num" fill="${color}">${sc.score}</text></svg>
+      <svg class="rd-score-ring" viewBox="0 0 100 100" role="img" aria-label="${t('score_title')} ${sc.score}"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--asphalt-3)" stroke-width="10"/><circle cx="50" cy="50" r="44" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off}" transform="rotate(-90 50 50)" class="rd-score-arc"/><text x="50" y="58" text-anchor="middle" class="rd-score-num" fill="${color}">${sc.score}</text></svg>
       <div><div class="info-row"><h3 class="rd-score-label">${t('score_title')}</h3>${infoBtnHtml('score')}</div><p class="rd-score-text">${lines.map(escapeHtml).join(' ')}</p></div>
     </div>
   </div>`;
@@ -19114,9 +19122,9 @@ function buildAreaChartSVG(tArr, valArr, colorHex, invertY, fmt, avgV, zoneFn, z
       <stop offset="100%" stop-color="${colorHex}" stop-opacity="0"/>
     </linearGradient></defs>
     ${bands}
-    <path d="${areaPath}" fill="url(#${gradId})" stroke="none"/>
+    <path class="rd-chart-area" d="${areaPath}" fill="url(#${gradId})" stroke="none"/>
     ${avgLine}
-    <path d="${linePath}" fill="none" stroke="${colorHex}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="rd-chart-line" pathLength="1" d="${linePath}" fill="none" stroke="${colorHex}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   </svg><div class="rd-ticks">${tk}</div><div class="rd-probe" aria-hidden="true"><span class="rd-probe-line"></span><span class="rd-probe-dot" style="background:${colorHex};"></span><span class="rd-probe-tip"></span></div></div>`;
 }
 // Toca o desliza sobre el gráfico: línea vertical con el valor y el tiempo de ese punto.
@@ -19352,7 +19360,7 @@ async function deleteRun(runId){
   persist();
 }
 function openFitInfo(){ document.getElementById('fit-info-modal').style.display = 'block'; }
-function closeFitInfo(){ document.getElementById('fit-info-modal').style.display = 'none'; }
+function closeFitInfo(){ hideOverlayEl(document.getElementById('fit-info-modal')); }
 // Tarjetas desplegables de Historial ("Tu progreso", "Forma física"): vienen cerradas; lo que abrís se recuerda
 // mientras la app está abierta (el buscador vuelve a dibujar la lista en cada letra).
 const foldState = {};
@@ -19389,7 +19397,7 @@ function initPlanLeadOnce(){
   try{ localStorage.setItem('zancada_plan_lead_seen', '1'); }catch(e){}
 }
 function openHistInfo(){ document.getElementById('hist-info-modal').style.display = 'block'; }
-function closeHistInfo(){ document.getElementById('hist-info-modal').style.display = 'none'; }
+function closeHistInfo(){ hideOverlayEl(document.getElementById('hist-info-modal')); }
 // Botones de información (ⓘ): una sola ventana para todos los temas; el texto vive en los locales (info_<tema>_t / info_<tema>_b, párrafos separados por línea en blanco).
 function infoBtnHtml(key){
   return '<button type="button" class="info-btn" aria-label="' + escapeHtml(t('info_aria')) + '" data-on-click="event.stopPropagation(); openInfo(\'' + key + '\')">' + '<span class="icon-sq" style="width:19px; height:19px;">' + ICONS.info + '</span></button>';
@@ -19404,7 +19412,7 @@ function openInfo(key){
   modal.style.display = 'block';
 }
 function openProgressInfo(){ openInfo('progress'); }
-function closeInfo(){ const m = document.getElementById('info-modal'); if(m) m.style.display = 'none'; }
+function closeInfo(){ hideOverlayEl(document.getElementById('info-modal')); }
 function openZonesInfo(){
   document.getElementById('zones-info-body').innerHTML = [1,2,3,4,5].map(n=>`
     <div>
@@ -19413,7 +19421,7 @@ function openZonesInfo(){
     </div>`).join('');
   document.getElementById('zones-info-modal').style.display = 'block';
 }
-function closeZonesInfo(){ document.getElementById('zones-info-modal').style.display = 'none'; }
+function closeZonesInfo(){ hideOverlayEl(document.getElementById('zones-info-modal')); }
 
 /* ================= INSTALL PROMPT (PWA) ================= */
 let deferredInstallPrompt = null;
@@ -19847,7 +19855,7 @@ document.addEventListener('click', e => {
 });
 function closeRunDetail(){
   setRDMenuOpen(false);
-  document.getElementById('run-detail-modal').style.display='none';
+  hideOverlayEl(document.getElementById('run-detail-modal'));
   if(detailMap){ detailMap.remove(); detailMap=null; }
 }
 
@@ -20715,7 +20723,7 @@ function openEditRun(runId){
   sel.innerHTML = `<option value="">${t('hist_no_shoe')}</option>` + state.shoes.map(s=>`<option value="${s.id}" ${String(s.id)===String(r.shoeId)?'selected':''}>${escapeHtml(s.name)}</option>`).join('');
   document.getElementById('edit-run-modal').style.display = 'block';
 }
-function closeEditRun(){ document.getElementById('edit-run-modal').style.display = 'none'; editingRunId = null; }
+function closeEditRun(){ hideOverlayEl(document.getElementById('edit-run-modal')); editingRunId = null; }
 async function saveEditRun(){
   const r = state.runs.find(x => String(x.id) === String(editingRunId));
   if(!r) return;

@@ -452,6 +452,24 @@
   .rd-seg-table tbody tr{animation:rdPanelIn .25s ease-out backwards;}
   .rd-seg-table tbody tr:nth-child(2){animation-delay:.03s;} .rd-seg-table tbody tr:nth-child(3){animation-delay:.06s;} .rd-seg-table tbody tr:nth-child(4){animation-delay:.09s;} .rd-seg-table tbody tr:nth-child(5){animation-delay:.12s;} .rd-seg-table tbody tr:nth-child(n+6){animation-delay:.15s;}
   @media (prefers-reduced-motion:reduce){ #view-plan.active #plan-list .day-row, #history-list.list-enter > .swipe-item, #shoes-overlay .shoe-row, #achievements-content .pr-row, .overlay-sheet > .card, #session-sheet .ss-shell > *, #run-detail-content .rd-stat-row > div, .rd-seg-table tbody tr{animation:none !important;} }
+  /* Tercera tanda: salida de ventanas, toque y color en todos los controles, gráficos que se dibujan (opacidad, desplazamiento, escala y trazo) */
+  @keyframes ovOut{to{opacity:0; transform:translateY(12px);}}
+  .overlay.ov-closing, #run-detail-modal.ov-closing{animation:ovOut .18s ease-in forwards; pointer-events:none;}
+  :where(button, summary, .tap-pad, [role="button"]:not(.plan-fold):not(.swipe-content)){transition:background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, opacity .2s ease, transform .13s var(--ease-out);}
+  :where(button, summary, .tap-pad, [role="button"]:not(.plan-fold):not(.swipe-content)):active{transform:scale(.97);}
+  :where(input, select, textarea){transition:border-color .2s ease, box-shadow .2s ease, background-color .2s ease;}
+  @keyframes shakeX{20%{transform:translateX(-5px);} 40%{transform:translateX(5px);} 60%{transform:translateX(-3px);} 80%{transform:translateX(3px);}}
+  input[aria-invalid="true"]{animation:shakeX .32s ease-in-out;}
+  .plan-fold.open, .fold-card.open > .pred-body{animation:rdPanelIn .2s ease-out;}
+  .rd-chart-area{animation:rdPanelIn .7s ease-out backwards;}
+  .rd-chart-line{stroke-dasharray:2 2; stroke-dashoffset:0; animation:lineDraw .9s var(--ease-out) backwards;}   /* trazo de 2 (no 1): así cubre toda la línea aunque el largo medido difiera un poco */
+  @keyframes lineDraw{from{stroke-dashoffset:2;}}
+  .rd-score-arc{animation:ringFill .9s var(--ease-out) backwards;}
+  @keyframes ringFill{from{stroke-dashoffset:276.5;}}
+  .pace-bar-fill{animation:barReveal .6s var(--ease-out) backwards;}
+  @keyframes barReveal{from{clip-path:inset(0 100% 0 0);} to{clip-path:inset(0 0 0 0);}}
+  .rd-stat-tile, .stat-box, .hist-pace-strip i{animation:cardIn .3s var(--ease-out) backwards;}
+  @media (prefers-reduced-motion:reduce){ .overlay.ov-closing, #run-detail-modal.ov-closing, input[aria-invalid="true"], .plan-fold.open, .fold-card.open > .pred-body, .rd-chart-area, .rd-chart-line, .rd-score-arc, .pace-bar-fill, .rd-stat-tile, .stat-box, .hist-pace-strip i{animation:none !important;} :where(button, summary, .tap-pad, [role="button"]){transition:none;} }
   /* El detalle de una carrera entra con un deslizado corto en vez de aparecer de golpe */
   #run-detail-modal{animation:rdOpen .24s var(--ease-out);}
   @keyframes rdOpen{from{opacity:0; transform:translateY(16px) scale(.985);} to{opacity:1; transform:none;}}
