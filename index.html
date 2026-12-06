@@ -408,6 +408,13 @@
   .card .info-row > h3:not([style]) + .info-btn{position:relative; top:-5px;}   /* el h3 trae 10 px de margen abajo: sin esto el botón ⓘ queda 5 px más bajo que el texto */
   #plan-phase-row{align-items:center !important;}   /* el chevron del texto y el botón ⓘ quedaban a distinta altura */
   .day-row.day-row-rest{min-height:34px; padding-top:4px; padding-bottom:4px;}
+  /* Cabecera del Plan: etiqueta de semana, fase y avisos en UNA tarjeta, con una línea fina entre filas (la tarjeta solo existe si hay algo que mostrar: ver updatePlanHeadCard) */
+  .plan-head.has-content{background:var(--asphalt-2); border:1px solid var(--overlay-hairline); border-radius:var(--radius); padding:2px 14px; margin:0 0 12px; overflow:hidden;}
+  .plan-head.has-content > .plan-meta{margin:0; padding:10px 0;}
+  .plan-head.has-content > .plan-fold, .plan-head.has-content > #plan-pain-note{background:none !important; border:none !important; border-radius:0 !important; margin:0 !important; padding:12px 34px 12px 0 !important; color:var(--mist) !important; font-size:13px; line-height:1.5;}
+  .plan-head.has-content > #plan-pain-note{padding-right:0 !important;}
+  .plan-head.has-content > .plan-fold::after{right:0;}
+  .plan-head.has-content > .plan-head-sep{border-top:1px solid var(--overlay-hairline) !important;}
   /* El detalle de una carrera entra con un deslizado corto en vez de aparecer de golpe */
   #run-detail-modal{animation:rdOpen .24s var(--ease-out);}
   @keyframes rdOpen{from{opacity:0; transform:translateY(16px) scale(.985);} to{opacity:1; transform:none;}}
@@ -4247,9 +4254,16 @@ body{overflow-wrap:break-word;}
          aparte, centrada y con lugar de sobra para no recortarse nunca. -->
     <p class="muted" id="plan-lead" style="display:none; margin-bottom:14px;" data-i18n="plan_lead"></p>
     <!-- Etiqueta de la semana y línea de fase en una sola franja: en pantallas anchas van lado a lado, en teléfonos angostos pasan a dos líneas con menos aire entre ellas. -->
+    <div class="plan-head" id="plan-head">
     <div class="plan-meta" id="plan-meta">
     <div class="plan-week-tags" id="plan-week-tags" style="display:none;"></div>
     <div class="info-row" id="plan-phase-row" style="display:none; align-items:flex-start;"><p class="muted plan-fold" id="plan-phase-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; margin:0; flex:1; min-width:0;"></p><button class="info-btn" data-on-click="openInfo('phase')" data-i18n-aria="info_aria"><span class="icon-sq" style="width:19px; height:19px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg></span></button></div>
+    </div>
+    <p class="muted plan-fold" id="plan-taper-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
+    <p class="muted plan-fold" id="plan-event-week-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
+    <p class="muted plan-fold" id="plan-cutback-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
+    <p class="muted" id="plan-pain-note" style="display:none; color:var(--hivis-text); margin-bottom:14px;" data-i18n="plan_pain_note"></p>
+    <p class="muted plan-fold" id="plan-recovery-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
     </div>
     <!-- Pasada la carrera objetivo (plan por fases en recuperación/mantenimiento): invita a elegir una
          meta nueva. El botón abre Datos personales, que es donde se eligen objetivo y fecha de carrera. -->
@@ -4257,11 +4271,6 @@ body{overflow-wrap:break-word;}
       <p class="muted" style="margin-bottom:10px;" data-i18n="plan_post_race_banner"></p>
       <button class="btn btn-outline btn-sm" data-i18n="plan_post_race_cta" data-on-click="openGoalsOverlay()"></button>
     </div>
-    <p class="muted plan-fold" id="plan-taper-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
-    <p class="muted plan-fold" id="plan-event-week-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
-    <p class="muted plan-fold" id="plan-cutback-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
-    <p class="muted" id="plan-pain-note" style="display:none; color:var(--hivis-text); margin-bottom:14px;" data-i18n="plan_pain_note"></p>
-    <p class="muted plan-fold" id="plan-recovery-note" role="button" tabindex="0" data-on-click="this.classList.toggle('open')" style="display:none; color:var(--hivis-text); margin-bottom:10px;"></p>
     <div class="card" id="plan-list"></div>
     <div class="plan-secondary-actions">
       <button class="plan-secondary-btn" data-on-click="goCoachWithPrompt('')"><span class="icon-sq" style="width:14px; height:14px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H8l-4 4v-4H4z"/></svg></span><span data-i18n="plan_adjust"></span></button>
