@@ -421,6 +421,21 @@
   .plan-head.has-content #plan-phase-note.plan-fold::after{right:0;}
   .legal-checkbox-row input[type="checkbox"]{margin-left:0; margin-right:0;}   /* el casillero se alineaba 4 px a la derecha de los campos */
   input[aria-invalid="true"]{border-color:var(--danger) !important;}
+  /* Más transiciones (solo opacidad, desplazamiento y escala: el celular no sufre con ellas) */
+  .choice, .day-pill, .lang-pill{transition:background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, transform .13s var(--ease-out);}
+  .choice:active, .day-pill:active, .lang-pill:active{transform:scale(.96);}
+  .btn{transition:transform .13s var(--ease-out), opacity .13s ease, background-color .13s ease;}
+  .btn:active{transform:scale(.98);}
+  .wearbar > div{transform-origin:left; animation:barGrow .6s .1s var(--ease-out) backwards;}
+  .pr-medal-grid .pr-medal{animation:cardIn .3s var(--ease-out) backwards;}
+  .pr-medal-grid .pr-medal:nth-child(2){animation-delay:.04s;} .pr-medal-grid .pr-medal:nth-child(3){animation-delay:.08s;} .pr-medal-grid .pr-medal:nth-child(4){animation-delay:.12s;} .pr-medal-grid .pr-medal:nth-child(5){animation-delay:.16s;} .pr-medal-grid .pr-medal:nth-child(n+6){animation-delay:.2s;}
+  .chat-chips .chat-chip{animation:msgEnter .3s var(--ease-out) backwards;}
+  .chat-chips .chat-chip:nth-child(2){animation-delay:.06s;} .chat-chips .chat-chip:nth-child(3){animation-delay:.12s;} .chat-chips .chat-chip:nth-child(n+4){animation-delay:.18s;}
+  #runIdle, #runActive, #runSummary{animation:rdPanelIn .24s ease-out;}
+  #runSummary > .card, #runSummary > .btn{animation:cardIn .28s var(--ease-out) backwards;}
+  #runSummary > :nth-child(2){animation-delay:.04s;} #runSummary > :nth-child(3){animation-delay:.08s;} #runSummary > :nth-child(4){animation-delay:.12s;} #runSummary > :nth-child(n+5){animation-delay:.16s;}
+  .rd-count.counting{opacity:1;}
+  @media (prefers-reduced-motion:reduce){ .choice, .day-pill, .lang-pill, .btn{transition:none;} .wearbar > div, .pr-medal-grid .pr-medal, .chat-chips .chat-chip, #runIdle, #runActive, #runSummary, #runSummary > *{animation:none !important;} }
   /* El detalle de una carrera entra con un deslizado corto en vez de aparecer de golpe */
   #run-detail-modal{animation:rdOpen .24s var(--ease-out);}
   @keyframes rdOpen{from{opacity:0; transform:translateY(16px) scale(.985);} to{opacity:1; transform:none;}}
