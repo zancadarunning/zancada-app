@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-07T00:45:07Z';
+const APP_VERSION = '2026-12-07T01:12:13Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -8038,6 +8038,7 @@ function buildWeeklyRecapMessage(weekPlan, weekStartIso, diffWeeks){
   // la usa la pantalla de Logros para no perder un hito ya conseguido cuando la racha
   // en curso se corta.
   state.bestStreakWeeks = Math.max(state.bestStreakWeeks||0, state.streakWeeks);
+  try{ checkAchievementUnlocks(); }catch(e){}   // si la racha cruzó un hito (2, 4, 8, 12 o 26 semanas), se festeja con la pantalla de logro
   if(pausedNow && !(metGoal && !brokeStreak)){
     msg += ' ' + t('coach_streak_paused', {n: state.streakWeeks||0});
   }
@@ -16683,10 +16684,58 @@ function checkNewPR(run){
   const prev = getPersonalRecords(run.id)[bucket.key];
   if(prev && prev.durationSec <= run.durationSec) return;
   state.chat.push({role:'coach', text: t('coach_new_pr_'+bucket.key, {time: fmtTime(run.durationSec)}), ts:Date.now(), noAi:true});
+  const prSay = t('coach_new_pr_'+bucket.key, {time: fmtTime(run.durationSec)});
   renderChat();
   showToast(t('pr_toast_new', {label: t('pr_label_'+bucket.key), time: fmtTime(run.durationSec)}), 'success');
   celebrate();
   haptic(40);
+  queueAchievementCelebration({title: t('pr_label_'+bucket.key), sub: t('ach_cel_pr_sub', {time: fmtTime(run.durationSec)}), say: prSay});
+}
+
+/* ---- Festejo de un logro: pantalla con la medalla y Zonda que lo celebra ----
+   Cada logro nuevo (distancia total, cantidad de carreras, marca personal o racha de semanas) muestra esta pantalla y Zonda lo festeja con su mensaje, el
+   mismo que va al chat. Si se desbloquean varios a la vez, se muestran de a uno. */
+const achQueue = [];
+let achShowing = false;
+function getAchQueue(){ return achQueue; }   // para las pruebas
+function queueAchievementCelebration(item){
+  try{
+    if(!item) return;
+    achQueue.push(item);
+    if(!achShowing) achTimer(showNextAchievement, 450);   // un momento después de guardar la carrera, para que no se pise con lo que se esté cerrando
+  }catch(e){}
+}
+// Temporizador que no mantiene vivo el proceso (en las pruebas) y se puede reintentar pocas veces
+function achTimer(fn, ms){ const id = setTimeout(fn, ms); if(id && typeof id === 'object' && id.unref) id.unref(); return id; }
+let achRetries = 0;
+function showNextAchievement(){
+  try{
+    const el = document.getElementById('ach-celebrate');
+    if(!el || !achQueue.length){ achShowing = false; return; }
+    // a mitad de una carrera, o sin haber terminado de configurar la cuenta, no se interrumpe: se reintenta enseguida
+    if(!state.onboarded){ achQueue.length = 0; achShowing = false; return; }
+    if(typeof tracker !== 'undefined' && tracker && tracker.running){ achShowing = false; if(++achRetries <= 30) achTimer(showNextAchievement, 8000); return; }
+    achRetries = 0;
+    achShowing = true;
+    const it = achQueue.shift();
+    document.getElementById('ach-cel-medal').innerHTML = '<span class="mdl">' + MEDAL_SVG + '</span>';
+    document.getElementById('ach-cel-title').textContent = it.title;
+    document.getElementById('ach-cel-sub').textContent = it.sub || '';
+    document.getElementById('ach-cel-say').textContent = it.say || '';
+    document.getElementById('ach-cel-zonda').innerHTML = emptyZondaHtml();
+    el.style.display = 'block';
+    try{ celebrate(); haptic(40); }catch(e){}
+  }catch(e){ achShowing = false; }
+}
+function closeAchCelebrate(){
+  const el = document.getElementById('ach-celebrate');
+  hideOverlayEl(el);
+  achShowing = false;
+  if(achQueue.length) achTimer(showNextAchievement, 450);
+}
+function openAchFromCelebrate(){
+  closeAchCelebrate();
+  try{ showView('perfil'); openAchievements(); }catch(e){}
 }
 /* ---- Logros (pantalla de hitos) ---- */
 // Hitos de distancia total, cantidad de carreras y constancia (racha de semanas
@@ -16756,16 +16805,31 @@ function checkAchievementUnlocks(){
     const id = 'dist_'+km;
     if(totalKm >= km && !state.notifiedAchievements.includes(id)){
       state.notifiedAchievements.push(id);
-      newlyUnlocked.push({key:'coach_achievement_distance', vars:{label: `${fmtDist(km,0)} ${distUnit()}`}});
+      newlyUnlocked.push({key:'coach_achievement_distance', vars:{label: `${fmtDist(km,0)} ${distUnit()}`}, title: `${fmtDist(km,0)} ${distUnit()}`, sub: t('ach_section_distance')});
     }
   });
   ACH_RUN_COUNT.forEach(n=>{
     const id = 'runs_'+n;
     if(totalRuns >= n && !state.notifiedAchievements.includes(id)){
       state.notifiedAchievements.push(id);
-      newlyUnlocked.push({key:'coach_achievement_runs', vars:{n}});
+      newlyUnlocked.push({key:'coach_achievement_runs', vars:{n}, title: t('ach_badge_runs_label', {n}), sub: t('ach_section_runs')});
     }
   });
+  // Racha de semanas: solo la pantalla de festejo y la frase de Zonda (el aviso del chat ya lo da el resumen semanal). La primera vez que esto corre, las rachas que ya
+  // estaban cumplidas se marcan como vistas en silencio, para no festejar de golpe lo de antes.
+  const bestStreak = Math.max(state.bestStreakWeeks||0, state.streakWeeks||0);
+  const streakUnlocked = [];
+  let streakSeededNow = false;
+  if(!state.notifiedAchievements.includes('streak_seeded')){
+    state.notifiedAchievements.push('streak_seeded');
+    ACH_STREAK_WEEKS.forEach(n => { if(bestStreak >= n) state.notifiedAchievements.push('streak_' + n); });
+    streakSeededNow = true;
+  } else {
+    ACH_STREAK_WEEKS.forEach(n => {
+      const id = 'streak_' + n;
+      if(bestStreak >= n && !state.notifiedAchievements.includes(id)){ state.notifiedAchievements.push(id); streakUnlocked.push(n); }
+    });
+  }
   // Primera vez que corre esto para esta cuenta (recién actualizó a esta versión): alguien
   // con meses de historial real puede tener ya varias medallas cruzadas de antes -- sin este
   // corte, la primera carrera después de actualizar dispararía un festejo (y un mensaje de
@@ -16773,8 +16837,13 @@ function checkAchievementUnlocks(){
   // festejar nada retroactivo; a partir de la próxima carrera, cualquier medalla realmente
   // nueva sí avisa.
   if(isFirstCheck){ persist(); return; }
-  if(!newlyUnlocked.length) return;
-  newlyUnlocked.forEach(a=>{ state.chat.push({role:'coach', text: t(a.key, a.vars), ts:Date.now(), noAi:true}); });
+  if(streakSeededNow && !newlyUnlocked.length) persist();
+  if(!newlyUnlocked.length && !streakUnlocked.length) return;
+  newlyUnlocked.forEach(a=>{
+    state.chat.push({role:'coach', text: t(a.key, a.vars), ts:Date.now(), noAi:true});
+    queueAchievementCelebration({title: a.title, sub: a.sub, say: t(a.key, a.vars)});
+  });
+  streakUnlocked.forEach(n => queueAchievementCelebration({title: t('ach_badge_streak_label', {n}), sub: t('ach_section_streak'), say: t('coach_achievement_streak', {n})}));
   renderChat();
   celebrate();
   persist();
