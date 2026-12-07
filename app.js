@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-07T12:38:11Z';
+const APP_VERSION = '2026-12-07T12:43:53Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -10034,8 +10034,10 @@ function planLabelBodyRaw(d){
   return {type:t('type_'+d.typeKey), desc};
 }
 // Estado vacío con Zonda (mismos ojos y color que el resto de la app, sin ids para poder repetirse en la página)
+let zondaSeq = 0;   // ids de degradado propios por dibujo (uno oculto no debe dejar sin volumen a los demás)
 function emptyZondaHtml(){
-  return '<span class="empty-zonda" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="mascot-body" cx="32" cy="32" r="28" fill="var(--hivis)"/><path class="mascot-eye" d="M21.5 25.5 a2.5 2.5 0 0 1 5 0 v9 a2.5 2.5 0 0 1 -5 0 z"/><path class="mascot-eye" d="M37.5 25.5 a2.5 2.5 0 0 1 5 0 v9 a2.5 2.5 0 0 1 -5 0 z"/></svg></span>';
+  const sh = 'zSheen' + (++zondaSeq), sd = 'zShade' + zondaSeq;
+  return '<span class="empty-zonda" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><radialGradient id="' + sh + '" cx="34%" cy="26%" r="46%"><stop offset="0%" stop-color="#fff" stop-opacity=".8"/><stop offset="45%" stop-color="#fff" stop-opacity=".28"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="' + sd + '" cx="38%" cy="32%" r="72%"><stop offset="52%" stop-color="#3A5200" stop-opacity="0"/><stop offset="80%" stop-color="#3A5200" stop-opacity=".2"/><stop offset="100%" stop-color="#2A3C00" stop-opacity=".55"/></radialGradient></defs><circle class="mascot-body" cx="32" cy="32" r="28" fill="var(--hivis)"/><circle cx="32" cy="32" r="28" fill="url(#' + sd + ')"/><circle cx="32" cy="32" r="28" fill="url(#' + sh + ')"/><ellipse class="mascot-glint" cx="21.5" cy="16.5" rx="6" ry="3.4" transform="rotate(-36 21.5 16.5)" fill="#fff" opacity=".7"/><path class="mascot-eye" d="M21.5 25.5 a2.5 2.5 0 0 1 5 0 v9 a2.5 2.5 0 0 1 -5 0 z"/><path class="mascot-eye" d="M37.5 25.5 a2.5 2.5 0 0 1 5 0 v9 a2.5 2.5 0 0 1 -5 0 z"/></svg></span>';
 }
 // Planes guardados antes de quitar los guiones largos todavía los traen en su texto: se limpian al mostrarlos (el dato guardado no se toca)
 function stripLongDash(str){ return typeof str === 'string' ? str.replace(/\s+—\s+/g, ', ').replace(/—/g, ', ') : str; }
