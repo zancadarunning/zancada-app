@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-07T15:07:17Z';
+const APP_VERSION = '2026-12-07T15:43:35Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -5212,7 +5212,7 @@ function applyGoalsChangeNow(){
       } else {
         const factor = remaining / freshSum;
         // scaleDayAmount: además de la distancia reescala repeticiones y minutos (plan por tiempo) para que la sesión no contradiga su propia descripción
-        freshDays.forEach(d=>{ scaleDayAmount(d, factor, true); });
+        freshDays.forEach(d=>{ scaleDayAmount(d, factor, true); merged[merged.indexOf(d)] = fitIntervalsToTime([d], state.profile)[0]; });
       }
     }
   }
@@ -9060,7 +9060,7 @@ function generatePlan(p, weekNumber, weekStartDate){
     const maxOther = Math.max(0, ...kmDays.filter(d => d.typeKey !== 'long' && d.typeKey !== 'rest').map(d => d.dist || 0));
     if(L && L.dist < maxOther) L.dist = Math.ceil(maxOther * 10) / 10;
   }
-  return applyLevelTestDay(applyEventRaceNeighbors(applyGoalRaceDay(capSessionLengths(kmDays, p, cutback && !phaseInfo.active ? 0.75 : 1), p, weekStartDate, phaseInfo), p, weekStartDate), p, weekStartDate, beginner);
+  return applyLevelTestDay(applyEventRaceNeighbors(applyGoalRaceDay(fitIntervalsToTime(capSessionLengths(kmDays, p, cutback && !phaseInfo.active ? 0.75 : 1), p), p, weekStartDate, phaseInfo), p, weekStartDate), p, weekStartDate, beginner);
 }
 /* ================= TEST DE NIVEL + PLAN POR TIEMPO PROPIO =================
    Dos cosas que se agregaron juntas porque se apoyan una en la otra:
@@ -9840,7 +9840,30 @@ function planDurationMin(d, profile){
   const rwMin = runWalkMinutes(d.runWalk);
   if(rwMin > 0) return rwMin;
   const pace = estimateBasePaceMinPerKm(profile);
-  return Math.max(5, Math.round((d.dist*pace)/5)*5);
+  return Math.max(5, Math.round((d.dist*pace + intervalRecoveryMin(d))/5)*5);
+}
+// Minutos de trote entre repeticiones de unas series por distancia (no están en d.dist; las cuestas y el fartlek sí los incluyen). Un día con el texto ya fijo no tiene d.interval: se leen del texto.
+function intervalRecoveryMin(d){
+  if(!d || d.typeKey !== 'intervals') return 0;
+  const iv = d.interval && d.interval.repMeters ? d.interval : parseRepsFromDesc(d.desc);
+  if(!iv || !iv.repMeters) return 0;
+  return (Number(iv.reps) || 0) * (Number(iv.recoveryMin) || (Number(iv.recSec) || 0) / 60);
+}
+// Con un límite de minutos por sesión, las series por distancia pierden repeticiones hasta que calentamiento, repeticiones, recuperaciones y vuelta a la calma entren (mínimo 4 repeticiones).
+function fitIntervalsToTime(days, p){
+  const available = Number(p && p.availableMinPerSession) || 0;
+  if(!(available > 0)) return days;
+  const pace = estimateBasePaceMinPerKm(p);
+  return days.map(d => {
+    if(!d || d.typeKey !== 'intervals' || d.custom || d.durMin > 0 || !d.interval || !d.interval.repMeters) return d;
+    const wc = warmCoolMinutes(d);
+    const perRep = d.interval.repMeters / 1000 * pace + (Number(d.interval.recoveryMin) || 0);
+    if(!wc || !(perRep > 0)) return d;
+    const reps = Math.max(4, Math.floor((available - wc.warm - wc.cool) / perRep + 1e-9));
+    if(reps >= d.interval.reps) return d;
+    const interval = Object.assign({}, d.interval, {reps});
+    return Object.assign({}, d, {interval, dist: intervalActualKm(interval)});
+  });
 }
 function fmtDurationShort(sec){
   sec = Math.max(15, Math.round(sec/15)*15);
