@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-07T01:15:27Z';
+const APP_VERSION = '2026-12-07T12:38:11Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -16691,7 +16691,15 @@ function checkNewPR(run){
   showToast(t('pr_toast_new', {label: t('pr_label_'+bucket.key), time: fmtTime(run.durationSec)}), 'success');
   celebrate();
   haptic(40);
-  queueAchievementCelebration({title: t('pr_label_'+bucket.key), sub: t('ach_cel_pr_sub', {time: fmtTime(run.durationSec)}), say: prSay});
+  const prLabel = t('pr_label_'+bucket.key), prTime = fmtTime(run.durationSec);
+  const gainSec = prev ? prev.durationSec - run.durationSec : 0;
+  const prInText = lang === 'de' ? prLabel : prLabel.toLowerCase().replace('k', 'K');   // "media maratón" dentro de la frase; "5K" queda igual
+  queueAchievementCelebration({
+    kicker: t('ach_cel_k_pr'), title: prTime, label: prLabel,
+    facts: prev ? [{v: fmtTime(prev.durationSec), l: t('ach_cel_l_prev')}, {v: '−' + fmtTime(gainSec), l: t('ach_cel_l_gain')}]
+                : [{v: achDate(run.date), l: t('ach_cel_l_firstpr')}],
+    say: prev ? t('ach_cel_say_pr_better', {time: prTime, label: prInText, gain: fmtTime(gainSec)}) : t('ach_cel_say_pr_first', {time: prTime, label: prInText})
+  });
 }
 
 /* ---- Festejo de un logro: pantalla con la medalla y Zonda que lo celebra ----
@@ -16710,6 +16718,34 @@ function queueAchievementCelebration(item){
 // Temporizador que no mantiene vivo el proceso (en las pruebas) y se puede reintentar pocas veces
 function achTimer(fn, ms){ const id = setTimeout(fn, ms); if(id && typeof id === 'object' && id.unref) id.unref(); return id; }
 let achRetries = 0;
+// El número grande sube desde cero hasta su valor (solo si es un entero y no hay "reducir movimiento")
+function achCountUp(el, n, finalText){
+  try{
+    if(!(n > 1) || typeof requestAnimationFrame !== 'function') return;
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t0 = performance.now(), dur = 900;
+    const step = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      el.textContent = p >= 1 ? finalText : String(Math.max(1, Math.round(n * (1 - Math.pow(1 - p, 3)))));
+      if(p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }catch(e){}
+}
+// Fecha corta para el festejo ("12 oct" / "12 oct 2025" si es de otro año)
+function achDate(d){
+  try{
+    const dt = new Date(d); if(isNaN(dt)) return '';
+    const o = {day:'numeric', month:'short'};
+    if(dt.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+    return dt.toLocaleDateString(LOCALE_MAP[lang], o).replace(/\./g, '');
+  }catch(e){ return ''; }
+}
+function achFirstRunDate(){
+  let best = null;
+  (state.runs||[]).forEach(r => { const x = new Date(r.date); if(!isNaN(x) && (best === null || x < best)) best = x; });
+  return best ? achDate(best) : '';
+}
 function showNextAchievement(){
   try{
     const el = document.getElementById('ach-celebrate');
@@ -16721,8 +16757,23 @@ function showNextAchievement(){
     achShowing = true;
     const it = achQueue.shift();
     document.getElementById('ach-cel-medal').innerHTML = '<span class="mdl">' + MEDAL_SVG + '</span>';
-    document.getElementById('ach-cel-title').textContent = it.title;
-    document.getElementById('ach-cel-sub').textContent = it.sub || '';
+    document.getElementById('ach-cel-kicker').textContent = it.kicker || it.sub || '';
+    document.getElementById('ach-cel-title').innerHTML = '<span class="ach-cel-num" id="ach-cel-num"></span>' + (it.unit ? '<span class="ach-cel-unit"></span>' : '');
+    const unitEl = el.querySelector('.ach-cel-unit'); if(unitEl) unitEl.textContent = it.unit;
+    const numEl = document.getElementById('ach-cel-num');
+    numEl.textContent = it.title;
+    numEl.style.fontSize = String(it.title).length > 5 ? '84px' : (String(it.title).length > 3 ? '104px' : '');
+    achCountUp(numEl, it.count, it.title);
+    document.getElementById('ach-cel-sub').textContent = it.label || '';
+    const factsEl = document.getElementById('ach-cel-facts');
+    factsEl.innerHTML = '';
+    (it.facts || []).forEach(f => {
+      const c = document.createElement('div'); c.className = 'ach-cel-fact';
+      const v = document.createElement('b'); v.textContent = f.v;
+      const l = document.createElement('span'); l.textContent = f.l;
+      c.appendChild(v); c.appendChild(l); factsEl.appendChild(c);
+    });
+    factsEl.style.display = (it.facts || []).length ? '' : 'none';
     document.getElementById('ach-cel-say').textContent = it.say || '';
     document.getElementById('ach-cel-zonda').innerHTML = emptyZondaHtml();
     el.style.display = 'block';
@@ -16807,14 +16858,18 @@ function checkAchievementUnlocks(){
     const id = 'dist_'+km;
     if(totalKm >= km && !state.notifiedAchievements.includes(id)){
       state.notifiedAchievements.push(id);
-      newlyUnlocked.push({key:'coach_achievement_distance', vars:{label: `${fmtDist(km,0)} ${distUnit()}`}, title: `${fmtDist(km,0)} ${distUnit()}`, sub: t('ach_section_distance')});
+      newlyUnlocked.push({key:'coach_achievement_distance', vars:{label: `${fmtDist(km,0)} ${distUnit()}`}, kicker: t('ach_section_distance'), title: fmtDist(km,0), unit: distUnit(), count: Number(km), label: t('ach_cel_l_total'),
+        facts: [{v: totalRuns, l: t('ach_cel_l_runs')}, {v: achFirstRunDate(), l: t('ach_cel_l_since')}],
+        say: t('ach_cel_say_distance', {label: `${fmtDist(km,0)} ${distUnit()}`, n: totalRuns, date: achFirstRunDate()})});
     }
   });
   ACH_RUN_COUNT.forEach(n=>{
     const id = 'runs_'+n;
     if(totalRuns >= n && !state.notifiedAchievements.includes(id)){
       state.notifiedAchievements.push(id);
-      newlyUnlocked.push({key:'coach_achievement_runs', vars:{n}, title: t('ach_badge_runs_label', {n}), sub: t('ach_section_runs')});
+      newlyUnlocked.push({key:'coach_achievement_runs', vars:{n}, kicker: t('ach_section_runs'), title: String(n), count: n, label: t('ach_cel_l_runs_hero'),
+        facts: [{v: `${fmtDist(totalKm,0)} ${distUnit()}`, l: t('ach_cel_l_total_km')}, {v: achFirstRunDate(), l: t('ach_cel_l_first')}],
+        say: t('ach_cel_say_runs', {n, date: achFirstRunDate()})});
     }
   });
   // Racha de semanas: solo la pantalla de festejo y la frase de Zonda (el aviso del chat ya lo da el resumen semanal). La primera vez que esto corre, las rachas que ya
@@ -16843,9 +16898,9 @@ function checkAchievementUnlocks(){
   if(!newlyUnlocked.length && !streakUnlocked.length) return;
   newlyUnlocked.forEach(a=>{
     state.chat.push({role:'coach', text: t(a.key, a.vars), ts:Date.now(), noAi:true});
-    queueAchievementCelebration({title: a.title, sub: a.sub, say: t(a.key, a.vars)});
+    queueAchievementCelebration(a);
   });
-  streakUnlocked.forEach(n => queueAchievementCelebration({title: t('ach_badge_streak_label', {n}), sub: t('ach_section_streak'), say: t('coach_achievement_streak', {n})}));
+  streakUnlocked.forEach(n => queueAchievementCelebration({kicker: t('ach_section_streak'), title: String(n), count: n, label: t('ach_cel_l_weeks'), say: t('ach_cel_say_streak', {n})}));
   renderChat();
   celebrate();
   persist();
