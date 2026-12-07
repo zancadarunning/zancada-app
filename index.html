@@ -470,6 +470,18 @@
   @keyframes barReveal{from{clip-path:inset(0 100% 0 0);} to{clip-path:inset(0 0 0 0);}}
   .rd-stat-tile, .stat-box, .hist-pace-strip i{animation:cardIn .3s var(--ease-out) backwards;}
   @media (prefers-reduced-motion:reduce){ .overlay.ov-closing, #run-detail-modal.ov-closing, input[aria-invalid="true"], .plan-fold.open, .fold-card.open > .pred-body, .rd-chart-area, .rd-chart-line, .rd-score-arc, .pace-bar-fill, .rd-stat-tile, .stat-box, .hist-pace-strip i{animation:none !important;} :where(button, summary, .tap-pad, [role="button"]){transition:none;} }
+  /* Cuarta tanda: anillo de zonas, selección con rebote, pantallas de ingreso, rótulo de semana e imágenes con fundido */
+  .rd-donut-ring{animation:donutIn .7s var(--ease-out) backwards;}
+  @keyframes donutIn{from{opacity:0; transform:rotate(-120deg) scale(.7);}}
+  nav.tabbar button.active svg{animation:navPop .35s var(--ease-spring);}
+  @keyframes navPop{0%{transform:scale(.8);} 60%{transform:scale(1.12);} 100%{transform:scale(1);}}
+  .day-pill.active, .choice.active, .lang-pill.active, .hist-chip.on, .trend-range-btn.on{animation:selPop .24s var(--ease-spring);}
+  @keyframes selPop{0%{transform:scale(.94);} 100%{transform:scale(1);}}
+  #login > *, #signup > *, #confirm-email > *, #recovery-set-password > *{animation:cardIn .3s var(--ease-out) backwards;}
+  #login > :nth-child(2), #signup > :nth-child(2), #confirm-email > :nth-child(2), #recovery-set-password > :nth-child(2){animation-delay:.04s;} #login > :nth-child(3), #signup > :nth-child(3), #confirm-email > :nth-child(3), #recovery-set-password > :nth-child(3){animation-delay:.08s;} #login > :nth-child(n+4), #signup > :nth-child(n+4), #confirm-email > :nth-child(n+4), #recovery-set-password > :nth-child(n+4){animation-delay:.12s;}
+  #plan-week-info.swap{animation:rdPanelIn .22s ease-out;}
+  .hist-map img.img-in, .avatar-big img.img-in, .rd-map-ph img.img-in, .idle-map-wrap img.img-in{animation:rdPanelIn .35s ease-out;}
+  @media (prefers-reduced-motion:reduce){ .rd-donut-ring, nav.tabbar button.active svg, .day-pill.active, .choice.active, .lang-pill.active, .hist-chip.on, .trend-range-btn.on, #login > *, #signup > *, #confirm-email > *, #recovery-set-password > *, #plan-week-info.swap, .hist-map img.img-in, .avatar-big img.img-in, .rd-map-ph img.img-in, .idle-map-wrap img.img-in{animation:none !important;} }
   /* El detalle de una carrera entra con un deslizado corto en vez de aparecer de golpe */
   #run-detail-modal{animation:rdOpen .24s var(--ease-out);}
   @keyframes rdOpen{from{opacity:0; transform:translateY(16px) scale(.985);} to{opacity:1; transform:none;}}
