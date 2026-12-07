@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-07T00:38:24Z';
+const APP_VERSION = '2026-12-07T00:45:07Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -19556,13 +19556,9 @@ async function shareRunImage(runId){
 function runShareDateText(r){
   return new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {weekday:'short', day:'numeric', month:'short'}).replace(/\./g, '').toUpperCase();
 }
-// Fechas del período de Tendencias: "30 NOV – 6 DIC" (1 semana y 1 mes) o "JUL 2026 – DIC 2026" (6 meses)
-function trendDateRangeText(range){
-  const {cur} = trendWindow(range);
-  const start = new Date(cur + 'T12:00:00'), end = new Date();
-  const f = range === '6m' ? {month:'short', year:'numeric'} : {day:'numeric', month:'short'};
-  const fmt = d => d.toLocaleDateString(LOCALE_MAP[lang], f).replace(/\./g, '').toUpperCase();
-  return fmt(start) + ' \u2013 ' + fmt(end);
+// Nombre del período de Tendencias para la imagen: "ESTA SEMANA", "ESTE MES" o "6 MESES"
+function trendPeriodShareText(range){
+  return t('share_period_' + range).toUpperCase();
 }
 function shareSheetRevoke(){
   if(!shareSheetState) return;
@@ -19572,7 +19568,7 @@ function shareSheetRevoke(){
 function openTrendShareSheet(){
   const range = trendRange;
   const tot = trendTotals(range);
-  openShareSheet(null, {km: fmtDist(tot.km, tot.km < 100 ? 1 : 0), dateText: trendDateRangeText(range)});
+  openShareSheet(null, {km: fmtDist(tot.km, tot.km < 100 ? 1 : 0), dateText: trendPeriodShareText(range)});
 }
 function openShareSheet(r, trend){
   const el = document.getElementById('share-sheet-modal');
@@ -19734,11 +19730,13 @@ function drawShareStyle(ctx, W, H, style, km, unit, date){
     ctx.fillText(date, W * 0.82, y);
   } else if(style === 'k'){
     // la marca girada a lo largo del borde izquierdo y el número grande a la derecha
+    // al girar la letra, su altura queda hacia la izquierda: la línea base va a 330 px del borde para que ni la parte de arriba de las letras se salga
     ctx.save();
-    ctx.translate(150, 1500); ctx.rotate(-Math.PI / 2);
+    ctx.translate(330, 1650); ctx.rotate(-Math.PI / 2);
     ctx.textAlign = 'left'; ctx.fillStyle = '#D6FF3F';
     ctx.shadowColor = 'rgba(214,255,63,0.55)'; ctx.shadowBlur = 26;
-    ctx.font = '400 330px ' + BEBAS; ctx.fillText('ZANCADA', 0, 0);
+    shareFitFont(ctx, 'ZANCADA', BEBAS, '400', 300, 1300);
+    ctx.fillText('ZANCADA', 0, 0);
     ctx.restore();
     ctx.textAlign = 'right'; ctx.fillStyle = '#EDEFEF';
     shareFitFont(ctx, km, MONO, '700', 230, W - 460);

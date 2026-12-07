@@ -38,7 +38,7 @@ test('totales del período: kilómetros, carreras y tiempo de lo que cae dentro 
 
 test('Compartir de Tendencias abre la hoja de estilos con el rango elegido y las imágenes ya no dibujan la pista', () => {
   assert.ok(APP.includes('data-on-click="openTrendShareSheet()"'));
-  assert.ok(APP.includes('function openTrendShareSheet(){') && APP.includes('trendDateRangeText(range)'));
+  assert.ok(APP.includes('function openTrendShareSheet(){') && APP.includes('trendPeriodShareText(range)'));
   assert.ok(!APP.includes('drawTrackEmblem'));
 });
 

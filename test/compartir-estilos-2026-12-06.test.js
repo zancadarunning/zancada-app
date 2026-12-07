@@ -9,7 +9,7 @@ const APP = read('app.js');
 
 test('la hoja ofrece los mismos cuatro estilos para una carrera y para Tendencias, y cada uno tiene nombre en los 6 idiomas', () => {
   assert.ok(APP.includes("const SHARE_STYLE_KEYS = ['a', 'd', 'f', 'k'];"));
-  assert.ok(APP.includes('openShareSheet(null, {km: fmtDist(tot.km, tot.km < 100 ? 1 : 0), dateText: trendDateRangeText(range)})'));
+  assert.ok(APP.includes('openShareSheet(null, {km: fmtDist(tot.km, tot.km < 100 ? 1 : 0), dateText: trendPeriodShareText(range)})'));
   assert.ok(APP.includes('? (k => buildShareStyleBlob(k, trend.km, distUnit().toUpperCase(), trend.dateText, \'\'))'));
   for (const l of ['es', 'en', 'pt', 'fr', 'it', 'de']) {
     const loc = read('locales/' + l + '.js');
@@ -24,12 +24,31 @@ test('el resumen al terminar una carrera abre la misma hoja de estilos', () => {
   assert.ok(cuerpo.includes('openShareSheet(r);') && !cuerpo.includes('buildShareImageBlob'));
 });
 
-test('fechas: una carrera ("DOM 6 DIC") y el período de Tendencias (días para 1 semana y 1 mes, meses con año para 6 meses)', () => {
+test('fechas: una carrera ("DOM 6 DIC") y el nombre del período en Tendencias ("ESTA SEMANA", "ESTE MES", "6 MESES")', () => {
   const app = loadApp();
   assert.match(app.runShareDateText({ date: '2026-12-06T12:00:00' }), /^[A-ZÁÉÍÓÚ]{2,4},? 6 [A-ZÁÉÍÓÚ]{3,4}$/);
-  app.state.runs = [];
-  assert.match(app.trendDateRangeText('1w'), /^\d{1,2} [A-ZÁÉÍÓÚ]{3,4} \u2013 \d{1,2} [A-ZÁÉÍÓÚ]{3,4}$/);
-  assert.match(app.trendDateRangeText('6m'), /^[A-ZÁÉÍÓÚ]{3,4} \d{4} \u2013 [A-ZÁÉÍÓÚ]{3,4} \d{4}$/);
+  assert.equal(app.trendPeriodShareText('1w'), 'ESTA SEMANA');
+  assert.equal(app.trendPeriodShareText('1m'), 'ESTE MES');
+  assert.equal(app.trendPeriodShareText('6m'), '6 MESES');
+  for (const l of ['es', 'en', 'pt', 'fr', 'it', 'de']) {
+    const loc = read('locales/' + l + '.js');
+    for (const k of ['1w', '1m', '6m']) assert.match(loc, new RegExp('share_period_' + k + ':"[^"]{3,}"'), l + ' ' + k);
+  }
+});
+
+test('el cartel vertical (k) deja la línea base a 330 px del borde y ajusta el largo, para que la marca girada no se corte', () => {
+  assert.ok(APP.includes('ctx.translate(330, 1650); ctx.rotate(-Math.PI / 2);'));
+  assert.ok(APP.includes("shareFitFont(ctx, 'ZANCADA', BEBAS, '400', 300, 1300);"));
+  // con un contexto de canvas falso: la letra más alta (330 * 0,9) a la izquierda de la línea base no pasa del borde
+  const app = loadApp();
+  const calls = [];
+  const ctx = { font: '', fillStyle: '', textAlign: '', shadowColor: '', shadowBlur: 0, save(){}, restore(){}, translate(x, y){ calls.push(['t', x, y]); }, rotate(){}, measureText(t){ return { width: String(t).length * 100 }; }, fillText(t){ calls.push(['f', t, ctx.font]); } };
+  app.drawShareStyle(ctx, 1080, 1920, 'k', '50,3', 'KM', 'ESTE MES');
+  const tr = calls.find(c => c[0] === 't');
+  const marca = calls.find(c => c[0] === 'f' && c[1] === 'ZANCADA');
+  const size = Number(/(\d+)px/.exec(marca[2])[1]);
+  assert.ok(tr[1] - size * 0.9 >= 0, 'la parte de arriba de las letras queda dentro de la imagen (x = ' + (tr[1] - size * 0.9) + ')');
+  assert.ok(tr[2] - 7 * 100 >= 0 || size < 300, 'el largo cabe de abajo hacia arriba');
 });
 
 test('cada estilo dibuja solo ZANCADA, los kilómetros, la unidad y la fecha (sin tiempo, ritmo, recorrido ni pista)', () => {
