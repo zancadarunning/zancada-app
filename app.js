@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-07T00:29:40Z';
+const APP_VERSION = '2026-12-07T00:38:24Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -180,6 +180,33 @@ function applyStaticTranslations(){
   if(langSummaryEl) langSummaryEl.textContent = LANG_DISPLAY[lang] || lang;
 }
 let latestRequestedLang = null;
+// Un solo fundido de toda la pantalla al cambiar algo que redibuja todo (idioma, unidades); sin View Transitions o con "reducir movimiento", se aplica al instante
+function withFade(fn){
+  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if(!reduced && typeof document.startViewTransition === 'function'){
+    try{ document.startViewTransition(fn); return; }catch(e){}
+  }
+  fn();
+}
+// Las tarjetas que están más abajo de la pantalla aparecen con un fundido al llegar a la vista (las visibles al abrir no se tocan, y una red de seguridad las muestra a los 2,5 s)
+let srObserver = null;
+function initScrollReveal(view){
+  try{
+    if(!view || typeof IntersectionObserver !== 'function') return;
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if(!srObserver) srObserver = new IntersectionObserver(entries => entries.forEach(en => {
+      if(en.isIntersecting){ en.target.classList.remove('sr-hide'); srObserver.unobserve(en.target); }
+    }), {rootMargin: '0px 0px -6% 0px', threshold: 0.04});
+    const vh = window.innerHeight || 800;
+    const hidden = [];
+    view.querySelectorAll('.card:not(.swipe-content), .swipe-item').forEach(el => {
+      if(el.classList.contains('sr-seen')) return;
+      el.classList.add('sr-seen');
+      if(el.getBoundingClientRect().top > vh * 0.92){ el.classList.add('sr-hide'); srObserver.observe(el); hidden.push(el); }
+    });
+    if(hidden.length) setTimeout(() => hidden.forEach(el => { try{ el.classList.remove('sr-hide'); srObserver.unobserve(el); }catch(e){} }), 2500);
+  }catch(e){}
+}
 async function setLang(code){
   // ensureLocaleLoaded no hace nada si ese idioma ya está en memoria (el inicial, o uno
   // que ya se haya pedido antes en esta misma sesión) -- el fetch solo pasa la primera
@@ -192,6 +219,7 @@ async function setLang(code){
   // pisar la elección real más reciente. Si ya no somos el pedido más nuevo, no aplicamos nada.
   if(latestRequestedLang !== code) return;
   lang = code; state.lang = code;
+  withFade(() => {
   applyStaticTranslations();
   populateOnboardDays();
   renderSportChips('ob');
@@ -199,6 +227,9 @@ async function setLang(code){
     // el nombre de la carrera objetivo se guarda ya escrito en el plan: al cambiar de idioma se vuelve a escribir (si no, seguia en el idioma viejo)
     if(state.profile && Array.isArray(state.plan)) state.plan.forEach(d => { if(d && d.raceDay && d.raceEventName) d.raceEventName = t('plan_goal_race_name', { dist: String(state.profile.goal || '').toUpperCase() }); });
     renderAll(); renderHistory(); renderZones(); renderPerfilDays(); renderPerfilCrossTraining(); persist();
+  }
+  });
+  if(state.onboarded){
     translateCustomPlanTexts(code);
     // Mismo motivo que en handleSignUp: sincronizamos el idioma al user_metadata de
     // Supabase Auth para que los emails de autenticación lo puedan usar. Es best-effort
@@ -4666,7 +4697,8 @@ document.getElementById('units-toggle').addEventListener('click', e=>{
   const c=e.target.closest('.choice'); if(!c) return;
   [...document.getElementById('units-toggle').children].forEach(x=>x.classList.remove('active')); c.classList.add('active');
   state.profile.units = c.dataset.v;
-  renderAll(); renderHistory(); persist();
+  withFade(() => { renderAll(); renderHistory(); });
+  persist();
 });
 const THEME_KEY = 'zancada_theme';
 // El tema es una preferencia del dispositivo, no un dato del corredor -- vive en
@@ -13916,6 +13948,7 @@ async function showView(v){
   document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
   setTimeout(updateHeaderTitle, 0);
   // la lista del Historial entra escalonada al abrir la pestaña (no en cada redibujo, para que escribir en el buscador no la parpadee)
+  if(v === 'perfil' || v === 'history' || v === 'plan' || v === 'inicio'){ setTimeout(() => initScrollReveal(document.getElementById('view-' + v)), 80); }
   if(v === 'history'){ const hl = document.getElementById('history-list'); if(hl && hl.classList){ hl.classList.add('list-enter'); setTimeout(() => { try{ hl.classList.remove('list-enter'); }catch(e){} }, 900); } }
   document.getElementById('view-'+v).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b=>{ const on = b.dataset.view===v; b.classList.toggle('active', on); if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
