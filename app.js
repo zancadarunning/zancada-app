@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-06T20:47:39Z';
+const APP_VERSION = '2026-12-07T00:29:40Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -6082,6 +6082,13 @@ if(typeof document !== 'undefined'){
   });
 }
 // Cierra una ventana (modal) con una salida corta de 0,18 s en vez de hacerla desaparecer de golpe; con "reducir movimiento" se cierra al instante
+// Las imágenes de mapas y de la foto de perfil aparecen con un fundido cuando terminan de cargar (el evento "load" no sube por el árbol: se escucha en la fase de captura)
+document.addEventListener('load', e => {
+  try{
+    const img = e.target;
+    if(img && img.tagName === 'IMG' && img.closest && img.closest('.hist-map, .avatar-big, .rd-map-ph, .idle-map-wrap')) img.classList.add('img-in');
+  }catch(err){}
+}, true);
 function hideOverlayEl(el){
   if(!el) return;
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -11329,6 +11336,7 @@ function navigateWeek(delta){
   viewingWeekOffset += delta;
   haptic(10);
   renderPlan();
+  { const wl = document.getElementById('plan-week-info'); if(wl && wl.classList){ wl.classList.remove('swap'); void wl.offsetWidth; wl.classList.add('swap'); } }   // el rótulo "Semana N" cambia con un fundido
   const list = document.getElementById('plan-list');
   list.classList.remove('plan-slide-left','plan-slide-right');
   void list.offsetWidth;
@@ -19183,7 +19191,7 @@ function buildDonutCSS(zoneMinutes){
     stops.push(`${zoneColorVar(z)} ${(acc*360).toFixed(1)}deg ${((acc+frac)*360).toFixed(1)}deg`);
     acc += frac;
   });
-  return `<div style="width:96px; height:96px; border-radius:50%; background:conic-gradient(${stops.join(',')}); flex-shrink:0; position:relative;">
+  return `<div class="rd-donut-ring" style="width:96px; height:96px; border-radius:50%; background:conic-gradient(${stops.join(',')}); flex-shrink:0; position:relative;">
     <div style="position:absolute; inset:18px; border-radius:50%; background:var(--asphalt-2);"></div>
   </div>`;
 }
