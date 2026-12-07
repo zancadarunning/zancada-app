@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-07T01:12:13Z';
+const APP_VERSION = '2026-12-07T01:15:27Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -15388,6 +15388,7 @@ function isLightThemeNow(){
   return a === 'light' || (a !== 'dark' && !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
 }
 // Ancho en px CSS de la miniatura de una carrera (la tarjeta ocupa el ancho de la pantalla menos los márgenes)
+const HIST_MAP_H = 160;   // alto de la previsualización del mapa en cada tarjeta del Historial (antes 108)
 function histMapCssWidth(){ return Math.max(280, Math.min(640, Math.round((window.innerWidth || 400) - 34))); }
 // Las miniaturas se piden con attribution=false (sin el cartel de créditos grande dibujado en la imagen; el logo de Mapbox se mantiene, es obligatorio) y el crédito va como texto chico en la tarjeta (ver .hist-map::after en index.html), como permite la documentación de Mapbox.
 // Miniatura del recorrido (API de imágenes estáticas de Mapbox). Mejoras de calidad: se pide al tamaño real de la tarjeta y en retina (@2x, así no se estira),
@@ -15409,7 +15410,8 @@ function buildHistMapStaticUrl(r, width, height){
   const w = Math.min(1280, Math.round(width)), h = Math.min(1280, Math.round(height));
   const retina = dpr > 1.25 ? '@2x' : '';
   // mismo mapa claro de siempre (streets) y el mismo trazo verde oscuro, en cualquier tema
-  return `https://api.mapbox.com/styles/v1/mapbox/${MAPBOX_STYLE}/static/path-3+0B5D2E-1(${encoded})/auto/${w}x${h}${retina}?padding=22,28,22,28&attribution=false&access_token=${MAPBOX_TOKEN}`;
+  // el trazo lleva un borde blanco debajo (contrasta con calles y parques) y es más grueso; menos margen para que la ruta ocupe más del mapa
+  return `https://api.mapbox.com/styles/v1/mapbox/${MAPBOX_STYLE}/static/path-7+FFFFFF-0.95(${encoded}),path-4+0B5D2E-1(${encoded})/auto/${w}x${h}${retina}?padding=16,22,16,22&attribution=false&access_token=${MAPBOX_TOKEN}`;
 }
 // Carreras cuya marca no deja mandar el recorrido a terceros: a Mapbox se le pide solo el mapa de la zona (un centro redondeado a ~10 m y un zoom, lo mismo que ya revelan los cuadros del mapa del detalle)
 // y el recorrido se dibuja encima acá, con la misma proyección (Web Mercator, mosaicos de 512 px). Devuelve null si no hay puntos válidos.
@@ -15444,7 +15446,7 @@ function histMapInnerHtml(r, width, height){
   const imgAttrs = 'loading="lazy" alt="" decoding="async" data-on-load="this.classList.add(\'loaded\')" data-on-error="this.style.display=\'none\'"';
   if(isRestrictedRun(r)){
     const v = restrictedMapView(r.points, width, height);
-    if(v) return '<img class="hist-map-img" src="' + v.url + '" ' + imgAttrs + '><svg class="hist-map-route" viewBox="0 0 ' + v.w + ' ' + v.h + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="' + v.path + '"/><circle cx="' + v.start[0].toFixed(1) + '" cy="' + v.start[1].toFixed(1) + '" r="4"/></svg>';
+    if(v) return '<img class="hist-map-img" src="' + v.url + '" ' + imgAttrs + '><svg class="hist-map-route" viewBox="0 0 ' + v.w + ' ' + v.h + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="casing" d="' + v.path + '"/><path d="' + v.path + '"/><circle cx="' + v.start[0].toFixed(1) + '" cy="' + v.start[1].toFixed(1) + '" r="4"/></svg>';
   }
   return routeSketchSvg(r.points) + '<img class="hist-map-img" src="' + buildHistMapStaticUrl(r, width, height) + '" ' + imgAttrs + '>';
 }
@@ -17960,7 +17962,7 @@ function renderHistory(){
   const trendsCard = `<div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <span class="info-row"><h3 style="margin:0;" data-i18n="hist_trends">${t('hist_trends')}</h3>${infoBtnHtml('trends')}</span>
-      <button class="tap-pad" data-on-click="openTrendShareSheet()" style="background:none; border:1.5px solid var(--asphalt-4); color:var(--hivis-text); font-size:12px; cursor:pointer; padding:5px 9px; border-radius:6px; display:flex; align-items:center; gap:5px; font-weight:700; flex-shrink:0;">${t('hist_share')}</button>
+      <button class="hist-share-btn" aria-label="${t('hist_share')}" title="${t('hist_share')}" data-on-click="openTrendShareSheet()">${ICONS.share}</button>
     </div>
     <div class="trend-range" role="group">${['1w','1m','6m'].map(k=>`<button type="button" class="trend-range-btn${trendRange===k?' on':''}" aria-pressed="${trendRange===k}" data-on-click="setTrendRange('${k}')">${t('trend_range_'+k)}</button>`).join('')}</div>
     <div class="stat-row-divided">
@@ -18025,7 +18027,7 @@ function renderHistory(){
       <div class="swipe-action-delete" role="button" tabindex="0" aria-label="${t('aria_delete')}" data-on-click="deleteRun('${r.id}')"><span class="icon-sq" style="width:20px; height:20px;">${ICONS.trash}</span></div>
       <div class="card hist-card swipe-content" data-on-click="openRunDetail('${r.id}')" style="cursor:pointer;">
         ${runHeadlineName(r) ? `<div class="hist-race">${escapeHtml(runHeadlineName(r))}</div>` : ''}<div class="hist-top"><span class="hist-when"><span class="hist-day">${dateStr}</span>${(r.manual || sourceBadgeHtml(r.source, false, r)) ? `<span class="hist-date">${r.manual? `<span class="tag tag-asfalto">${t('hist_manual_tag')}</span>`:''}${sourceBadgeHtml(r.source, false, r)}</span>` : ''}</span><span class="hist-top-right"><span class="hist-time">${fmtRunClock(r.durationSec)}</span><button class="hist-share-btn" aria-label="${t('hist_share')}" title="${t('hist_share')}" data-on-click="event.stopPropagation(); shareRunImage('${r.id}')">${ICONS.share}</button></span></div>
-        ${hasMap ? `<div class="hist-map" data-run-id="${r.id}">${histMapInnerHtml(r, histMapCssWidth(), 108)}</div>` : ''}
+        ${hasMap ? `<div class="hist-map" data-run-id="${r.id}">${histMapInnerHtml(r, histMapCssWidth(), HIST_MAP_H)}</div>` : ''}
         <div class="stat-row-divided">
           <div class="stat-cell"><div class="n">${fmtDist(r.distanceKm)}</div><div class="l">${distUnit()}</div></div>
           <div class="stat-cell"><div class="n">${fmtPace(paceMin)}</div><div class="l">${t('run_pace_word')}</div></div>
