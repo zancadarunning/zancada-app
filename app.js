@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-07T12:43:53Z';
+const APP_VERSION = '2026-12-07T15:07:17Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -7549,7 +7549,7 @@ function applyEventRaceNeighbors(days, p, weekStartDate){
   const start = parsePhaseIso(weekStartDate), race = parsePhaseIso(ev.date);
   if(!start || !race) return days;
   const idx = Math.round((race - start) / 86400000);
-  if(idx < 0 || idx > 6 || !days[idx]) return days;
+  if(idx < 0 || idx > 8) return days;   // 7 y 8: carrera el lunes o martes siguiente, que alcanza al fin de esta semana
   const pace = estimateBasePaceMinPerKm(p);
   const shortEasy = d => {
     if(!d || d.typeKey === 'rest' || d.typeKey === 'test' || (d.typeKey !== 'easy' && !GOAL_RACE_HEAVY.includes(d.typeKey))) return d;
@@ -7564,9 +7564,9 @@ function applyEventRaceNeighbors(days, p, weekStartDate){
     return o;
   };
   const out = days.slice();
-  if(idx > 0 && GOAL_RACE_HEAVY.includes(out[idx - 1].typeKey)) out[idx - 1] = shortEasy(out[idx - 1]);
+  if(out[idx - 1] && GOAL_RACE_HEAVY.includes(out[idx - 1].typeKey)) out[idx - 1] = shortEasy(out[idx - 1]);
   // una tirada larga a 48 horas de la carrera tampoco: pasa a rodaje corto (el resto de las sesiones de ese día no se toca)
-  if(idx > 1 && out[idx - 2].typeKey === 'long') out[idx - 2] = shortEasy(out[idx - 2]);
+  if(out[idx - 2] && out[idx - 2].typeKey === 'long') out[idx - 2] = shortEasy(out[idx - 2]);
   for(let i = idx + 1; i < out.length; i++) out[i] = shortEasy(out[i]);
   return out;
 }
@@ -10681,6 +10681,7 @@ function applyReturnPlan(){
   }
   state.plan = preserveLivedDays(state.plan, generatePlan(p, state.weekNumber || 1));
   state.breakAdjLastRunMs = info.last;
+  state.breakAdjFactor = null;   // un factor de una pausa anterior haria descontar otra vez esta (ver el rollover)
   state.chat.push({role: 'coach', text: t('return_done_msg'), ts: Date.now()});
   renderChat();
   renderAll();
@@ -12104,6 +12105,7 @@ function applyPainReturn(entry, base){
   p.currentWeeklyKm = Math.max(5, Math.round(base));
   p.weeklyKm = calcWeeklyKm(p);
   state.plan = preserveLivedDays(state.plan, generatePlan(p, state.weekNumber || 1));
+  state.breakAdjFactor = null;
   state.breakAdjLastRunMs = lastRunTimeMs();     // que no aparezca además el aviso de "volver de una pausa"
   state.chat.push({role: 'coach', text: t('painreturn_done_msg'), ts: Date.now()});
   renderChat();
@@ -16302,7 +16304,10 @@ function scaleDayAmount(d, factor, oneDecimal){
     d.runWalk.reps = Math.max(1, Math.round(d.runWalk.reps*factor));
     d.durMin = Math.max(1, Math.round(d.runWalk.reps*((d.runWalk.runSec||0) + (d.runWalk.walkSec||0))/60));
   } else if(d.durMin > 0){
-    d.durMin = Math.max(5, Math.round(d.durMin*factor));
+    // con repeticiones por tiempo, los minutos salen de las que quedan (no de escalar el total: no coincidían)
+    const iv = !d.custom && d.interval;
+    const cycleSec = !iv ? 0 : iv.repSec > 0 ? iv.repSec + (iv.recSec || 0) : ((iv.workMin || 0) + (iv.restMin || 0)) * 60;
+    d.durMin = Math.max(5, Math.round(cycleSec > 0 ? iv.reps*cycleSec/60 : d.durMin*factor));
   }
 }
 // Deja el texto de un día YA resuelto (tipo y descripción con los números reales) y lo marca custom: así ninguna regeneración del plan lo pisa. Marcar custom
@@ -19103,7 +19108,9 @@ function scoreRunAgainstPlan(run, d, date){
   if(!run || !d || !(d.dist > 0)) return null;
   const byTime = !!(d.timeBased && isTimeMode()) || !!(d.durMin > 0 && isTimeMode());
   const wcMin = warmCoolMinutes(d);
-  const plannedKmTotal = Number(d.dist) + (wcMin ? (wcMin.warm + wcMin.cool) / Math.max(4, estimateBasePaceMinPerKm(state.profile) * 1.1) : 0);   // los km de calentamiento y vuelta a la calma, a ritmo suave
+  const iv = d.typeKey === 'intervals' && d.interval && d.interval.repMeters ? d.interval : null;
+  const recMin = iv ? (Number(iv.reps) || 0) * (Number(iv.recoveryMin) || (Number(iv.recSec) || 0) / 60) : 0;   // en series por distancia el trote de recuperación tampoco está en d.dist
+  const plannedKmTotal = Number(d.dist) + ((wcMin ? wcMin.warm + wcMin.cool : 0) + recMin) / Math.max(4, estimateBasePaceMinPerKm(state.profile) * 1.1);   // calentamiento, vuelta a la calma y recuperaciones, a ritmo suave
   // "Cuánto se hizo" se mide contra el tramo principal (correr solo eso, o eso más el calentamiento y la vuelta a la calma, es 100 %); pasarse se mide contra el total con el calentamiento y la vuelta a la calma: si no, 35 min contra 25 "se pasaba".
   const planned = byTime ? planDurationMin(d) : Number(d.dist);
   const plannedTotal = byTime ? planTotalMinutes(d) : plannedKmTotal;
@@ -21769,6 +21776,7 @@ function applyPlanChange(input){
       if(rwNext){ override.runWalk = {reps: rwNext.reps, runSec: rwNext.runSec, walkSec: rwNext.walkSec}; override.durMin = rwNext.durMin; if(rwNext.km) override.dist = rwNext.km; }
       else override.runWalk = undefined;
     }
+    if(isTimeMode()) override.timeBased = true;   // sin esto, un dia que era de descanso iba al reloj por distancia
     const zone = resolveZone(input.zona);
     if(zone!==null) override.zone = zone;
     if(input.terreno) override.terrain = input.terreno;
@@ -21816,6 +21824,7 @@ function applyPlanChange(input){
     if(rwNow){ d.runWalk = {reps: rwNow.reps, runSec: rwNow.runSec, walkSec: rwNow.walkSec}; d.durMin = rwNow.durMin; if(rwNow.km) d.dist = rwNow.km; }
     else delete d.runWalk;
   }
+  if(isTimeMode()) d.timeBased = true;   // sin esto, un dia que era de descanso iba al reloj por distancia
   const zone = resolveZone(input.zona);
   if(zone!==null) d.zone = zone;
   const customInterval = resolveCustomInterval(input);
@@ -22002,7 +22011,7 @@ function applyVolumeAdjust(input){
         // la calma duplicaría esa envoltura la próxima vez que algo (Plan, Inicio, etc.)
         // llame a planLabel() sobre este mismo día, que para entonces ya quedó custom:true.
         const c = JSON.parse(JSON.stringify(d));
-        scaleDayAmount(c, factor, false);
+        scaleDayAmount(c, factor, true);
         const lbl = c.custom ? {type:c.type, desc:c.desc} : planLabelBody(c);
         // Mismo motivo que en applyPlanChange (ver su comentario sobre esta misma rama):
         // getNextWeekPlan() arma este día de cero cada vez con Object.assign({}, d, ov, ...),
@@ -22034,7 +22043,7 @@ function applyVolumeAdjust(input){
     if(d.dist>0 && !isDayLocked(d.day) && !isFixedSessionDay(d, state.weekStart, di)){
       touchedCount++;
       // escalar primero y recién después congelar el texto: así la descripción lleva las repeticiones y los minutos YA reducidos
-      scaleDayAmount(d, factor, false);
+      scaleDayAmount(d, factor, true);
       freezeDayText(d);
     }
   });
