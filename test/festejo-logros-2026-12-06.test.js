@@ -11,17 +11,18 @@ const HTML = read('index.html');
 test('la pantalla de festejo existe con medalla, título, frase de Zonda y botones; textos en 6 idiomas', () => {
   for (const id of ['ach-celebrate', 'ach-cel-medal', 'ach-cel-title', 'ach-cel-sub', 'ach-cel-zonda', 'ach-cel-say']) assert.ok(HTML.includes('id="' + id + '"'), id);
   assert.ok(HTML.includes('data-on-click="closeAchCelebrate()"') && HTML.includes('data-on-click="openAchFromCelebrate()"'));
-  assert.match(HTML, /\.ach-cel-medal \.mdl\{width:132px;[^}]*animation:medalPop/);
+  for (const id of ['ach-cel-kicker', 'ach-cel-facts']) assert.ok(HTML.includes('id="' + id + '"'), id);
+  assert.match(HTML, /\.ach-cel-num\{font-size:128px/);
   for (const l of ['es', 'en', 'pt', 'fr', 'it', 'de']) {
     const loc = read('locales/' + l + '.js');
-    for (const k of ['ach_cel_kicker', 'ach_cel_ok', 'ach_cel_see', 'ach_cel_pr_sub', 'coach_achievement_streak']) assert.match(loc, new RegExp(k + ':"[^"]{3,}"'), l + ' ' + k);
+    for (const k of ['ach_cel_ok', 'ach_cel_see', 'ach_cel_k_pr', 'ach_cel_say_distance', 'ach_cel_say_runs', 'ach_cel_say_streak', 'ach_cel_say_pr_first', 'ach_cel_say_pr_better']) assert.match(loc, new RegExp(k + ':"[^"]{3,}"'), l + ' ' + k);
   }
 });
 
 test('cada logro nuevo (distancia, carreras, racha y marca personal) encola su festejo; los mensajes del chat siguen sin ir a la IA', () => {
-  assert.ok(APP.includes('queueAchievementCelebration({title: a.title, sub: a.sub, say: t(a.key, a.vars)});'));
-  assert.ok(APP.includes("streakUnlocked.forEach(n => queueAchievementCelebration({title: t('ach_badge_streak_label', {n})"));
-  assert.ok(APP.includes("queueAchievementCelebration({title: t('pr_label_'+bucket.key)"));
+  assert.ok(APP.includes('queueAchievementCelebration(a);'));
+  assert.ok(APP.includes("streakUnlocked.forEach(n => queueAchievementCelebration({kicker: t('ach_section_streak')"));
+  assert.ok(APP.includes("kicker: t('ach_cel_k_pr'), title: prTime"));
   assert.ok(APP.includes("t(a.key, a.vars), ts:Date.now(), noAi:true"));
   assert.ok(APP.includes('try{ checkAchievementUnlocks(); }catch(e){}   // si la racha cruzó un hito'));
 });
@@ -39,6 +40,9 @@ test('al cruzar un hito de distancia se encola el festejo y se sigue mandando el
   const item = app.getAchQueue()[app.getAchQueue().length - 1];
   assert.match(item.title, /50/);
   assert.ok(item.say && item.say.length > 5);
+  assert.equal(item.unit, 'km');
+  assert.equal(item.facts.length, 2, 'datos reales: carreras y desde cuándo');
+  assert.ok(!/[{}]|\p{Extended_Pictographic}/u.test(item.say), 'sin huecos sin rellenar ni emojis');
   assert.ok(app.state.chat.some(m => m.noAi === true), 'el mensaje de Zonda va marcado para que no llegue a la IA');
   const n = app.getAchQueue().length;
   app.checkAchievementUnlocks();
