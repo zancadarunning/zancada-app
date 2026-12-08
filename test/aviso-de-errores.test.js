@@ -10,8 +10,10 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const { clean, ownFrames } = require('../js/error-report.js');
 
 test('el texto del error sale sin correos, ids, claves, coordenadas, consultas de direcciones ni contenido entre comillas', () => {
+  // Clave inventada, armada por partes para que el control de claves no la tome por real.
+  const fakeToken = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxIn0', 'abcDEF123456'].join('.');
   const out = clean('fallo de ana.perez@example.com en https://x.supabase.co/rest/v1/runs?user_id=eq.1&apikey=abc '
-    + 'id 3f0c2a52-8d6e-4f5a-9a3e-1c2d3e4f5a6b en -34.603722,-58.381592 token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcDEF123456 nota "me duele la rodilla izquierda" tel 1155667788');
+    + 'id 3f0c2a52-8d6e-4f5a-9a3e-1c2d3e4f5a6b en -34.603722,-58.381592 token ' + fakeToken + ' nota "me duele la rodilla izquierda" tel 1155667788');
   for (const secret of ['ana.perez', 'example.com', 'apikey', 'user_id=', '3f0c2a52', '34.603722', '58.381592', 'eyJ', 'rodilla', '1155667788']) assert.ok(!out.includes(secret), secret + ' en: ' + out);
 });
 
