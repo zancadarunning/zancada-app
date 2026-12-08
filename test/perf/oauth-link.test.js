@@ -65,7 +65,7 @@ test('GET (la marca nos devuelve a la persona): no vincula nada, solo responde l
     // fuera de Android, sigue directo a /conectar
     const web = fakeRes();
     await handler({ method: 'GET', query: { code: 'abc', state }, headers: { 'user-agent': 'Mozilla/5.0 (iPhone)' } }, web);
-    assert.match(web.html, /\/conectar\?p=strava&code=abc&state=/);
+    assert.match(web.html, /\/conectar\?p=strava&amp;code=abc&amp;state=/);
     assert.ok(!/intent:\/\//.test(web.html));
   } finally { net.restore(); }
 });

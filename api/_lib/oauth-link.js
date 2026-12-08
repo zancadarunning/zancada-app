@@ -39,8 +39,8 @@ a.btn{display:block;margin:14px auto 0;max-width:320px;padding:15px 22px;border-
 a.sub{display:block;margin-top:18px;color:#8b9296;font-size:14px}</style></head><body><div>
 <h1 style="font-size:22px;margin:0 0 8px">Terminando de conectar…</h1>
 <p style="color:#8b9296;margin:0 0 6px">Vuelve a Zancada para completar la conexión.</p>
-${android ? `<a class="btn" href="${esc(intent)}">Abrir Zancada</a><a class="sub" href="${esc(web)}">Continuar en la web</a>` : `<a class="btn" href="${esc(web)}">Continuar</a>`}
-</div><script>(function(){var a=${android ? 'true' : 'false'};var u=${JSON.stringify(android ? intent : web)};try{if(a){window.location.href=u;}else{window.location.replace(u);}}catch(e){}})();</script></body></html>`;
+${android ? `<a class="btn" id="oauth-return" href="${esc(intent)}">Abrir Zancada</a><a class="sub" href="${esc(web)}">Continuar en la web</a>` : `<a class="btn" id="oauth-return" href="${esc(web)}">Continuar</a>`}
+</div><script src="/js/oauth-return.js"></script></body></html>`;
 }
 
 // legacyHandler(req, res): el callback de siempre (verifica el state, intercambia el code, guarda los tokens y responde con un
