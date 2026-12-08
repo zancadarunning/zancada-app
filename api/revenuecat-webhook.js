@@ -12,11 +12,80 @@
 const crypto = require('crypto');
 const { entitlementFromEvent } = require('./_lib/revenuecat-event');
 const { fetchWithTimeout } = require('./_lib/fetch-with-timeout');
+const { entitlementFromRow } = require('./entitlement');
 const { withSentry, reportError, reportSecurityEvent } = require('./_lib/sentry');
 
 function secretMatches(auth, secret) {
   const a = Buffer.from(String(auth || '')), b = Buffer.from('Bearer ' + secret);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Condición de orden que evalúa la base: solo se toca una fila cuyo último aviso aplicado no es más nuevo que este.
+function patchUrl(base, userId, eventMs) {
+  return `${base}/rest/v1/entitlements?user_id=eq.${encodeURIComponent(userId)}&or=(last_event_ms.is.null,last_event_ms.lte.${encodeURIComponent(String(Math.floor(eventMs)))})`;
+}
+
+// Devuelve true/false según haya actualizado una fila, o null si la base falló.
+async function patchIfNewer(base, headers, userId, eventMs, changes) {
+  const r = await fetchWithTimeout(patchUrl(base, userId, eventMs), { method: 'PATCH', headers: Object.assign({}, headers, { Prefer: 'return=representation' }), body: JSON.stringify(changes) }, 8000);
+  if (!r.ok) { console.error('revenuecat-webhook: no se pudo guardar el plan (HTTP ' + r.status + ')'); return null; }
+  const out = await r.json();
+  return Array.isArray(out) && out.length > 0;
+}
+
+// Escritura atómica y en orden (dos avisos casi simultáneos no se pisan):
+//   1) se actualiza la fila SOLO si el último aviso aplicado no es más nuevo que este;
+//   2) si no había fila, se inserta (sin pisar una fila que apareció en el medio);
+//   3) si el insert no escribió nada, otro aviso creó la fila justo ahora: se reintenta el paso 1 una vez (si no, un aviso NUEVO se descartaría por error);
+//   4) si tampoco así, la fila tiene un aviso más nuevo y este se descarta.
+// Devuelve 'applied' | 'stale' | 'gone' (la cuenta ya no existe) | 'fail'.
+async function writeRow(base, headers, row) {
+  let done = await patchIfNewer(base, headers, row.user_id, row.last_event_ms, row);
+  if (done === null) return 'fail';
+  if (done) return 'applied';
+  const ins = await fetchWithTimeout(`${base}/rest/v1/entitlements?on_conflict=user_id`, {
+    method: 'POST',
+    headers: Object.assign({}, headers, { Prefer: 'resolution=ignore-duplicates,return=representation' }),
+    body: JSON.stringify(row)
+  }, 8000);
+  // 409 = la cuenta ya no existe (se borró): no hay a quién asignarle el plan y reintentar no sirve
+  if (ins.status === 409) return 'gone';
+  if (!ins.ok) { console.error('revenuecat-webhook: no se pudo guardar el plan (HTTP ' + ins.status + ')'); return 'fail'; }
+  const inserted = await ins.json();
+  if (Array.isArray(inserted) && inserted.length) return 'applied';
+  done = await patchIfNewer(base, headers, row.user_id, row.last_event_ms, row);
+  if (done === null) return 'fail';
+  return done ? 'applied' : 'stale';
+}
+
+// La compra pasó a otra cuenta. Primero se le da el plan al destino y recién después se le quita al origen: si algo falla en el medio, RevenueCat reintenta y nadie queda sin lo que pagó.
+// Solo se mueve lo comprado en una tienda: un plan puesto a mano (source 'manual', ver sql/entitlements_gift_existing.sql) no es una compra y queda donde está.
+// Devuelve false si la base falló.
+async function moveEntitlement(base, headers, move) {
+  const ids = move.from.concat(move.to).map(encodeURIComponent).join(',');
+  const r = await fetchWithTimeout(`${base}/rest/v1/entitlements?user_id=in.(${ids})&select=user_id,plan,status,source,product_id,expires_at,last_event_ms`, { headers }, 8000);
+  if (!r.ok) { console.error('revenuecat-webhook: no se pudo leer el plan (HTTP ' + r.status + ')'); return false; }
+  const rows = await r.json();
+  const now = Date.now();
+  const until = (row) => (row.expires_at ? Date.parse(row.expires_at) : Infinity);
+  const movable = (Array.isArray(rows) ? rows : []).filter((row) => move.from.indexOf(row.user_id) !== -1
+    && row.source && row.source !== 'manual'
+    && !(Number(row.last_event_ms) > move.eventMs)
+    && entitlementFromRow(row, now).active).sort((a, b) => until(b) - until(a));
+  if (!movable.length) return true;
+
+  const best = movable[0], target = move.to[0];
+  const current = target && rows.find((row) => row.user_id === target);
+  const keepsOwn = current && entitlementFromRow(current, now).active && until(current) >= until(best);
+  if (target && !keepsOwn) {
+    const result = await writeRow(base, headers, { user_id: target, plan: best.plan, status: best.status, source: best.source, product_id: best.product_id, expires_at: best.expires_at, last_event_ms: move.eventMs, updated_at: new Date(now).toISOString() });
+    if (result === 'fail') return false;
+  }
+  for (const row of movable) {
+    const done = await patchIfNewer(base, headers, row.user_id, move.eventMs, { status: 'expired', expires_at: new Date(now).toISOString(), last_event_ms: move.eventMs, updated_at: new Date(now).toISOString() });
+    if (done === null) return false;
+  }
+  return true;
 }
 
 const handler = withSentry(async (req, res) => {
@@ -34,37 +103,15 @@ const handler = withSentry(async (req, res) => {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
   const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
-  const row = decision.row;
   try {
-    // Escritura atómica y en orden (dos avisos casi simultáneos no se pisan):
-    //   1) se actualiza la fila SOLO si el último aviso aplicado no es más nuevo que este (la condición la evalúa la base);
-    //   2) si no había fila, se inserta (sin pisar una fila que apareció en el medio);
-    //   3) si el insert no escribió nada, otro aviso creó la fila justo ahora: se reintenta el paso 1 una vez (si no, un aviso NUEVO se descartaría por error);
-    //   4) si tampoco así, la fila tiene un aviso más nuevo y este se descarta.
-    const uid = encodeURIComponent(row.user_id);
-    const patchUrl = `${base}/rest/v1/entitlements?user_id=eq.${uid}&or=(last_event_ms.is.null,last_event_ms.lte.${encodeURIComponent(String(Math.floor(row.last_event_ms)))})`;
-    const patchIfNewer = async () => {
-      const r = await fetchWithTimeout(patchUrl, { method: 'PATCH', headers: Object.assign({}, headers, { Prefer: 'return=representation' }), body: JSON.stringify(row) }, 8000);
-      if (!r.ok) { console.error('revenuecat-webhook: no se pudo guardar el plan (HTTP ' + r.status + ')'); return { fail: true }; }
-      const out = await r.json();
-      return { applied: Array.isArray(out) && out.length > 0 };
-    };
-    let w = await patchIfNewer();
-    if (w.fail) { res.status(500).json({ error: 'Error interno' }); return; }
-    if (w.applied) { res.status(200).json({ ok: true }); return; }
-    const ins = await fetchWithTimeout(`${base}/rest/v1/entitlements?on_conflict=user_id`, {
-      method: 'POST',
-      headers: Object.assign({}, headers, { Prefer: 'resolution=ignore-duplicates,return=representation' }),
-      body: JSON.stringify(row)
-    }, 8000);
-    // 409 = la cuenta ya no existe (se borró): no hay a quién asignarle el plan y reintentar no sirve
-    if (ins.status === 409) { res.status(200).json({ ok: true, ignored: true }); return; }
-    if (!ins.ok) { console.error('revenuecat-webhook: no se pudo guardar el plan (HTTP ' + ins.status + ')'); res.status(500).json({ error: 'Error interno' }); return; }
-    const inserted = await ins.json();
-    if (Array.isArray(inserted) && inserted.length) { res.status(200).json({ ok: true }); return; }
-    w = await patchIfNewer();
-    if (w.fail) { res.status(500).json({ error: 'Error interno' }); return; }
-    res.status(200).json(w.applied ? { ok: true } : { ok: true, stale: true });
+    if (decision.action === 'transfer') {
+      if (!(await moveEntitlement(base, headers, decision))) { res.status(500).json({ error: 'Error interno' }); return; }
+      res.status(200).json({ ok: true });
+      return;
+    }
+    const result = await writeRow(base, headers, decision.row);
+    if (result === 'fail') { res.status(500).json({ error: 'Error interno' }); return; }
+    res.status(200).json(result === 'applied' ? { ok: true } : result === 'gone' ? { ok: true, ignored: true } : { ok: true, stale: true });
   } catch (e) {
     await reportError(e, { where: 'revenuecat-webhook' }).catch(() => {});
     console.error('revenuecat-webhook: error al guardar el plan');

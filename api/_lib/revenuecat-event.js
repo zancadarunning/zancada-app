@@ -11,6 +11,7 @@
 //   - CANCELLATION: salvo reembolso (CUSTOMER_SUPPORT), apagar la renovación NO corta el acceso: sigue hasta que vence lo ya pagado.
 //   - BILLING_ISSUE -> "grace": sigue con acceso hasta el fin del período de gracia.
 //   - EXPIRATION y pausa -> vencido.
+//   - TRANSFER -> el plan comprado pasa de la cuenta de origen a la de destino (ver api/revenuecat-webhook.js).
 //   - Sandbox (pruebas de Google Play) solo cuenta si se habilita a propósito.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,6 +31,14 @@ function entitlementFromEvent(event, opts) {
   const type = String(event.type || '');
   if (type === 'TEST') return { action: 'ignore', reason: 'prueba de RevenueCat' };
   if (String(event.environment || 'PRODUCTION').toUpperCase() === 'SANDBOX' && !o.allowSandbox) return { action: 'ignore', reason: 'sandbox deshabilitado' };
+  // TRANSFER (la compra pasó a otra cuenta) no trae app_user_id: solo las listas de origen y destino.
+  if (type === 'TRANSFER') {
+    const ids = (list) => (Array.isArray(list) ? list : []).map(String).filter((id) => UUID.test(id)).map((id) => id.toLowerCase()).slice(0, 10);
+    const to = ids(event.transferred_to);
+    const from = ids(event.transferred_from).filter((id) => to.indexOf(id) === -1);
+    if (!from.length) return { action: 'ignore', reason: 'transferencia sin cuenta de origen' };
+    return { action: 'transfer', from, to, eventMs: Number.isFinite(Number(event.event_timestamp_ms)) ? Math.floor(Number(event.event_timestamp_ms)) : nowMs };
+  }
   const userId = String(event.app_user_id || '');
   if (!UUID.test(userId)) return { action: 'ignore', reason: 'usuario anonimo o con id inesperado' };
 
