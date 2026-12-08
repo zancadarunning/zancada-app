@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-07T15:43:35Z';
+const APP_VERSION = '2026-12-08T17:25:22Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11474,7 +11474,7 @@ function buildSessionSheetHtml(c){
   if(d.dist > 0 && !isEventDay){
     const z = state.profile.hrZones;
     if(d.zone) chips += `<span class="zone-chip zone-${d.zone}">${t('zone_word')} ${d.zone}</span>${infoBtnHtml('zones')}`;
-    chips += `<span class="ss-chip">${isTimeMode() ? planTotalMinutes(d) : planDurationMin(d)} ${t('time_unit_min')}</span><span class="ss-chip">${fmtDist(d.dist, 1)} ${distUnit()}</span>`;
+    chips += `<span class="ss-chip">${planTotalMinutes(d)} ${t('time_unit_min')}</span><span class="ss-chip">${fmtDist(d.dist, 1)} ${distUnit()}</span>`;
     if(d.zone && z && z[d.zone]) chips += `<span class="ss-chip mono">${z[d.zone].min}-${z[d.zone].max} bpm</span>`;
   }
   let blocks = '';
@@ -19178,7 +19178,7 @@ function renderRunPlanScore(r){
   if(sc.hrHigh) lines.push(t('score_hr_high'));
   else if(sc.hrOk) lines.push(t('score_hr_ok'));
   const C = 2 * Math.PI * 44, off = (C * (1 - sc.score / 100)).toFixed(1);
-  const chips = `${found.d.zone ? `<span class="zone-chip zone-${found.d.zone}">${t('zone_word')} ${found.d.zone}</span>` : ''}<span class="ss-chip">${isTimeMode() ? planTotalMinutes(found.d) : planDurationMin(found.d)} ${t('time_unit_min')}</span>`;
+  const chips = `${found.d.zone ? `<span class="zone-chip zone-${found.d.zone}">${t('zone_word')} ${found.d.zone}</span>` : ''}<span class="ss-chip">${planTotalMinutes(found.d)} ${t('time_unit_min')}</span>`;
   return `<div class="ss-card rd-score-card">
     <div class="rd-score-head"><span class="rd-score-check" aria-hidden="true">${ICONS.check}</span><span>${t('score_plan')}</span></div>
     <p class="rd-score-title">${title}</p>
