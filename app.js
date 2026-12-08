@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-08T17:25:22Z';
+const APP_VERSION = '2026-12-08T18:45:18Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -6263,11 +6263,25 @@ async function deleteAccount(){
 // el mensaje directo a api/send-feedback.js, que lo reenvía por email. El email del
 // remitente lo saca el backend del propio token de sesión (nunca lo mandamos nosotros
 // desde acá) para que no se pueda falsear mandando cualquier dirección en el body.
-async function sendFeedback(){
-  const textarea = document.getElementById('feedback-message');
+function sendFeedback(){ return postFeedback('feedback-message', 'feedback-send-btn', ''); }
+// Desde el resumen de una carrera: la marca al principio dice de dónde vino el mensaje.
+function sendSummaryFeedback(){ return postFeedback('sum-feedback-message', 'sum-feedback-send-btn', '[Después de una carrera] '); }
+// La pregunta del resumen sale solo en las primeras carreras de una cuenta (la que se está mirando todavía no está guardada).
+const SUMMARY_FEEDBACK_MAX_RUNS = 3;
+function summaryFeedbackDue(savedRuns){ return (savedRuns || []).length < SUMMARY_FEEDBACK_MAX_RUNS; }
+function renderSummaryFeedback(){
+  const card = document.getElementById('sum-feedback-card');
+  if(!card) return;
+  card.style.display = (currentUserId && summaryFeedbackDue(state.runs)) ? '' : 'none';
+  // El resumen se vuelve a dibujar (idioma, unidades): solo se limpia al pasar a otra carrera, para no borrar lo que se está escribiendo.
+  const run = String(tracker.startedAt || '');
+  if(card.dataset.run !== run){ card.dataset.run = run; card.open = false; document.getElementById('sum-feedback-message').value = ''; }
+}
+async function postFeedback(textareaId, buttonId, prefix){
+  const textarea = document.getElementById(textareaId);
   const message = textarea.value.trim();
   if(!message) return;
-  const btn = document.getElementById('feedback-send-btn');
+  const btn = document.getElementById(buttonId);
   const originalText = btn.textContent;
   btn.disabled = true;
   btn.textContent = t('perfil_feedback_sending');
@@ -6277,7 +6291,7 @@ async function sendFeedback(){
     const res = await fetch(apiUrl('/api/send-feedback'), {
       method:'POST',
       headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`},
-      body: JSON.stringify({message})
+      body: JSON.stringify({message: prefix + message})
     });
     if(!res.ok) throw new Error('send-feedback failed');
     textarea.value = '';
@@ -16106,6 +16120,7 @@ function showRunSummaryUI(){
   document.getElementById('sum-cal').textContent = Math.round((state.profile.weight||70)*tracker.distanceKm*1.036);
   { const cad = runAvgCadence(), box = document.getElementById('sum-cad-box'); if(box){ box.style.display = cad ? '' : 'none'; if(cad) document.getElementById('sum-cad').textContent = cad; } }
   updateRunUnitLabels();
+  renderSummaryFeedback();
   const sel = document.getElementById('sum-shoe');
   sel.innerHTML = shoeOptionsHtml();
   // Sin zapatillas cargadas no se pregunta "¿Con qué par corriste?" (era un desplegable con una sola opción que no servía para nada)
