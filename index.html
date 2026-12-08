@@ -4592,6 +4592,18 @@ body{overflow-wrap:break-word;}
       <div class="card hl-card" id="sum-highlight" style="display:none;"><span class="hl-kicker" data-i18n="nav_coach"></span><p id="sum-highlight-text"></p></div>
       <div class="card sum-pr" id="sum-pr" style="display:none;"><span class="sum-pr-medal" id="sum-pr-medal"></span><div><b id="sum-pr-title"></b><span id="sum-pr-sub"></span></div></div>
       <div class="card" id="sum-shoe-card"><h3 id="sum-shoe-label" data-i18n="run_summary_shoe_q"></h3><div class="field" style="margin-top:12px;"><select id="sum-shoe" aria-labelledby="sum-shoe-label"></select></div></div>
+      <!-- Solo en las primeras carreras (ver renderSummaryFeedback en app.js): mismo canal que "Ayúdanos a mejorar" de Perfil, sin salir del resumen. -->
+      <details class="card fold" id="sum-feedback-card" style="display:none;">
+        <summary>
+          <h3 style="margin:0; flex:1;" data-i18n="sum_feedback_title"></h3>
+          <span class="icon-sq fold-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+        </summary>
+        <div class="fold-body">
+          <p class="muted" style="font-size:12px; margin:0;" data-i18n="sum_feedback_hint"></p>
+          <div class="field" style="margin-top:10px;"><textarea id="sum-feedback-message" style="width:100%; font-family:inherit; font-size:16px;" rows="3" maxlength="3900" data-i18n-ph="perfil_feedback_ph" data-i18n-aria="sum_feedback_title"></textarea></div>
+          <button class="btn btn-gray btn-sm" id="sum-feedback-send-btn" style="width:100%; margin-top:6px;" data-i18n="perfil_feedback_send" data-on-click="sendSummaryFeedback()"></button>
+        </div>
+      </details>
       <button class="btn btn-primary" data-i18n="hist_share" data-on-click="shareSummaryRun()"></button>
       <button class="btn btn-gray" style="margin-top:10px;" data-i18n="run_summary_done" data-on-click="closeSummary()"></button>
     </div>
