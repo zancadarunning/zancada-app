@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-08T18:45:18Z';
+const APP_VERSION = '2026-12-08T19:54:12Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -2096,6 +2096,7 @@ async function declineConsentSignOut(){
 }
 async function loadUserAndEnter(user, isRetry){
   currentUserId = user.id;
+  if(window.zancadaErrors) window.zancadaErrors.flush();   // lo que falló antes de iniciar sesión
   try{
     const { data, error } = await supabaseClient.from('app_state').select('data, updated_at').eq('user_id', user.id).maybeSingle();
     if(error) throw error;
@@ -6303,7 +6304,19 @@ async function postFeedback(textareaId, buttonId, prefix){
     btn.textContent = originalText;
   }
 }
+// Fallos de la app (js/error-report.js): solo salen con sesión. false = todavía sin sesión, el aviso queda en espera.
+async function sendClientError(report){
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if(!session) return false;
+  await fetch(apiUrl('/api/client-error'), {
+    method:'POST',
+    headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`},
+    body: JSON.stringify(report)
+  });
+  return true;
+}
 (async function init(){
+  if(window.zancadaErrors) window.zancadaErrors.connect(sendClientError);
   // "Sign in with Apple" solo tiene sentido en la app nativa de iOS (Apple lo exige ahí
   // porque ya ofrecemos login con Google) -- en la web/PWA y en Android el botón queda oculto.
   if(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios'){

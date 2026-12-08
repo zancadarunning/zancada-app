@@ -43,6 +43,8 @@
      tema equivocado apenas abre la app cada vez que el elegido no coincide con el que
      prefiere el sistema. "system"/sin guardar nada no toca el atributo -- lo resuelve
      solo el CSS con prefers-color-scheme (ver applyTheme() en app.js para el resto). -->
+<!-- Antes que todo lo demás para ver también los fallos del arranque (ver js/error-report.js). -->
+<script src="/js/error-report.js"></script>
 <script src="/js/boot-theme.js"></script>
 <!-- Mismo motivo que el bloque de arriba (tema), pero para #splash/#login: ninguno de los
      dos tiene display:none por default en el CSS -- se ocultan recién cuando loadUserAndEnter()
