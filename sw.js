@@ -40,7 +40,7 @@ self.addEventListener('notificationclick', (event) => {
 const SHELL_CACHE = 'zancada-shell-v1';
 const SHELL_FILES = [
   '/', '/app.js', '/manifest.json', '/icon-192.png',
-  '/js/boot-theme.js', '/js/boot-session.js', '/js/boot-styles.js', '/js/boot-splash.js', '/js/boot-locale.js', '/js/ui-events.js',
+  '/js/error-report.js', '/js/boot-theme.js', '/js/boot-session.js', '/js/boot-styles.js', '/js/boot-splash.js', '/js/boot-locale.js', '/js/ui-events.js',
   '/locales/es.js', '/locales/en.js', '/locales/pt.js', '/locales/fr.js', '/locales/it.js', '/locales/de.js',
   '/vendor/fonts/fonts.css', '/vendor/leaflet/leaflet.min.css', '/vendor/leaflet/leaflet.min.js', '/vendor/supabase-js.js'
 ];

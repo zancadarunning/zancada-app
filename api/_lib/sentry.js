@@ -110,4 +110,16 @@ async function reportDiagnostic(message, context) {
   await Sentry.flush(2000).catch(() => {});
 }
 
-module.exports = { Sentry, withSentry, reportError, reportSecurityEvent, reportDiagnostic, scrubBreadcrumb, scrubEvent };
+// Fallos de la app en el teléfono (api/client-error.js). Llega ya limpio y sin datos de la persona. Se agrupa por texto para que un mismo fallo sea un solo aviso.
+async function reportClientError(info) {
+  ensureInit();
+  Sentry.captureMessage('App: ' + info.message, {
+    level: 'error',
+    fingerprint: ['app', info.message],
+    tags: { screen: info.screen || 'ninguna', app_version: info.version || 'desconocida', platform: info.platform },
+    extra: { stack: info.stack }
+  });
+  await Sentry.flush(2000).catch(() => {});
+}
+
+module.exports = { Sentry, withSentry, reportError, reportSecurityEvent, reportClientError, reportDiagnostic, scrubBreadcrumb, scrubEvent };
