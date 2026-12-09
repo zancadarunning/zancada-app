@@ -9,6 +9,7 @@ Base para los textos legales y para el cumplimiento de privacidad en un lanzamie
 | Cuenta | correo, contraseña (guardada como hash por Supabase), método de ingreso (correo, Google, Apple), fecha de alta | No | Supabase Auth |
 | Perfil | nombre, nacimiento, género, peso, altura, nivel, objetivo, días y terreno de entrenamiento, idioma, zona horaria | **Sí, por ser datos de salud/físicos** | `app_state` (Supabase) |
 | Salud y bienestar | frecuencia cardíaca máxima y zonas, molestias y lesiones, embarazo o posparto, chequeos de sueño y ánimo, notas del coach | **Sí (datos de salud)** | `app_state` |
+| Fuerza y movilidad (opcional) | fecha de cada sesión y qué ejercicios se marcaron; los días elegidos de las últimas 12 semanas. No se envía a Zonda ni a ningún reloj | No (no es dato de salud por sí solo) | `app_state` |
 | Entrenamientos | cada carrera con fecha, distancia, ritmo, pulso, **ruta GPS completa**, zapatillas | **Sí (ubicación, salud)** | `app_state` |
 | Charla con Zonda | mensajes del usuario y respuestas de la IA | Puede incluir salud | `app_state` y, mientras se procesa, Anthropic |
 | Conexiones con relojes | tokens de acceso de Strava, Suunto, Wahoo, Polar y COROS (cifrados en la base) | Credencial | `*_connections` (Supabase) |
