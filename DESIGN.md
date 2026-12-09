@@ -7,8 +7,8 @@ colors:
   asphalt-3: "#202023"
   asphalt-4: "#2C2C30"
   chalk: "#EDEFEF"
-  mist: "#8B9296"
-  mist-dim: "#878D90"
+  mist: "#9AA1A5"
+  mist-dim: "#969CA0"
   hivis: "#D6FF3F"
   hivis-dim: "rgba(214,255,63,.14)"
   ink: "#121415"
@@ -21,21 +21,21 @@ colors:
   zone3: "#D4B356"
   zone4: "#CC8A56"
   zone5: "#C9695C"
-  light-asphalt: "#F5F5F7"
+  light-asphalt: "#F2F4EC"
   light-asphalt-2: "#FFFFFF"
-  light-asphalt-3: "#EDEDF0"
-  light-asphalt-4: "#D2D2D7"
-  light-chalk: "#1D1D1F"
-  light-mist: "#5C6166"
-  light-mist-dim: "#5F6365"
-  light-hivis-text: "#5E7000"
+  light-asphalt-3: "#E8EBDF"
+  light-asphalt-4: "#D3D8C6"
+  light-chalk: "#171A10"
+  light-mist: "#586050"
+  light-mist-dim: "#626A58"
+  light-hivis-text: "#476000"
   light-clay: "#A84E1C"
   light-danger: "#D6291C"
-  light-zone1: "#2A4F84"
-  light-zone2: "#29653C"
-  light-zone3: "#7B6014"
-  light-zone4: "#8B5023"
-  light-zone5: "#96382C"
+  light-zone1: "#1B5FBF"
+  light-zone2: "#17803D"
+  light-zone3: "#8A6800"
+  light-zone4: "#B25500"
+  light-zone5: "#C0281E"
   hivis-edge: "#8DB600"
   hivis-line: "#689000"
   zone5-fill: "#E2736A"
@@ -150,11 +150,12 @@ A near-monochrome carbon scale carries almost the entire interface; a single hi-
 Dark is the default and the theme every other section of this document describes first. Light is a fully supported second theme, not a fallback or an afterthought — reached automatically when the OS is set to light mode (`prefers-color-scheme: light`) and overridable by hand with a three-way toggle in Perfil → Preferencias (System / Dark / Light), which forces `data-theme="light"` or `"dark"` and wins over the OS setting. Both paths redefine the exact same token names; nothing downstream (components, named rules, spacing, shapes) needs to know which theme is active.
 
 ### Light Theme Colors
-- **Asphalt** (`#F0F1EE`) / **Asphalt Raised** (`#FFFFFF`) / **Asphalt Recessed** (`#E7E8E3`) / **Asphalt Stroke** (`#D9DAD3`): the same luminosity-ladder roles as dark, inverted — Asphalt Raised goes fully white so cards read as the lightest surface, the opposite relationship from dark theme's "cards are lighter than the page."
-- **Chalk** (`#14161A`), **Mist** (`#5C6166`), **Mist Dim** (`#5F6365`): re-tuned, not simply inverted — Mist Dim in particular was raised from an initial `#707476` (4.16:1, failing AA) to `#5F6365` (4.93:1) against its worst-case surface, the same locked-achievement-medal case documented for dark theme above.
-- **Hi-Vis** stays `#D6FF3F` as a solid **fill** in both themes — it's the brand mark, not a mode-dependent color. As **text** (`Hi-Vis-Text`) it darkens to `#5E7000`: the pure lime fails contrast as text on white, so the system carries two roles (fill vs. text) precisely so the fill never has to compromise for legibility.
+- **Asphalt** (`#F2F4EC`) / **Asphalt Raised** (`#FFFFFF`) / **Asphalt Recessed** (`#E8EBDF`) / **Asphalt Stroke** (`#D3D8C6`): the same luminosity-ladder roles as dark, inverted. The light theme was rebuilt from scratch (2026-12): a grey-white page with a faint green cast, white cards, near-black ink. Asphalt Raised goes fully white so cards read as the lightest surface, the opposite relationship from dark theme's "cards are lighter than the page."
+- **Chalk** (`#171A10`), **Mist** (`#586050`), **Mist Dim** (`#626A58`): re-tuned, not simply inverted, and tinted olive to sit with the lime brand instead of the cold grey of the first version. Mist and Mist Dim are checked for AA against their worst-case surface (Asphalt Stroke and the locked-achievement medal). In dark theme Mist and Mist Dim were lightened on 2026-12-05 to `#9AA1A5` / `#969CA0` (5.3 and 5.0:1 on the chip and selected-row surface).
+- **Hi-Vis** stays `#D6FF3F` as a solid **fill** in both themes — it's the brand mark, not a mode-dependent color. As **text** (`Hi-Vis-Text`) it darkens to `#476000`: the pure lime fails contrast as text on white, so the system carries two roles (fill vs. text) precisely so the fill never has to compromise for legibility.
 - **Clay** (`#A84E1C`) and **Danger** (`#D6291C`) darken the same way Hi-Vis-Text does — same hue, saturated enough to stay recognizable as the same color, dark enough to read as text on white.
 - **Effort Zones**: re-darkened per zone (4.8–8.2:1 contrast) rather than auto-inverted, specifically to avoid landing on generic saturated Tailwind-style blue/green/amber/orange/red — the desaturated, carbon-and-clay register of the dark-theme zone scale is a deliberate brand property, not an accident of dark-mode rendering, so the light values were hand-picked to preserve that same moody register rather than just "the same hex, lighter."
+  Current light text values: Zone 1 `#1B5FBF`, Zone 2 `#17803D`, Zone 3 `#8A6800`, Zone 4 `#B25500`, Zone 5 `#C0281E`. Live-chart and route colors use the `-fill` tokens, never these.
 - **Zone *-Fill*** variants exist separately from the text-oriented Zone colors above: the light theme needs a tone dark enough to read as *text* on white, but that same dark tone has too little contrast to work as a *solid background* with Ink text on top (donut chart segments, the live route line). The `-fill` tokens keep the dark theme's original saturated hues for exactly those solid-background contexts, in both themes.
 
 ### Named Rules
@@ -314,3 +315,13 @@ A small hand-drawn line — five short climbs and descents ending flat, `viewBox
 ### Information buttons (2026-12-05)
 - Every metric or setting that needs explaining has a small circled-"i" button (`.info-btn`, 19px icon) next to its title, in a `.info-row`. One shared sheet (`#info-modal`) shows the text; the copy lives in the locales as `info_<topic>_t` / `info_<topic>_b` (paragraphs separated by a blank line). Dynamic templates use `infoBtnHtml('topic')`; static HTML uses `openInfo('topic')`. Zone chips open the existing zones sheet.
 - The button always sits outside any `data-i18n` element (a language change would wipe it) and only takes fixed topic keys, never free text.
+
+### Charts and run detail series (2026-12-05)
+- **Charts share one grammar.** Axis labels sit in their own column (never over the line), time ticks run along the bottom, and an average line is dashed. Touching a chart opens a probe: a value bubble above the plot, a dot on the curve, and a haptic tick when the finger passes the maximum or the minimum. Heart-rate and pace charts show the zone bands behind the line. Big numbers count up once when a screen opens.
+- **Tendencias** has a range selector (14 days, 8 weeks, 6 months). The chart stays compact when there are fewer than 5 run days in the last 14.
+- **Ritmo bars and Segmentos rows are tappable.** Tapping one highlights that kilometre on the Ruta map (`rdPickSegment`). History cards carry a small pace strip. Shoe wear is a bar that turns warning, then over.
+- **Plan day zone is a bar, not a dot** (restored in #264). Do not change it back.
+- **Theme change fades.** Switching theme uses a View Transition, and the system bars are synced after the fade.
+- **Zonda avatar in chat** is the same drawing as the Inicio button. Empty states use `emptyZondaHtml()` (shoes, Historial search).
+- **Floor under the Zonda button.** Views keep 150px of bottom padding so the floating button never covers the last row. Old saved plans that still carry the long dash are cleaned only when shown (`stripLongDash`); the stored data is not touched.
+- **Deliberately not built:** skeletons for Tendencias and Plan (the data is local, so a skeleton would only flash), and comparing a run with the previous race (declined by the owner).
