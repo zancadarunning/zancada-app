@@ -40,3 +40,8 @@ test('Tendencias: sin botón de texto, solo el icono de compartir de cada carrer
   assert.ok(APP.includes('<button class="hist-share-btn" aria-label="${t(\'hist_share\')}" title="${t(\'hist_share\')}" data-on-click="openTrendShareSheet()">${ICONS.share}</button>'));
   assert.ok(!/class="tap-pad" data-on-click="openTrendShareSheet\(\)"/.test(APP));
 });
+
+test('los mapas aparecen más rápido: conexión a Mapbox abierta de antemano y fundido corto', () => {
+  assert.ok(HTML.includes('<link rel="preconnect" href="https://api.mapbox.com">'));
+  assert.match(HTML, /\.hist-map-img\{opacity:0; transition:opacity .2s var\(--ease-out\);\}/);
+});
