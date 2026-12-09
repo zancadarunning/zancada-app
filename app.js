@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-09T19:31:11Z';
+const APP_VERSION = '2026-12-09T19:45:28Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -307,6 +307,8 @@ const ICONS = {
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>',
   empty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12a8 8 0 1 0 3-6.3"/><path d="M4 5v4h4"/><path d="M12 8v4l3 2"/></svg>',
+  // Mancuerna de línea, mismo trazo que los íconos del Perfil: barra con dos discos a cada lado.
+  dumbbell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="3" height="10" rx="1"/><rect x="16" y="7" width="3" height="10" rx="1"/><path d="M8 12h8M2.5 10v4M21.5 10v4"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6.5 9 17.5l-5-5"/></svg>',
   warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5 2 20.5h20L12 3.5z"/><line x1="12" y1="9.5" x2="12" y2="14"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></svg>',
   chevronLeft: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>',
@@ -11741,7 +11743,7 @@ function buildDayListHtml(wd){
           <div class="day-info-title-row"><span class="t">${lblType}</span></div>
           ${meta?`<div class="day-row-chips">${meta}</div>`:''}
         </div>
-        <div class="day-row-end">${kmHtml}${strE ? '<span class="str-emoji" aria-label="' + escapeHtml(t('str_title')) + '" role="img">🏋️</span>' : ''}<span class="day-end-slot">${statusIcon}</span></div>
+        <div class="day-row-end">${kmHtml}${strE ? '<span class="icon-sq str-icon" role="img" aria-label="' + escapeHtml(t('str_title')) + '">' + ICONS.dumbbell + '</span>' : ''}<span class="day-end-slot">${statusIcon}</span></div>
       </div>
     </div>`;
   }).join('');
@@ -11869,7 +11871,7 @@ function buildStrengthSheetCardHtml(wd, e){
     }).join('') + '<p class="muted str-note">' + t('str_warmup') + (afterRun ? ' ' + t('str_after_run') : '') + '</p><p class="muted str-note">' + t('str_rotation') + '</p>' +
       (wd.mode === 'current' ? '<p class="str-note"><button class="small-link" data-on-click="moveStrengthDay(' + e.i + ')">' + t('str_move_day') + '</button></p>' : '') + '</div>';
   }
-  return '<div class="ss-card str-sheet"><div class="str-head"><h3>' + t('str_title') + '</h3>' + status + '</div><span class="muted str-sub">' + t('str_minutes', {n: e.s.minutes}) + '</span>' + body +
+  return '<div class="ss-card str-sheet' + (open ? ' open' : '') + '"><div class="str-head str-head-btn" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '" data-on-click="toggleStrengthDay(\'' + iso + '\')"><h3>' + t('str_title') + '</h3><span class="str-head-end">' + status + '<span class="str-chev" aria-hidden="true">' + ICONS.chevronRight + '</span></span></div><span class="muted str-sub">' + t('str_minutes', {n: e.s.minutes}) + '</span>' + body +
     '<button class="btn btn-outline btn-sm str-toggle" aria-expanded="' + (open ? 'true' : 'false') + '" data-on-click="toggleStrengthDay(\'' + iso + '\')">' + t(open ? 'str_hide' : 'str_view') + '</button></div>';
 }
 // Debajo de la semana: la tarjeta para activarla (solo en la semana actual) o, ya activada, el enlace para quitarla.
