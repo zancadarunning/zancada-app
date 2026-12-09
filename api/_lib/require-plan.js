@@ -9,6 +9,7 @@
 const { entitlementFromRow } = require('../entitlement');
 const { fetchWithTimeout } = require('./fetch-with-timeout');
 const { lookupActivePlan } = require('./revenuecat-lookup');
+const { userCooldown } = require('./sync-cooldown');
 
 async function planStatus(userId) {
   if (process.env.PAYWALL_ENFORCE !== '1') return 'ok';
@@ -18,6 +19,9 @@ async function planStatus(userId) {
     if (!r.ok) return 'unavailable';
     const rows = await r.json();
     if (entitlementFromRow(Array.isArray(rows) ? rows[0] : null, Date.now()).active) return 'ok';
+    // tope por cuenta (1 consulta cada 30 s), como api/entitlement.js: sin esto una cuenta sin plan podía mandar muchos mensajes y agotar el límite de la clave de RevenueCat compartida.
+    // Pasado el tope se responde 'unavailable' (503, reintentar): ni se regala el servicio ni se manda a pagar a quien ya pagó.
+    if (process.env.REVENUECAT_SECRET_KEY && !(await userCooldown(userId, 'plan-live', 30000))) return 'unavailable';
     const live = await lookupActivePlan(userId);   // el aviso puede haberse perdido: se confirma con RevenueCat (solo con REVENUECAT_SECRET_KEY)
     return live && live.active ? 'ok' : 'no_plan';
   } catch (e) {
