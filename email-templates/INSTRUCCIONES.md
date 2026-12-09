@@ -78,3 +78,7 @@ Por eso las plantillas **Reset Password** y **Confirm signup** de este repo trae
 `{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=recovery` (reset) y `...&type=email` (confirmar cuenta); la app lo canjea con `verifyOtp()` (ver `consumeEmailLinkParams()` en app.js).
 Funciona abriendo el mail en cualquier navegador. **Hay que pegar las dos plantillas nuevas en el Dashboard ANTES de mergear/desplegar el cambio** (y comprobar que *Site URL* en Authentication → URL Configuration sea la dirección real de la web, sin barra final).
 Los mails mandados con la plantilla vieja dejan de servir (el enlace dice "venció o ya se usó"; se pide uno nuevo).
+
+## Confirm signup con código (2026-12-09)
+
+La plantilla "Confirm signup" ahora incluye `{{ .Token }}` (código que la persona escribe en la app) además del enlace. Pégala en Supabase ANTES de unir el cambio de la app. El largo del código se configura en Authentication → Providers → Email → "Email OTP Length" (la app acepta de 6 a 10 dígitos).
