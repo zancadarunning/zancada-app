@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-09T19:42:13Z';
+const APP_VERSION = '2026-12-09T19:45:28Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11871,7 +11871,7 @@ function buildStrengthSheetCardHtml(wd, e){
     }).join('') + '<p class="muted str-note">' + t('str_warmup') + (afterRun ? ' ' + t('str_after_run') : '') + '</p><p class="muted str-note">' + t('str_rotation') + '</p>' +
       (wd.mode === 'current' ? '<p class="str-note"><button class="small-link" data-on-click="moveStrengthDay(' + e.i + ')">' + t('str_move_day') + '</button></p>' : '') + '</div>';
   }
-  return '<div class="ss-card str-sheet"><div class="str-head"><h3>' + t('str_title') + '</h3>' + status + '</div><span class="muted str-sub">' + t('str_minutes', {n: e.s.minutes}) + '</span>' + body +
+  return '<div class="ss-card str-sheet' + (open ? ' open' : '') + '"><div class="str-head str-head-btn" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '" data-on-click="toggleStrengthDay(\'' + iso + '\')"><h3>' + t('str_title') + '</h3><span class="str-head-end">' + status + '<span class="str-chev" aria-hidden="true">' + ICONS.chevronRight + '</span></span></div><span class="muted str-sub">' + t('str_minutes', {n: e.s.minutes}) + '</span>' + body +
     '<button class="btn btn-outline btn-sm str-toggle" aria-expanded="' + (open ? 'true' : 'false') + '" data-on-click="toggleStrengthDay(\'' + iso + '\')">' + t(open ? 'str_hide' : 'str_view') + '</button></div>';
 }
 // Debajo de la semana: la tarjeta para activarla (solo en la semana actual) o, ya activada, el enlace para quitarla.
