@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-09T19:45:28Z';
+const APP_VERSION = '2026-12-09T19:56:03Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11083,6 +11083,7 @@ function renderHome(){
   renderRacePlanEntry();
   renderHomeLoad();
   renderHomeAdjust();
+  try{ renderHomeStrength(); }catch(e){ console.error('strength', e); }
   limitHomeAlerts(2);
   renderDailyTip();
   try{ renderHomeInsights(); }catch(e){ console.error('insights', e); }
@@ -11883,6 +11884,35 @@ function buildStrengthSectionHtml(wd){
     return '<div class="str-card"><div class="str-head"><h3>' + t('str_title') + '</h3></div><p class="muted str-text">' + t('str_intro') + '</p><button class="btn btn-outline btn-sm" data-on-click="enableStrength()">' + t('str_enable') + '</button></div>';
   }
   return '<p class="str-off"><button class="small-link" data-on-click="disableStrength()">' + t('str_title') + ': ' + t('str_disable') + '</button></p>';
+}
+// Inicio: si hoy toca fuerza, una fila chica que lleva directo a los ejercicios del día.
+function renderHomeStrength(){
+  const el = document.getElementById('home-strength-card');
+  if(!el) return;
+  let e = null;
+  try{
+    const wd = getWeekData(0);
+    const todayIdx = (new Date().getDay() + 6) % 7;
+    e = wd && wd.exists && wd.mode === 'current' ? strengthDayMap(wd)[todayIdx] : null;
+  }catch(err){ e = null; }
+  if(!e){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  const total = e.s.exercises.length;
+  const done = e.log ? e.log.done.length : 0;
+  const isDone = done >= total;
+  const sub = isDone ? t('str_progress', {done: done, total: total}) : t('str_minutes', {n: e.s.minutes}) + ' · ' + t('str_progress', {done: done, total: total});
+  el.innerHTML = '<button class="home-strength-row" data-on-click="openTodayStrength()"><span class="icon-sq str-icon" aria-hidden="true">' + ICONS.dumbbell + '</span><span class="home-strength-info"><span class="t">' + t('str_today') + '</span><span class="muted">' + sub + '</span></span>' + (isDone ? '<span class="str-done">' + ICONS.check + '</span>' : '<span class="str-chev" aria-hidden="true">' + ICONS.chevronRight + '</span>') + '</button>';
+  el.style.display = 'block';
+}
+async function openTodayStrength(){
+  const wd = getWeekData(0);
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  const e = wd && wd.exists ? strengthDayMap(wd)[todayIdx] : null;
+  if(!e) return;
+  await showView('plan');
+  viewingWeekOffset = 0;
+  strengthOpen.add(e.iso);
+  renderPlan();
+  openSessionSheet(todayIdx);
 }
 function enableStrength(){ state.profile.strengthOn = true; persist(); renderPlan(); }
 function disableStrength(){ state.profile.strengthOn = false; persist(); renderPlan(); }
