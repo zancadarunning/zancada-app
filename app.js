@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-09T17:26:50Z';
+const APP_VERSION = '2026-12-09T17:43:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -942,7 +942,7 @@ function showConfirm(message, opts){
 }
 
 /* ================= STATE ================= */
-let state = {onboarded:false, profile:{}, plan:[], runs:[], shoes:[], event:null, chat:[], lang:lang, painLog:[], readinessLog:[]};
+let state = {onboarded:false, profile:{}, plan:[], runs:[], shoes:[], event:null, chat:[], lang:lang, painLog:[], readinessLog:[], strengthLog:[], strengthDays:{}};
 // Un estado que llega del servidor o del respaldo local con la forma rota (profile null, plan que no es lista...) hacía fallar el arranque en cada apertura y la app quedaba inutilizable
 // (solo ofrecía cerrar sesión). Se fuerza la forma mínima que el resto del código da por hecha y se descartan las entradas que no son objetos.
 // Un app_state que es solo la cáscara de un inicio sin terminar (sin onboarded, sin perfil, sin carreras): lo dejaba una versión anterior al activar notificaciones o conectar un reloj en el inicio.
@@ -952,9 +952,10 @@ function isOnboardingShell(d){
 function normalizeLoadedState(s){
   // La función de calendario del plan se eliminó: se descarta lo que había quedado guardado en la cuenta (se borra solo en el próximo guardado).
   if(s && typeof s === 'object'){ delete s.calendarToken; delete s.calendarNextWeek; delete s.calendarNative; }
-  if(!s || typeof s !== 'object' || Array.isArray(s)) return {onboarded:false, profile:{}, plan:[], runs:[], shoes:[], event:null, chat:[], lang:lang, painLog:[], readinessLog:[]};
+  if(!s || typeof s !== 'object' || Array.isArray(s)) return {onboarded:false, profile:{}, plan:[], runs:[], shoes:[], event:null, chat:[], lang:lang, painLog:[], readinessLog:[], strengthLog:[], strengthDays:{}};
   if(!s.profile || typeof s.profile !== 'object' || Array.isArray(s.profile)) s.profile = {};
-  ['plan','runs','shoes','chat','painLog','readinessLog'].forEach(k => { s[k] = Array.isArray(s[k]) ? s[k].filter(x => x && typeof x === 'object') : []; });
+  ['plan','runs','shoes','chat','painLog','readinessLog','strengthLog'].forEach(k => { s[k] = Array.isArray(s[k]) ? s[k].filter(x => x && typeof x === 'object') : []; });
+  if(!s.strengthDays || typeof s.strengthDays !== 'object' || Array.isArray(s.strengthDays)) s.strengthDays = {};
   if(typeof s.lang !== 'string') s.lang = lang;
   // Historial de semanas cerradas: lista de {weekStart, plan:[...]}. Con otra forma, buildContext (el contexto de Zonda), el indicador de carga y la constancia lanzaban, y Zonda se quedaba SIN contexto sin avisar.
   s.planHistory = Array.isArray(s.planHistory)
@@ -11743,6 +11744,177 @@ function buildDayListHtml(wd){
     </div>`;
   }).join('');
 }
+// ---- Fuerza y movilidad ----
+// Dos sesiones cortas por semana (6 ejercicios, uno por patrón: sentadilla, bisagra de cadera, una pierna, glúteo, gemelo, core), puestas en días libres y nunca el día antes de una sesión dura.
+// NO forma parte del plan de carrera (no suma km, no se manda al reloj, no entra en la adherencia): vive aparte, en state.strengthLog, y se activa en profile.strengthOn.
+// Cada patrón tiene 3 variantes y la rutina rota cada 4 semanas (las dos sesiones de la semana usan variantes distintas); las series suben y bajan dentro del bloque de 4 semanas.
+const STRENGTH_PATTERNS = [
+  {key:'squat',  v:[{id:'sq1',n:10},{id:'sq2',n:10},{id:'sq3',n:8}]},
+  {key:'hinge',  v:[{id:'hi1',n:10},{id:'hi2',n:8,side:true},{id:'hi3',n:8}]},
+  {key:'single', v:[{id:'sl1',n:8,side:true},{id:'sl2',n:8,side:true},{id:'sl3',n:8,side:true}]},
+  {key:'glute',  v:[{id:'gl1',n:12},{id:'gl2',n:8,side:true},{id:'gl3',n:10}]},
+  {key:'calf',   v:[{id:'ca1',n:15},{id:'ca2',n:10,side:true},{id:'ca3',n:12}]},
+  {key:'core',   v:[{id:'co1',n:30,secs:true},{id:'co2',n:20,secs:true,side:true},{id:'co3',n:8,side:true}]}
+];
+const STRENGTH_SETS_BY_WEEK = [2, 3, 3, 2];
+const STRENGTH_HARD_TYPES = ['intervals','tempo','hills','long','progression','fartlek','test'];
+const strengthOpen = new Set();
+function strengthBlockInfo(weekStartIso){
+  const d = new Date(weekStartIso + 'T00:00:00Z');
+  const weeks = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(2024, 0, 1)) / 604800000);
+  return { block: Math.floor(weeks / 4), weekInBlock: ((weeks % 4) + 4) % 4 };
+}
+function strengthSession(weekStartIso, slot, beginner){
+  const info = strengthBlockInfo(weekStartIso);
+  let sets = STRENGTH_SETS_BY_WEEK[info.weekInBlock];
+  if(beginner) sets = Math.min(sets, 2);
+  const exercises = STRENGTH_PATTERNS.map(pt => {
+    const v = pt.v[(((info.block + slot) % 3) + 3) % 3];
+    return { id: v.id, sets, n: v.n, secs: !!v.secs, side: !!v.side };
+  });
+  return { block: info.block, slot, exercises, minutes: Math.round((5 + exercises.length * sets * 1.8) / 5) * 5 };
+}
+// Qué días de la semana (0 = lunes) llevan fuerza. plan = los 7 días; blocked = índices que no se pueden usar (carrera cargada y el día anterior).
+function strengthPickDays(plan, maxDays, blocked){
+  if(!maxDays || !Array.isArray(plan)) return [];
+  blocked = blocked || [];
+  const hard = i => { const d = plan[i]; return !!d && (!!d.raceDay || STRENGTH_HARD_TYPES.includes(d.typeKey)); };
+  const isRest = i => { const d = plan[i]; return !!d && !(d.dist > 0) && !d.raceDay; };
+  const usable = i => { const d = plan[i]; if(!d || blocked.includes(i) || hard(i) || hard(i + 1)) return false; return isRest(i) || d.typeKey === 'easy' || d.typeKey === 'runwalk' || d.typeKey === 'continuous'; };
+  const cand = [0,1,2,3,4,5,6].filter(usable);
+  if(!cand.length) return [];
+  const pen = i => isRest(i) ? 0 : 1.5;
+  if(maxDays === 1 || cand.length === 1){
+    return [cand.slice().sort((a, b) => (pen(a) + Math.abs(a - 3) * 0.1) - (pen(b) + Math.abs(b - 3) * 0.1))[0]];
+  }
+  let best = null;
+  for(let x = 0; x < cand.length; x++) for(let y = x + 1; y < cand.length; y++){
+    const a = cand[x], b = cand[y];
+    if(b - a < 2) continue;
+    const score = -Math.abs(b - a - 3) - pen(a) - pen(b);
+    if(!best || score > best.score) best = { a, b, score };
+  }
+  if(best) return [best.a, best.b];
+  return [cand.slice().sort((a, b) => (pen(a) + Math.abs(a - 3) * 0.1) - (pen(b) + Math.abs(b - 3) * 0.1))[0]];
+}
+function strengthMaxDays(wd, p){
+  if(!p || !p.strengthOn || !wd || !wd.exists || wd.mode === 'past' || !wd.weekStart) return 0;
+  if(pregnancyStillRecent(p)) return 0;
+  if(activePainEntries(21).length) return 0;
+  if(isEventRaceWeek(wd.weekStart) || taperMultiplier(p, wd.weekStart) < 1) return 0;
+  if(isRecoveryWeek(wd.weekStart)) return 1;
+  return 2;
+}
+function strengthIsoForIndex(weekStartIso, i){
+  const dt = new Date(weekStartIso + 'T00:00:00'); dt.setDate(dt.getDate() + i);
+  return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+}
+function strengthLogFor(iso){ return (state.strengthLog || []).find(r => r && r.date === iso); }
+function strengthBlockedIdx(wd){
+  const out = [];
+  for(let i = 0; i < 7; i++){
+    const iso = strengthIsoForIndex(wd.weekStart, i);
+    if(eventForDate(iso)){ out.push(i); if(i > 0) out.push(i - 1); }
+  }
+  return out;
+}
+// Los días elegidos se guardan por semana (state.strengthDays): si la persona mueve sesiones del plan, un día de fuerza que sigue sirviendo no se mueve solo; el que quedó mal puesto (ahora hay una sesión dura al día siguiente) se vuelve a elegir.
+function strengthDaysFor(wd){
+  const p = state.profile || {};
+  const maxDays = strengthMaxDays(wd, p);
+  if(!maxDays) return [];
+  const blocked = strengthBlockedIdx(wd);
+  const stillOk = i => strengthPickDays(wd.plan, 1, blocked.concat([0,1,2,3,4,5,6].filter(j => j !== i))).includes(i);
+  if(!state.strengthDays || typeof state.strengthDays !== 'object') state.strengthDays = {};
+  const saved = Array.isArray(state.strengthDays[wd.weekStart]) ? state.strengthDays[wd.weekStart] : [];
+  let keep = saved.filter(i => Number.isInteger(i) && i >= 0 && i < 7 && (strengthLogFor(strengthIsoForIndex(wd.weekStart, i)) || stillOk(i))).slice(0, maxDays);
+  if(keep.length < maxDays){
+    const fresh = strengthPickDays(wd.plan, maxDays, blocked.concat(keep));
+    fresh.forEach(i => { if(keep.length < maxDays && !keep.includes(i) && keep.every(k => Math.abs(k - i) >= 2)) keep.push(i); });
+  }
+  keep.sort((a, b) => a - b);
+  state.strengthDays[wd.weekStart] = keep;
+  return keep;
+}
+function buildStrengthSectionHtml(wd){
+  const p = state.profile || {};
+  if(!wd || !wd.exists || wd.mode === 'past') return '';
+  if(!p.strengthOn){
+    if(wd.mode !== 'current') return '';
+    return '<div class="str-card"><div class="str-head"><h3>' + t('str_title') + '</h3></div><p class="muted str-text">' + t('str_intro') + '</p><button class="btn btn-outline btn-sm" data-on-click="enableStrength()">' + t('str_enable') + '</button></div>';
+  }
+  const days = strengthDaysFor(wd);
+  const head = '<div class="str-head"><h3>' + t('str_title') + '</h3><button class="small-link" data-on-click="disableStrength()">' + t('str_disable') + '</button></div>';
+  if(!days.length) return '<div class="str-card">' + head + '</div>';
+  const todayIso = todayISO();
+  const beginner = isBeginnerProfile(p);
+  const rows = days.map((i, slot) => {
+    const iso = strengthIsoForIndex(wd.weekStart, i);
+    const s = strengthSession(wd.weekStart, slot, beginner);
+    const log = strengthLogFor(iso);
+    const done = log ? log.done.length : 0;
+    const total = s.exercises.length;
+    const open = strengthOpen.has(iso);
+    const dt = new Date(iso + 'T00:00:00');
+    const dateLbl = String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0');
+    const d = wd.plan[i];
+    const afterRun = d && d.dist > 0;
+    const isDone = done >= total;
+    const status = isDone ? '<span class="str-done">' + ICONS.check + '</span>' : '<span class="muted mono str-prog">' + t('str_progress', {done: done, total: total}) + '</span>';
+    let body = '';
+    if(open){
+      body = '<div class="str-body">' + s.exercises.map(e => {
+        const checked = !!(log && log.done.includes(e.id));
+        const unit = e.secs ? ' ' + t('str_secs') : '';
+        const amount = e.sets + ' × ' + e.n + unit + (e.side ? ' ' + t('str_per_side') : '');
+        return '<div class="str-ex' + (checked ? ' on' : '') + '" role="button" tabindex="0" data-on-click="toggleStrengthExercise(\'' + iso + '\',\'' + e.id + '\')"><span class="str-check">' + (checked ? ICONS.check : '') + '</span><span class="str-ex-info"><span class="str-ex-name">' + t('ex_' + e.id) + '</span><span class="muted str-ex-how">' + t('exh_' + e.id) + '</span></span><span class="mono str-amount">' + amount + '</span></div>';
+      }).join('') + '<p class="muted str-note">' + t('str_warmup') + (afterRun ? ' ' + t('str_after_run') : '') + '</p><p class="muted str-note">' + t('str_rotation') + '</p>' +
+        (wd.mode === 'current' ? '<button class="small-link" data-on-click="moveStrengthDay(' + i + ')">' + t('str_move_day') + '</button>' : '') + '</div>';
+    }
+    return '<div class="str-day' + (iso === todayIso ? ' today' : '') + (isDone ? ' done' : '') + '"><div class="str-day-row" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '" data-on-click="toggleStrengthDay(\'' + iso + '\')"><div class="day-badge"><div class="d">' + t('day_' + DAY_KEYS[i]).slice(0, 3) + '</div><div class="mono muted" style="font-size:10px; margin-top:2px;">' + dateLbl + '</div></div><div class="day-info"><div class="day-info-title-row"><span class="t">' + t('str_session_n', {n: slot + 1}) + '</span></div><span class="muted str-sub">' + t('str_minutes', {n: s.minutes}) + '</span></div><div class="day-row-end">' + status + '</div></div>' + body + '</div>';
+  }).join('');
+  return '<div class="str-card">' + head + rows + '</div>';
+}
+function enableStrength(){ state.profile.strengthOn = true; persist(); renderPlan(); }
+function disableStrength(){ state.profile.strengthOn = false; persist(); renderPlan(); }
+function toggleStrengthDay(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+  if(strengthOpen.has(iso)) strengthOpen.delete(iso); else strengthOpen.add(iso);
+  renderPlan();
+}
+function toggleStrengthExercise(iso, id){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !/^[a-z]{2}\d$/.test(id)) return;
+  if(!Array.isArray(state.strengthLog)) state.strengthLog = [];
+  let r = strengthLogFor(iso);
+  if(!r){ r = { date: iso, done: [] }; state.strengthLog.push(r); }
+  const k = r.done.indexOf(id);
+  if(k >= 0) r.done.splice(k, 1); else r.done.push(id);
+  if(!r.done.length) state.strengthLog = state.strengthLog.filter(x => x !== r);
+  if(state.strengthLog.length > 150) state.strengthLog = state.strengthLog.slice(-150);
+  try{ haptic(10); }catch(e){}
+  persist(); renderPlan();
+}
+// Pasa la sesión al siguiente día libre de la semana (que no sea el de la otra sesión, ni el día antes de una sesión dura).
+function moveStrengthDay(i){
+  const wd = getWeekData(viewingWeekOffset);
+  if(!wd || !wd.exists || wd.mode !== 'current' || !state.strengthDays) return;
+  const cur = state.strengthDays[wd.weekStart] || [];
+  if(!cur.includes(i)) return;
+  const blocked = strengthBlockedIdx(wd);
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  for(let step = 1; step <= 6; step++){
+    const j = (i + step) % 7;
+    if(j < todayIdx || cur.some(k => k !== i && Math.abs(k - j) < 2)) continue;
+    if(strengthPickDays(wd.plan, 1, blocked.concat([0,1,2,3,4,5,6].filter(x => x !== j))).includes(j)){
+      state.strengthDays[wd.weekStart] = cur.map(k => k === i ? j : k).sort((a, b) => a - b);
+      const open = strengthOpen.has(strengthIsoForIndex(wd.weekStart, i));
+      if(open){ strengthOpen.delete(strengthIsoForIndex(wd.weekStart, i)); strengthOpen.add(strengthIsoForIndex(wd.weekStart, j)); }
+      persist(); renderPlan();
+      return;
+    }
+  }
+  showToast(t('str_no_day'), 'error');
+}
 // ---- Mover una sesión arrastrándola ----
 // Mantené apretada una sesión de esta semana (que todavía no pasó ni se hizo) y soltala sobre otro
 // día libre o con otra sesión: se intercambian (applyMoveSession, la misma lógica que usa el
@@ -11925,7 +12097,7 @@ function renderPlan(){
     return;
   }
 
-  document.getElementById('plan-list').innerHTML = buildDayListHtml(wd);
+  document.getElementById('plan-list').innerHTML = buildDayListHtml(wd) + buildStrengthSectionHtml(wd);
   // si la pestaña de una sesión está abierta (marcar hecha, deshacer, sincronizar), se refresca con el estado nuevo
   if(sessionSheetIdx != null && planSheetData[sessionSheetIdx] != null){ const sb = document.getElementById('session-sheet-body'); if(sb) sb.innerHTML = planSheetData[sessionSheetIdx]; }
   makeClickablesFocusable(document.getElementById('plan-list'));

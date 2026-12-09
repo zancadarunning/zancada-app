@@ -1,0 +1,90 @@
+// Fuerza y movilidad: dos sesiones cortas por semana, puestas en días libres, con rutinas que cambian cada 4 semanas.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { loadApp } = require('./support/load-app');
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').split(String.fromCharCode(13)).join('');
+const APP = read('app.js');
+const HTML = read('index.html');
+const LANGS = ['es', 'en', 'pt', 'fr', 'it', 'de'];
+const IDS = ['sq1', 'sq2', 'sq3', 'hi1', 'hi2', 'hi3', 'sl1', 'sl2', 'sl3', 'gl1', 'gl2', 'gl3', 'ca1', 'ca2', 'ca3', 'co1', 'co2', 'co3'];
+const UI = ['str_title', 'str_intro', 'str_enable', 'str_disable', 'str_session_n', 'str_minutes', 'str_warmup', 'str_after_run', 'str_progress', 'str_per_side', 'str_secs', 'str_move_day', 'str_rotation', 'str_no_day'];
+
+const day = (typeKey, dist) => ({ typeKey, dist: dist == null ? (typeKey === 'rest' ? 0 : 6) : dist });
+const WEEK = [day('easy'), day('rest'), day('intervals'), day('rest'), day('easy'), day('rest'), day('long', 12)];
+
+test('cada sesión tiene exactamente 6 ejercicios, uno por patrón, con series que suben y bajan en el bloque', () => {
+  const app = loadApp();
+  const sets = [0, 1, 2, 3].map(w => {
+    const iso = new Date(Date.UTC(2026, 0, 5 + 7 * w)).toISOString().slice(0, 10);
+    const s = app.strengthSession(iso, 0, false);
+    assert.equal(s.exercises.length, 6);
+    return s.exercises[0].sets;
+  });
+  assert.equal(new Set(sets).size > 1, true, 'las series cambian dentro del bloque');
+  assert.ok(sets.every(n => n >= 2 && n <= 3));
+});
+
+test('las dos sesiones de la semana son distintas y los ejercicios cambian al pasar al bloque siguiente', () => {
+  const app = loadApp();
+  const a = app.strengthSession('2026-01-05', 0, false).exercises.map(e => e.id).join();
+  const b = app.strengthSession('2026-01-05', 1, false).exercises.map(e => e.id).join();
+  assert.notEqual(a, b);
+  const sameBlock = app.strengthSession('2026-01-12', 0, false).exercises.map(e => e.id).join();
+  assert.equal(a, sameBlock, 'dentro del bloque de 4 semanas la rutina se mantiene');
+  const next = app.strengthSession('2026-02-02', 0, false).exercises.map(e => e.id).join();
+  assert.notEqual(a, next, 'cada 4 semanas cambian');
+  const all = new Set();
+  for (let w = 0; w < 12; w++) app.strengthSession(new Date(Date.UTC(2026, 0, 5 + 7 * w)).toISOString().slice(0, 10), 0, false).exercises.forEach(e => all.add(e.id));
+  IDS.forEach(id => assert.ok(all.has(id), id + ' aparece en el ciclo de 12 semanas'));
+});
+
+test('quien empieza hace como mucho 2 series', () => {
+  const app = loadApp();
+  for (let w = 0; w < 8; w++) {
+    const iso = new Date(Date.UTC(2026, 0, 5 + 7 * w)).toISOString().slice(0, 10);
+    assert.ok(app.strengthSession(iso, 0, true).exercises.every(e => e.sets <= 2));
+  }
+});
+
+test('los días de fuerza van en días libres, no seguidos y nunca el día antes de una sesión dura', () => {
+  const app = loadApp();
+  const days = app.strengthPickDays(WEEK, 2, []);
+  assert.ok(days.length >= 1 && days.length <= 2);
+  days.forEach(i => {
+    assert.ok(!(WEEK[i].dist > 0) || WEEK[i].typeKey === 'easy');
+    assert.ok(!['intervals', 'long', 'tempo', 'hills', 'fartlek', 'progression', 'test'].includes((WEEK[i + 1] || {}).typeKey), 'no el día antes de una sesión dura: ' + i);
+  });
+  if (days.length === 2) assert.ok(days[1] - days[0] >= 2);
+  assert.ok(!days.includes(1), 'el lunes siguiente... el día antes del martes de series no se usa');
+});
+
+test('con una semana llena se usan días de rodaje suave y con la semana de carrera no se pone nada', () => {
+  const app = loadApp();
+  const full = [day('easy'), day('easy'), day('rest'), day('easy'), day('tempo'), day('rest'), day('long', 14)];
+  assert.ok(app.strengthPickDays(full, 2, []).length >= 1);
+  assert.equal(app.strengthPickDays(WEEK, 0, []).length, 0);
+  const hard = [day('intervals'), day('tempo'), day('long'), day('hills'), day('fartlek'), day('progression'), day('long')];
+  assert.equal(app.strengthPickDays(hard, 2, []).length, 0);
+  assert.ok(!app.strengthPickDays(WEEK, 2, [3, 5]).some(i => [3, 5].includes(i)), 'respeta los días bloqueados (carrera cargada)');
+});
+
+test('todo está en la pantalla del Plan con manejadores sin código en línea y la lista se arma sola', () => {
+  assert.ok(APP.includes("buildDayListHtml(wd) + buildStrengthSectionHtml(wd)"));
+  ['enableStrength', 'disableStrength', 'toggleStrengthExercise', 'toggleStrengthDay', 'moveStrengthDay'].forEach(f => assert.ok(APP.includes('function ' + f + '('), f));
+  assert.ok(/\.str-card\{/.test(HTML));
+  assert.ok(APP.includes('state.strengthLog'));
+});
+
+test('el registro se guarda en el estado y se normaliza al cargar', () => {
+  assert.ok(APP.includes("'readinessLog','strengthLog'") || /\['plan','runs','shoes','chat','painLog','readinessLog',\s*'strengthLog'\]/.test(APP));
+});
+
+test('los textos de la pantalla y de los 18 ejercicios existen en los 6 idiomas', () => {
+  for (const l of LANGS) {
+    const s = read('locales/' + l + '.js');
+    UI.forEach(k => assert.ok(s.includes(k + ':"'), l + ' ' + k));
+    IDS.forEach(id => { assert.ok(s.includes('ex_' + id + ':"'), l + ' ex_' + id); assert.ok(s.includes('exh_' + id + ':"'), l + ' exh_' + id); });
+  }
+});
