@@ -99,3 +99,11 @@ test('la fuerza aparece dentro de la semana: mancuerna en el día y, al tocarlo,
   }
   assert.ok(/\.str-icon\{/.test(HTML));
 });
+
+test('Inicio muestra una fila "Hoy: fuerza y movilidad" solo si hoy toca, y lleva a los ejercicios del día', () => {
+  assert.ok(HTML.includes('id="home-strength-card"'));
+  assert.ok(APP.includes('function renderHomeStrength(') && APP.includes('renderHomeStrength();'));
+  assert.ok(APP.includes('function openTodayStrength(') && APP.includes('openSessionSheet(todayIdx)'));
+  assert.ok(!/onclick=/i.test(APP.slice(APP.indexOf('function renderHomeStrength('), APP.indexOf('function openTodayStrength('))), 'sin manejadores en línea');
+  for (const l of LANGS) assert.ok(read('locales/' + l + '.js').includes('str_today:"'), l);
+});

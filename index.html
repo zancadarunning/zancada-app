@@ -1036,6 +1036,12 @@
   .str-sheet .str-body{padding-top:6px;}
   .str-toggle{margin-top:12px;}
   .str-head-btn{cursor:pointer;}
+  .home-strength{padding:0;}
+  .home-strength-row{display:flex; align-items:center; gap:12px; width:100%; padding:14px 16px; min-height:44px; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer;}
+  .home-strength-row .str-icon{margin-right:0;}
+  .home-strength-info{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+  .home-strength-info .t{font-size:15px; font-weight:600;}
+  .home-strength-info .muted{font-size:12px;}
   .str-head-end{display:inline-flex; align-items:center; gap:8px;}
   .str-chev{width:16px; height:16px; color:var(--mist); display:inline-flex; transition:transform .2s ease;}
   .str-chev svg{width:100%; height:100%;}
@@ -4199,6 +4205,8 @@ body{overflow-wrap:break-word;}
       </div>
     </div>
     </div>
+
+    <div class="card home-strength" id="home-strength-card" style="display:none;"></div>
 
     <div class="card" id="home-firststeps-card" style="display:none;"></div>
 
