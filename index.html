@@ -1007,6 +1007,30 @@
      siempre al mismo tamaño fijo (más liviano de cachear/decodificar) -- así se recorta
      prolijo en vez de deformarse. loading="lazy" (atributo nativo del <img>, sin
      IntersectionObserver a mano) reemplaza el mismo rol que cumplía antes. */
+  /* Fuerza y movilidad (Plan): tarjeta aparte debajo de la semana */
+  .str-card{background:var(--asphalt-2); border-radius:var(--radius); padding:14px 16px; margin-top:16px; border:1px solid var(--overlay-hairline);}
+  .str-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px;}
+  .str-head h3{margin:0; font-size:15px;}
+  .str-text{margin:0 0 12px; font-size:13px; line-height:1.45;}
+  .str-day{border-top:1px solid var(--asphalt-3);}
+  .str-day:first-of-type{border-top:0;}
+  .str-day-row{display:flex; align-items:center; gap:12px; padding:10px 0; min-height:44px; cursor:pointer;}
+  .str-sub{display:block; font-size:12px; margin-top:2px;}
+  .str-prog{font-size:12px;}
+  .str-done{width:18px; height:18px; color:var(--hivis-text); display:inline-flex;}
+  .str-done svg{width:100%; height:100%;}
+  .str-day.today .day-badge .d{color:var(--hivis-text);}
+  .str-body{padding:0 0 12px;}
+  .str-ex{display:flex; align-items:flex-start; gap:12px; padding:10px 0; cursor:pointer; border-top:1px solid var(--asphalt-3);}
+  .str-ex:first-child{border-top:0;}
+  .str-check{flex:0 0 22px; width:22px; height:22px; border-radius:50%; border:1.5px solid var(--mist); display:inline-flex; align-items:center; justify-content:center; margin-top:1px; transition:background .13s ease, border-color .13s ease;}
+  .str-check svg{width:14px; height:14px;}
+  .str-ex.on .str-check{background:var(--hivis); border-color:var(--hivis); color:#0A0A0A;}
+  .str-ex-info{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+  .str-ex-name{font-size:15px;}
+  .str-ex-how{font-size:12px; line-height:1.4;}
+  .str-amount{font-size:12px; color:var(--mist); white-space:nowrap; margin-top:3px;}
+  .str-note{margin:8px 0 0; font-size:12px; line-height:1.45;}
   .hist-map-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
   /* Crédito de las miniaturas de mapa (Mapbox + OpenStreetMap): texto chico en la esquina, en lugar del cartel grande que Mapbox dibuja dentro de la imagen. Las miniaturas siempre son mapa claro. */
   .hist-map::after, .rd-map-ph::after{content:'\00A9  Mapbox  \00A9  OpenStreetMap'; position:absolute; right:6px; bottom:3px; z-index:2; pointer-events:none; font-size:7px; line-height:1; letter-spacing:.02em; color:rgba(20,20,20,.6); text-shadow:0 0 2px rgba(255,255,255,.9);}
