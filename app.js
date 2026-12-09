@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-09T17:43:00Z';
+const APP_VERSION = '2026-12-09T19:19:10Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11631,6 +11631,7 @@ function closeSessionSheet(){ sessionSheetIdx = null; document.getElementById('s
 function buildDayListHtml(wd){
   const z = state.profile.hrZones;
   const todayIdx = (new Date().getDay()+6)%7;
+  const strMap = strengthDayMap(wd);
   return wd.plan.map((d,i)=>{
     const lbl = planLabel(d);
     // d.custom viene de texto libre que el coach (IA) escribió a partir de un pedido del
@@ -11686,6 +11687,8 @@ function buildDayListHtml(wd){
       lblType = t('plan_race_day_type')+': '+escapeHtml(dayEv.name);
       lblDesc = t('plan_race_day_desc', {name: escapeHtml(dayEv.name)});
     }
+    const strE = strMap[i] || null;
+    if(strE) meta += strengthTagHtml(strE);
     const eventAmountText = isEventDay && dayEv.distanceKm>0 ? `${fmtDist(dayEv.distanceKm,1)} ${distUnit()}` : '';
     // Correr un día sin nada planeado (día de descanso, pero apareció una carrera vinculada
     // -- ver relinkTodayRun/autoMarkSessionDone, que enlazan cualquier carrera del día sin
@@ -11728,7 +11731,7 @@ function buildDayListHtml(wd){
     else if(d.status==='skipped') statusBlock = canEdit ? `<p style="color:var(--danger); font-weight:700; margin-top:12px;">${t('plan_status_skipped')} · <button class="small-link" data-on-click="markSession(${i},null)">${t('plan_undo')}</button></p>` : `<p style="color:var(--danger); font-weight:700; margin-top:12px;">${t('plan_status_skipped')}${isPastDay?' · '+t('plan_locked'):''}</p>`;
     // Sin botón "Sincronizar" en el ejercicio del día (pedido del usuario): las carreras llegan solas desde el reloj conectado.
     if(d.typeKey==='test' && !d.testRead && d.status!=='skipped') statusBlock += `<div style="margin-top:12px;"><button class="btn btn-primary btn-sm" data-on-click="event.stopPropagation(); openLevelTest()">${t('ltest_load_btn')}</button></div>`;
-    planSheetData[i] = buildSessionSheetHtml({d, date:dayIso, title:lblType, lblDesc, statusBlock, isEventDay});
+    planSheetData[i] = buildSessionSheetHtml({d, date:dayIso, title:lblType, lblDesc, statusBlock, isEventDay}) + (strE ? buildStrengthSheetCardHtml(wd, strE) : '');
     // La línea "Más 5 min de calentamiento y 5 min de vuelta a la calma" ya no se repite en cada fila de la semana (eran tres renglones por sesión):
     // sigue en la tarjeta de hoy en Inicio y en el detalle que se abre al tocar el día.
     const kmHtml = isEventDay ? (eventAmountText ? `<span class="day-km-inline">${eventAmountText}</span>` : '') : (d.dist>0 ? `<span class="day-km-inline">${planShownAmountText(d)}</span>` : (extraRunAmountText ? `<span class="day-km-inline">${extraRunAmountText}</span>` : ''));
@@ -11836,6 +11839,47 @@ function strengthDaysFor(wd){
   state.strengthDays[wd.weekStart] = keep;
   return keep;
 }
+// Qué días de esta semana llevan fuerza: {índice del día: {slot, iso, s (sesión), log}}. Vacío si está apagada o la semana no corresponde.
+function strengthDayMap(wd){
+  const out = {};
+  const p = state.profile || {};
+  if(!p.strengthOn || !wd || !wd.exists || wd.mode === 'past' || !wd.weekStart) return out;
+  const beginner = isBeginnerProfile(p);
+  strengthDaysFor(wd).forEach((i, slot) => {
+    const iso = strengthIsoForIndex(wd.weekStart, i);
+    out[i] = { i: i, slot: slot, iso: iso, s: strengthSession(wd.weekStart, slot, beginner), log: strengthLogFor(iso) };
+  });
+  return out;
+}
+// Etiqueta chica que se ve en la fila del día dentro de la semana.
+function strengthTagHtml(e){
+  const done = e.log ? e.log.done.length : 0;
+  const isDone = done >= e.s.exercises.length;
+  return '<span class="str-tag' + (isDone ? ' done' : '') + '">' + t('str_title') + (isDone ? '' : ' · ' + t('str_minutes', {n: e.s.minutes})) + '</span>';
+}
+// Tarjeta que se agrega al final de la hoja del día: arranca cerrada con "Ver ejercicios" y al tocarla muestra la lista.
+function buildStrengthSheetCardHtml(wd, e){
+  const iso = e.iso;
+  const total = e.s.exercises.length;
+  const done = e.log ? e.log.done.length : 0;
+  const open = strengthOpen.has(iso);
+  const d = wd.plan[e.i];
+  const afterRun = d && d.dist > 0;
+  const status = done >= total ? '<span class="str-done">' + ICONS.check + '</span>' : '<span class="muted mono str-prog">' + t('str_progress', {done: done, total: total}) + '</span>';
+  let body = '';
+  if(open){
+    body = '<div class="str-body">' + e.s.exercises.map(x => {
+      const checked = !!(e.log && e.log.done.includes(x.id));
+      const unit = x.secs ? ' ' + t('str_secs') : '';
+      const amount = x.sets + ' × ' + x.n + unit + (x.side ? ' ' + t('str_per_side') : '');
+      return '<div class="str-ex' + (checked ? ' on' : '') + '" role="button" tabindex="0" data-on-click="toggleStrengthExercise(\'' + iso + '\',\'' + x.id + '\')"><span class="str-check">' + (checked ? ICONS.check : '') + '</span><span class="str-ex-info"><span class="str-ex-name">' + t('ex_' + x.id) + '</span><span class="muted str-ex-how">' + t('exh_' + x.id) + '</span></span><span class="mono str-amount">' + amount + '</span></div>';
+    }).join('') + '<p class="muted str-note">' + t('str_warmup') + (afterRun ? ' ' + t('str_after_run') : '') + '</p><p class="muted str-note">' + t('str_rotation') + '</p>' +
+      (wd.mode === 'current' ? '<p class="str-note"><button class="small-link" data-on-click="moveStrengthDay(' + e.i + ')">' + t('str_move_day') + '</button></p>' : '') + '</div>';
+  }
+  return '<div class="ss-card str-sheet"><div class="str-head"><h3>' + t('str_title') + '</h3>' + status + '</div><span class="muted str-sub">' + t('str_minutes', {n: e.s.minutes}) + '</span>' + body +
+    '<button class="btn btn-outline btn-sm str-toggle" aria-expanded="' + (open ? 'true' : 'false') + '" data-on-click="toggleStrengthDay(\'' + iso + '\')">' + t(open ? 'str_hide' : 'str_view') + '</button></div>';
+}
+// Debajo de la semana: la tarjeta para activarla (solo en la semana actual) o, ya activada, el enlace para quitarla.
 function buildStrengthSectionHtml(wd){
   const p = state.profile || {};
   if(!wd || !wd.exists || wd.mode === 'past') return '';
@@ -11843,37 +11887,7 @@ function buildStrengthSectionHtml(wd){
     if(wd.mode !== 'current') return '';
     return '<div class="str-card"><div class="str-head"><h3>' + t('str_title') + '</h3></div><p class="muted str-text">' + t('str_intro') + '</p><button class="btn btn-outline btn-sm" data-on-click="enableStrength()">' + t('str_enable') + '</button></div>';
   }
-  const days = strengthDaysFor(wd);
-  const head = '<div class="str-head"><h3>' + t('str_title') + '</h3><button class="small-link" data-on-click="disableStrength()">' + t('str_disable') + '</button></div>';
-  if(!days.length) return '<div class="str-card">' + head + '</div>';
-  const todayIso = todayISO();
-  const beginner = isBeginnerProfile(p);
-  const rows = days.map((i, slot) => {
-    const iso = strengthIsoForIndex(wd.weekStart, i);
-    const s = strengthSession(wd.weekStart, slot, beginner);
-    const log = strengthLogFor(iso);
-    const done = log ? log.done.length : 0;
-    const total = s.exercises.length;
-    const open = strengthOpen.has(iso);
-    const dt = new Date(iso + 'T00:00:00');
-    const dateLbl = String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0');
-    const d = wd.plan[i];
-    const afterRun = d && d.dist > 0;
-    const isDone = done >= total;
-    const status = isDone ? '<span class="str-done">' + ICONS.check + '</span>' : '<span class="muted mono str-prog">' + t('str_progress', {done: done, total: total}) + '</span>';
-    let body = '';
-    if(open){
-      body = '<div class="str-body">' + s.exercises.map(e => {
-        const checked = !!(log && log.done.includes(e.id));
-        const unit = e.secs ? ' ' + t('str_secs') : '';
-        const amount = e.sets + ' × ' + e.n + unit + (e.side ? ' ' + t('str_per_side') : '');
-        return '<div class="str-ex' + (checked ? ' on' : '') + '" role="button" tabindex="0" data-on-click="toggleStrengthExercise(\'' + iso + '\',\'' + e.id + '\')"><span class="str-check">' + (checked ? ICONS.check : '') + '</span><span class="str-ex-info"><span class="str-ex-name">' + t('ex_' + e.id) + '</span><span class="muted str-ex-how">' + t('exh_' + e.id) + '</span></span><span class="mono str-amount">' + amount + '</span></div>';
-      }).join('') + '<p class="muted str-note">' + t('str_warmup') + (afterRun ? ' ' + t('str_after_run') : '') + '</p><p class="muted str-note">' + t('str_rotation') + '</p>' +
-        (wd.mode === 'current' ? '<button class="small-link" data-on-click="moveStrengthDay(' + i + ')">' + t('str_move_day') + '</button>' : '') + '</div>';
-    }
-    return '<div class="str-day' + (iso === todayIso ? ' today' : '') + (isDone ? ' done' : '') + '"><div class="str-day-row" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '" data-on-click="toggleStrengthDay(\'' + iso + '\')"><div class="day-badge"><div class="d">' + t('day_' + DAY_KEYS[i]).slice(0, 3) + '</div><div class="mono muted" style="font-size:10px; margin-top:2px;">' + dateLbl + '</div></div><div class="day-info"><div class="day-info-title-row"><span class="t">' + t('str_session_n', {n: slot + 1}) + '</span></div><span class="muted str-sub">' + t('str_minutes', {n: s.minutes}) + '</span></div><div class="day-row-end">' + status + '</div></div>' + body + '</div>';
-  }).join('');
-  return '<div class="str-card">' + head + rows + '</div>';
+  return '<p class="str-off"><button class="small-link" data-on-click="disableStrength()">' + t('str_title') + ': ' + t('str_disable') + '</button></p>';
 }
 function enableStrength(){ state.profile.strengthOn = true; persist(); renderPlan(); }
 function disableStrength(){ state.profile.strengthOn = false; persist(); renderPlan(); }
@@ -11909,6 +11923,7 @@ function moveStrengthDay(i){
       state.strengthDays[wd.weekStart] = cur.map(k => k === i ? j : k).sort((a, b) => a - b);
       const open = strengthOpen.has(strengthIsoForIndex(wd.weekStart, i));
       if(open){ strengthOpen.delete(strengthIsoForIndex(wd.weekStart, i)); strengthOpen.add(strengthIsoForIndex(wd.weekStart, j)); }
+      closeSessionSheet();
       persist(); renderPlan();
       return;
     }
