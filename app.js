@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-09T17:14:39Z';
+const APP_VERSION = '2026-12-09T17:26:50Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -1201,12 +1201,44 @@ function makeIsolatedAuthClient(){
     storage:{ getItem:k=>(k in mem ? mem[k] : null), setItem:(k,v)=>{ mem[k] = v; }, removeItem:k=>{ delete mem[k]; } } } });
 }
 function showRecoveryScreen(){
+  const cf = document.getElementById('recovery-code-field'); if(cf) cf.style.display = 'none';
+  const lead = document.getElementById('recovery-lead'); if(lead) lead.textContent = t('login_recovery_lead');
   ['splash','login','signup','onboard','confirm-email'].forEach(id=>{ const el = document.getElementById(id); if(el) el.style.display = 'none'; });
   const acc = document.getElementById('recovery-account');
   if(acc) acc.textContent = t('recovery_for_account', { email: recoveryEmail });
   document.getElementById('recovery-set-password').style.display = 'block';
 }
+// Recuperar con código: el correo trae un código de 6 dígitos (además del enlace). Se canjea en el mismo cliente aislado que usa el enlace, así que sigue el mismo camino (nueva contraseña, cerrar las demás sesiones, volver a iniciar sesión).
+let recoveryCodeEmail = '';
+function showRecoveryCodeScreen(email){
+  recoveryCodeEmail = email;
+  ['splash','login','signup','onboard','confirm-email'].forEach(id=>{ const el = document.getElementById(id); if(el) el.style.display = 'none'; });
+  const acc = document.getElementById('recovery-account'); if(acc) acc.textContent = '';
+  const lead = document.getElementById('recovery-lead'); if(lead) lead.textContent = t('recovery_code_lead', { email });
+  const code = document.getElementById('recovery-code'); if(code) code.value = '';
+  document.getElementById('recovery-code-field').style.display = 'block';
+  document.getElementById('recovery-set-password').style.display = 'block';
+}
+async function redeemRecoveryCode(){
+  const input = document.getElementById('recovery-code');
+  const err = document.getElementById('recovery-code-err');
+  const code = (input ? input.value : '').replace(/[^0-9]/g, '');
+  err.style.display = 'none';
+  if(code.length < 6 || code.length > 10){ err.textContent = t('confirm_code_err'); err.style.display = 'block'; return false; }
+  const iso = makeIsolatedAuthClient();
+  const { data, error } = await iso.auth.verifyOtp({ email: recoveryCodeEmail, token: code, type: 'recovery' });
+  if(error || !data || !data.session){
+    const limited = error && (error.status === 429 || /rate limit|too many/i.test(error.message || ''));
+    err.textContent = limited ? t('auth_rate_limited') : t('confirm_code_err');
+    err.style.display = 'block';
+    return false;
+  }
+  recoveryClient = iso; recoveryEmail = (data.user && data.user.email) || recoveryCodeEmail; emailLinkRecovery = true; recoveryCodeEmail = '';
+  document.getElementById('recovery-code-field').style.display = 'none';
+  return true;
+}
 function cancelRecovery(){
+  recoveryCodeEmail = '';
   try{ if(recoveryClient) recoveryClient.auth.signOut({ scope:'local' }); }catch(e){}
   recoveryClient = null; recoveryEmail = '';
   location.reload();
@@ -4497,8 +4529,7 @@ async function handleForgotPassword(){
     const captchaToken = await getCaptchaToken('captcha-login');
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, withCaptcha(captchaToken, { redirectTo: window.location.href.split('#')[0] }));
     if(error){ err.textContent = translateAuthError(error); err.style.display='block'; return; }
-    err.style.color = 'var(--hivis-text)';
-    err.textContent = t('login_recovery_sent'); err.style.display='block';
+    showRecoveryCodeScreen(email);
   }finally{ setBtnBusy('login-forgot-btn', false); }
 }
 supabaseClient.auth.onAuthStateChange((event, session)=>{
@@ -4517,6 +4548,7 @@ async function submitNewPassword(){
   if(!newPw || !isPasswordStrong(newPw)){ err.textContent = t('login_err_password_weak'); err.style.display='block'; return; }
   setBtnBusy('recovery-submit-btn', true, t('login_loading'));
   try{
+    if(recoveryCodeEmail && !recoveryClient){ if(!(await redeemRecoveryCode())) return; }
     const c = recoveryClient || supabaseClient;
     const { error } = await c.auth.updateUser({ password: newPw });
     if(error){ err.textContent = translateAuthError(error); err.style.display='block'; return; }
