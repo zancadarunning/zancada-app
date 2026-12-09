@@ -581,6 +581,8 @@
   .confirm-email-icon{width:76px; height:76px; border-radius:50%; background:var(--hivis-dim); color:var(--hivis-text);
     display:flex; align-items:center; justify-content:center; margin:4px auto 22px;}
   .confirm-email-icon svg{width:32px; height:32px;}
+  .confirm-code-input{text-align:center; font-size:28px; font-weight:700; letter-spacing:.35em; font-variant-numeric:tabular-nums; padding-left:.35em;}
+  .confirm-open-mail{display:block; text-align:center; text-decoration:none; margin-top:10px;}
   #confirm-email h2,#confirm-email .lead{text-align:center;}
   #confirm-email .lead strong{color:var(--hivis-text); font-weight:700;}
   .confirm-email-waiting{display:flex; align-items:center; justify-content:center; gap:8px; margin-top:24px; color:var(--mist); font-size:14px;}
@@ -3696,12 +3698,19 @@ body{overflow-wrap:break-word;}
     </div>
     <h2 class="display" data-i18n="confirm_email_title"></h2>
     <p class="lead" id="confirm-email-lead"></p>
+    <div class="field confirm-code-field">
+      <label for="confirm-code" data-i18n="confirm_code_label"></label>
+      <input type="text" id="confirm-code" class="confirm-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" data-on-input="onConfirmCodeInput()" data-on-keydown="if(event.key==='Enter') submitConfirmCode();">
+      <p class="err-text" id="confirm-code-err" role="alert" style="display:none;"></p>
+    </div>
+    <div class="field"><button class="btn btn-primary" id="confirm-code-btn" data-i18n="confirm_code_btn" data-on-click="submitConfirmCode()" disabled></button></div>
+    <a class="btn btn-outline confirm-open-mail" id="confirm-open-mail" target="_blank" rel="noopener noreferrer" style="display:none;" data-i18n="confirm_open_mail"></a>
     <div class="confirm-email-waiting">
       <span class="icon-sq spin-icon" style="width:14px; height:14px; color:var(--hivis-text);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 10 10"/></svg></span>
       <span data-i18n="confirm_email_waiting"></span>
     </div>
     <div class="captcha-box" id="captcha-confirm"></div>
-    <div class="field" style="margin-top:26px;"><button class="btn btn-outline" id="confirm-email-resend-btn" data-i18n="confirm_email_resend_btn" data-on-click="handleResendConfirmation()"></button></div>
+    <div class="field" style="margin-top:18px;"><button class="btn btn-outline" id="confirm-email-resend-btn" data-i18n="confirm_email_resend_btn" data-on-click="handleResendConfirmation()"></button></div>
     <button class="small-link" style="display:block; text-align:center; width:100%; margin-top:14px;" data-on-click="goBackFromConfirmEmail()" data-i18n="confirm_email_back"></button>
   </div>
 

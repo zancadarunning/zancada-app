@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-08T19:54:12Z';
+const APP_VERSION = '2026-12-09T14:34:29Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -4356,7 +4356,61 @@ function showConfirmEmailScreen(email, password){
   document.getElementById('confirm-email-lead').innerHTML = template.split(marker)
     .map(escapeHtml)
     .join(`<strong>${escapeHtml(email)}</strong>`);
+  const codeInput = document.getElementById('confirm-code');
+  if(codeInput){ codeInput.value = ''; onConfirmCodeInput(); }
+  const mailBtn = document.getElementById('confirm-open-mail');
+  if(mailBtn){
+    const url = mailInboxUrl(email);
+    if(url){ mailBtn.href = url; mailBtn.style.display = 'block'; } else { mailBtn.removeAttribute('href'); mailBtn.style.display = 'none'; }
+  }
   startConfirmEmailPolling();
+}
+// Bandeja de entrada web según el dominio del correo. Si no se reconoce el servicio devuelve '' (el botón se oculta): mejor ninguno que abrir uno equivocado.
+function mailInboxUrl(email){
+  const m = /@([^@\s]+)$/.exec(String(email || '').trim().toLowerCase());
+  if(!m) return '';
+  const d = m[1];
+  if(d === 'gmail.com' || d === 'googlemail.com') return 'https://mail.google.com/mail/u/' + encodeURIComponent(String(email).trim()) + '/#inbox';
+  if(/^(outlook|hotmail|live|msn)\./.test(d)) return 'https://outlook.live.com/mail/0/inbox';
+  if(/^yahoo\./.test(d) || d === 'ymail.com') return 'https://mail.yahoo.com/';
+  if(d === 'icloud.com' || d === 'me.com' || d === 'mac.com') return 'https://www.icloud.com/mail';
+  return '';
+}
+function onConfirmCodeInput(){
+  const input = document.getElementById('confirm-code');
+  if(!input) return;
+  const digits = input.value.replace(/\D/g, '').slice(0, 10);
+  if(input.value !== digits) input.value = digits;
+  const btn = document.getElementById('confirm-code-btn');
+  if(btn && !btn.dataset.originalHtml) btn.disabled = digits.length < 6;
+  const err = document.getElementById('confirm-code-err');
+  if(err) err.style.display = 'none';
+}
+async function submitConfirmCode(){
+  const input = document.getElementById('confirm-code');
+  const err = document.getElementById('confirm-code-err');
+  const code = (input ? input.value : '').replace(/\D/g, '');
+  err.style.display = 'none';
+  if(code.length < 6 || code.length > 10){ err.textContent = t('confirm_code_err'); err.style.display = 'block'; return; }
+  setBtnBusy('confirm-code-btn', true, t('signup_loading'));
+  try{
+    const { data, error } = await supabaseClient.auth.verifyOtp({ email: confirmEmailAddr, token: code, type: 'signup' });
+    if(error || !data || !data.session || !data.user){
+      const limited = error && (error.status === 429 || /rate limit|too many/i.test(error.message || ''));
+      err.textContent = limited ? t('auth_rate_limited') : t('confirm_code_err');
+      err.style.display = 'block';
+      return;
+    }
+    stopConfirmEmailPolling();
+    confirmEmailPw = '';
+    document.getElementById('confirm-email').style.display = 'none';
+    await loadUserAndEnter(data.user);
+  }catch(e){
+    err.textContent = t('confirm_code_err'); err.style.display = 'block';
+  }finally{
+    setBtnBusy('confirm-code-btn', false);
+    onConfirmCodeInput();
+  }
 }
 function stopConfirmEmailPolling(){
   if(confirmEmailPollTimer){ clearInterval(confirmEmailPollTimer); confirmEmailPollTimer = null; }
@@ -4416,8 +4470,21 @@ async function handleResendConfirmation(){
     showToast(t('confirm_email_resent_toast'), 'success');
   } finally {
     setBtnBusy('confirm-email-resend-btn', false);
-    setTimeout(()=>{ confirmEmailResendCooldown = false; }, 30000);
+    startResendCountdown(30);
   }
+}
+function startResendCountdown(seconds){
+  const btn = document.getElementById('confirm-email-resend-btn');
+  if(!btn) { setTimeout(()=>{ confirmEmailResendCooldown = false; }, seconds * 1000); return; }
+  let left = seconds;
+  btn.disabled = true;
+  const tick = ()=>{
+    if(left <= 0){ btn.disabled = false; btn.textContent = t('confirm_email_resend_btn'); confirmEmailResendCooldown = false; return; }
+    btn.textContent = t('confirm_resend_in', {n: left});
+    left--;
+    setTimeout(tick, 1000);
+  };
+  tick();
 }
 async function handleForgotPassword(){
   if(document.getElementById('login-forgot-btn')?.disabled) return;

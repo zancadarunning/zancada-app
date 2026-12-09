@@ -24,7 +24,7 @@ test('el aviso de sincronización fallida no muestra el mensaje técnico del nav
 
 test('el texto del correo de confirmación en español no usa jerga', () => {
   assert.ok(!/te metemos/i.test(dict.es.confirm_email_lead), dict.es.confirm_email_lead);
-  assert.match(dict.es.confirm_email_lead, /te damos acceso a la app en cuanto lo confirmes/);
+  assert.match(dict.es.confirm_email_lead, /código de 6 dígitos/);
 });
 
 test('los avisos de error en español terminan en punto y usan "intentarlo"', () => {
