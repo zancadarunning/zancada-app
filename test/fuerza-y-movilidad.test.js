@@ -107,3 +107,7 @@ test('Inicio muestra una fila "Hoy: fuerza y movilidad" solo si hoy toca, y llev
   assert.ok(!/onclick=/i.test(APP.slice(APP.indexOf('function renderHomeStrength('), APP.indexOf('function openTodayStrength('))), 'sin manejadores en línea');
   for (const l of LANGS) assert.ok(read('locales/' + l + '.js').includes('str_today:"'), l);
 });
+
+test('los días de fuerza guardados se limitan a las últimas 12 semanas', () => {
+  assert.ok(APP.includes('ks.length > 12') && APP.includes('delete state.strengthDays[k]'));
+});

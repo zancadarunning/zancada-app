@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-09T19:56:03Z';
+const APP_VERSION = '2026-12-09T20:14:45Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11839,6 +11839,9 @@ function strengthDaysFor(wd){
   }
   keep.sort((a, b) => a - b);
   state.strengthDays[wd.weekStart] = keep;
+  // Solo se guardan las últimas 12 semanas: más viejas no se usan para nada y el mapa crecía una entrada por semana para siempre.
+  const ks = Object.keys(state.strengthDays).sort();
+  if(ks.length > 12) ks.slice(0, ks.length - 12).forEach(k => { delete state.strengthDays[k]; });
   return keep;
 }
 // Qué días de esta semana llevan fuerza: {índice del día: {slot, iso, s (sesión), log}}. Vacío si está apagada o la semana no corresponde.
