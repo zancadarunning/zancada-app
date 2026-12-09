@@ -77,3 +77,23 @@ test('api/entitlement.js: la tabla manda; si no hay plan en la tabla, RevenueCat
   assert.ok(src.indexOf('if (fromTable.active)') < src.indexOf('lookupActivePlan('), 'primero la tabla, después RevenueCat');
   assert.equal(typeof entitlementHandler, 'function');
 });
+
+test('require-plan: la consulta a RevenueCat tiene tope por cuenta (cada 30 s); pasado el tope no se consulta y se responde "unavailable", no se regala ni se manda a pagar', async () => {
+  _clearCache();
+  const real = global.fetch; const saved = {}; const env = { PAYWALL_ENFORCE: '1', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'k', REVENUECAT_SECRET_KEY: 'sk_test_clave' };
+  for (const k of Object.keys(env)) { saved[k] = process.env[k]; process.env[k] = env[k]; }
+  let rcCalls = 0, cooldownOk = false;
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('api.revenuecat.com')) { rcCalls++; return { ok: true, status: 200, json: async () => snap({ expires_date: iso(Date.now() + 5 * DAY) }) }; }
+    if (u.includes('check_sync_cooldown')) return { ok: true, status: 200, json: async () => cooldownOk };
+    return { ok: true, status: 200, json: async () => [] };
+  };
+  try {
+    assert.equal(await requirePlan.planStatus(U), 'unavailable');
+    assert.equal(rcCalls, 0, 'con el tope vencido no se llama a RevenueCat');
+    cooldownOk = true;
+    assert.equal(await requirePlan.planStatus(U), 'ok');
+    assert.equal(rcCalls, 1);
+  } finally { global.fetch = real; for (const k of Object.keys(saved)) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } }
+});
