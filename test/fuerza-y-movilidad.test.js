@@ -90,12 +90,12 @@ test('los textos de la pantalla y de los 18 ejercicios existen en los 6 idiomas'
 });
 
 test('la fuerza aparece dentro de la semana: mancuerna en el día y, al tocarlo, "Ver ejercicios" que despliega la lista', () => {
-  assert.ok(APP.includes('strengthDayMap(wd)') && APP.includes('str-emoji'), 'la fila del día lleva la mancuerna');
+  assert.ok(APP.includes('strengthDayMap(wd)') && APP.includes('str-icon'), 'la fila del día lleva la mancuerna');
   assert.ok(APP.includes('buildStrengthSheetCardHtml(wd, strE)'), 'la hoja del día lleva la tarjeta');
   assert.ok(!APP.includes("buildDayListHtml(wd) + buildStrengthSectionHtml(wd)") || APP.includes('buildStrengthSectionHtml(wd)'));
   for (const l of LANGS) {
     const s = read('locales/' + l + '.js');
     assert.ok(s.includes('str_view:"') && s.includes('str_hide:"'), l);
   }
-  assert.ok(/\.str-emoji\{/.test(HTML));
+  assert.ok(/\.str-icon\{/.test(HTML));
 });
