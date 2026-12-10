@@ -23,6 +23,7 @@ const PUBLIC = {
   'strava-webhook.js': /STRAVA_WEBHOOK_SECRET/,  // avisos de Strava: secreto en la URL + subscription_id
   'suunto-webhook.js': /signatureMatches/,        // avisos de Suunto: firma HMAC del cuerpo
   'revenuecat-webhook.js': /REVENUECAT_WEBHOOK_SECRET/,   // avisos de RevenueCat (el plan de pago): secreto en el header Authorization, tiempo constante
+  'resend-webhook.js': /verifySignature/,         // avisos de Resend (rebotes): firma Svix del cuerpo con RESEND_WEBHOOK_SECRET
   'health.js': /status: 'ok'/                      // chequeo de vida para el monitoreo: sin datos y sin tocar la base
 };
 const SESSION = /verifyUser\(/;
