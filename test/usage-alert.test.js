@@ -56,3 +56,12 @@ test('el panel de administración y el aviso diario usan la misma lista de lími
   assert.match(read('api/admin-stats.js'), /require\('\.\/_lib\/usage-limits'\)/);
   assert.match(read('api/usage-alert.js'), /require\('\.\/_lib\/usage-limits'\)/);
 });
+
+test('buildLimits usa el conteo real de correos de Resend cuando existe, y la estimación si no', () => {
+  const { buildLimits } = require('../api/_lib/usage-limits');
+  const real = buildLimits({ users: { new_7d: 7 }, resend: { sent_24h: 80 } }).find(l => l.key === 'resend_day');
+  assert.ok(real); assert.equal(real.used, 80); assert.equal(real.pct, 80);
+  assert.ok(!buildLimits({ users: { new_7d: 7 }, resend: { sent_24h: 80 } }).some(l => l.key === 'signups_day'));
+  const est = buildLimits({ users: { new_7d: 7 } });
+  assert.ok(est.some(l => l.key === 'signups_day') && !est.some(l => l.key === 'resend_day'));
+});

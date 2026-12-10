@@ -21,8 +21,10 @@ function buildLimits(s) {
     { key: 'mau', used: u.signed_in_30d || 0, limit: num(process.env.SUPABASE_MAU_LIMIT, 50000), unit: 'personas' },
     { key: 'chat', used: chat.max_user_today || 0, limit: chatLimit, unit: 'mensajes' },
     { key: 'chat_global', used: chat.global_today || 0, limit: num(process.env.CHAT_GLOBAL_DAILY_LIMIT, 2000), unit: 'mensajes' },
-    // aproximación: cada alta manda un correo de confirmación por Resend (tope diario del plan gratis)
-    { key: 'signups_day', used: Math.ceil((u.new_7d || 0) / 7), limit: num(process.env.RESEND_DAILY_LIMIT, 100), unit: 'altas por día (promedio)' }
+    // Si se pudo contar con la API de Resend (s.resend.sent_24h) se usa el número real de correos de las últimas 24 h; si no, una aproximación por altas
+    (s.resend && Number.isFinite(s.resend.sent_24h)
+      ? { key: 'resend_day', used: s.resend.sent_24h, limit: num(process.env.RESEND_DAILY_LIMIT, 100), unit: 'correos en 24 h' }
+      : { key: 'signups_day', used: Math.ceil((u.new_7d || 0) / 7), limit: num(process.env.RESEND_DAILY_LIMIT, 100), unit: 'altas por día (promedio)' })
   ].map(l => Object.assign(l, { pct: Math.round((l.used / l.limit) * 100) }));
 }
 
@@ -41,7 +43,8 @@ const NAMES = {
   mau: 'Supabase: personas activas por mes',
   chat: 'Zonda: mensajes de la persona que más escribió hoy',
   chat_global: 'Zonda: mensajes totales de hoy (gasto de Anthropic)',
-  signups_day: 'Resend: altas por día (correos de confirmación)'
+  signups_day: 'Resend: altas por día (correos de confirmación)',
+  resend_day: 'Resend: correos enviados en las últimas 24 horas'
 };
 const ADVICE = {
   strava: 'Strava tiene un tope de atletas por aplicación (y Zancada va a sacar Strava de las apps de las tiendas).',
@@ -49,6 +52,7 @@ const ADVICE = {
   mau: 'Pasar Supabase al plan Pro.',
   chat: 'Una persona está usando mucho a Zonda: revisar que no sea abuso.',
   chat_global: 'El gasto de Anthropic sube con cada mensaje: revisar el tope mensual en su consola.',
+  resend_day: 'Pasar Resend a un plan pago y subir el tope de correos por hora en Supabase (Authentication, Rate Limits).',
   signups_day: 'Pasar Resend a un plan pago y subir el tope de correos por hora en Supabase (Authentication, Rate Limits).'
 };
 
