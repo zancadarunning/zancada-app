@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-09T20:14:45Z';
+const APP_VERSION = '2026-12-10T00:13:50Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -2475,11 +2475,20 @@ function goBackToStart(){ document.getElementById('login').style.display='none';
 function goSignup(){ document.getElementById('login').style.display='none'; document.getElementById('signup').style.display='block'; prefetchCaptcha('captcha-signup'); }
 function goBackToLogin(){ document.getElementById('signup').style.display='none'; document.getElementById('login').style.display='block'; prefillLoginEmail(); prefetchCaptcha('captcha-login'); }
 const GOOGLE_APP_RETURN = 'https://www.zancada.org/auth/app';
+// iPhone: el link https no abre la app sin dominio asociado (cuenta de pago de Apple) y se queda en Safari: se vuelve por un esquema propio. Es seguro porque el código solo se canjea con el verificador PKCE guardado en este teléfono.
+const GOOGLE_APP_RETURN_IOS = 'org.zancada.app://auth/app';
+function googleReturnUrl(){ if(!isNativeApp()) return window.location.origin; return window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios' ? GOOGLE_APP_RETURN_IOS : GOOGLE_APP_RETURN; }
 // Vuelta de Google a la app (App Link): termina el inicio de sesión con el código (flujo PKCE: el verificador quedó guardado en la app al empezar). Devuelve true si la URL era esta vuelta.
+// Navegador integrado (plugin @capacitor/browser): en iPhone es Safari en una hoja sobre la app; en Android, una pestaña personalizada de Chrome. Sin el plugin devuelve null y se usa el navegador del sistema.
+function inAppBrowserPlugin(){ return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser || null; }
+function closeInAppBrowser(){ try{ const b = inAppBrowserPlugin(); if(b && b.close) Promise.resolve(b.close()).catch(()=>{}); }catch(e){} }
 async function finishGoogleAppReturn(url){
   let u;
   try{ u = new URL(url || ''); }catch(e){ return false; }
-  if(u.origin !== 'https://www.zancada.org' || u.pathname !== '/auth/app') return false;
+  const isWebLink = u.origin === 'https://www.zancada.org' && u.pathname === '/auth/app';
+  const isIosScheme = u.protocol === 'org.zancada.app:' && u.host === 'auth' && u.pathname === '/app';
+  if(!isWebLink && !isIosScheme) return false;
+  closeInAppBrowser();
   const code = u.searchParams.get('code');
   if(u.searchParams.get('error') || u.searchParams.get('error_description') || !code){ showToast(t('login_err'), 'error'); return true; }
   try{
@@ -2502,9 +2511,11 @@ async function handleGoogleSignIn(btnId){
     // App nativa (Android): Google abre el navegador del teléfono, y si la vuelta fuera a https://localhost (el origen de la app) o al sitio, quedaba en el navegador y NUNCA volvía a la app (el usuario
     // elegía la cuenta y terminaba viendo zancada.org en Chrome). Se vuelve por un App Link verificado (https://www.zancada.org/auth/app, ver AndroidManifest y vercel.json) y appUrlOpen termina el
     // inicio de sesión con el código (ver finishGoogleAppReturn). En la web sigue como siempre.
-    const redirectTo = isNativeApp() ? GOOGLE_APP_RETURN : window.location.origin;
-    const { error } = await supabaseClient.auth.signInWithOAuth({ provider:'google', options:{ redirectTo, queryParams:{ prompt:'select_account' } } });   // select_account: siempre deja elegir el mail (si no, con una sola cuenta abierta en el navegador entra directo con esa)
+    const redirectTo = googleReturnUrl();
+    const inAppBrowser = inAppBrowserPlugin();
+    const { data, error } = await supabaseClient.auth.signInWithOAuth({ provider:'google', options:{ redirectTo, skipBrowserRedirect: !!inAppBrowser, queryParams:{ prompt:'select_account' } } });   // select_account: siempre deja elegir el mail (si no, con una sola cuenta abierta en el navegador entra directo con esa)
     if(error){ console.error(error); showToast(t('login_err'),'error'); }
+    else if(inAppBrowser && data && data.url){ await inAppBrowser.open({ url: data.url }); }   // se abre sobre la app, sin sacar a la persona de ella
   }finally{ setBtnBusy(btnId, false); }
 }
 // "Sign in with Apple" -- solo se usa en la app nativa de iOS (ver toggle de visibilidad
@@ -3092,7 +3103,7 @@ async function finishPendingProviderLink(){
   try{
     const AppPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
     if(AppPlugin && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()){
-      const handle = (url) => { if(typeof url === 'string' && url.indexOf('https://www.zancada.org/auth/app') === 0){ finishGoogleAppReturn(url); return; } const l = parseLinkReturn(url || ''); if(l){ stashLinkReturn(l); if(typeof currentUserId !== 'undefined' && currentUserId) finishPendingProviderLink(); } };
+      const handle = (url) => { if(typeof url === 'string' && (url.indexOf('https://www.zancada.org/auth/app') === 0 || url.indexOf('org.zancada.app://auth/app') === 0)){ finishGoogleAppReturn(url); return; } const l = parseLinkReturn(url || ''); if(l){ stashLinkReturn(l); if(typeof currentUserId !== 'undefined' && currentUserId) finishPendingProviderLink(); } };
       AppPlugin.addListener('appUrlOpen', ev => handle(ev && ev.url));
       AppPlugin.getLaunchUrl().then(r => handle(r && r.url)).catch(()=>{});
       // Botón atrás de Android: en pleno ejercicio NO cierra la app (se perdería la carrera en curso, y con la barra de abajo escondida es lo primero que se toca para "salir"): la manda a segundo plano y la carrera sigue.
