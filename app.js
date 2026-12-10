@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-10T15:25:18Z';
+const APP_VERSION = '2026-12-10T17:09:59Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11812,13 +11812,13 @@ function strengthSession(weekStartIso, slot, beginner){
   return { block: info.block, slot, exercises, minutes: Math.round((5 + exercises.length * sets * 1.8) / 5) * 5 };
 }
 // Qué días de la semana (0 = lunes) llevan fuerza. plan = los 7 días; blocked = índices que no se pueden usar (carrera cargada y el día anterior).
-function strengthPickDays(plan, maxDays, blocked){
+function strengthPickDays(plan, maxDays, blocked, relaxNext){
   if(!maxDays || !Array.isArray(plan)) return [];
   blocked = blocked || [];
   const hard = i => { const d = plan[i]; return !!d && (!!d.raceDay || STRENGTH_HARD_TYPES.includes(d.typeKey)); };
   const isRest = i => { const d = plan[i]; return !!d && !(d.dist > 0) && !(d.durMin > 0) && !d.raceDay; };
   // La fuerza va SOLO en días libres: nunca en un día con carrera (pedido del usuario).
-  const usable = i => { const d = plan[i]; if(!d || blocked.includes(i) || hard(i) || hard(i + 1)) return false; return isRest(i); };
+  const usable = i => { const d = plan[i]; if(!d || blocked.includes(i) || hard(i) || (!relaxNext && hard(i + 1))) return false; return isRest(i); };
   const cand = [0,1,2,3,4,5,6].filter(usable);
   if(!cand.length) return [];
   const pen = i => isRest(i) ? 0 : 1.5;
@@ -11867,7 +11867,11 @@ function strengthDaysFor(wd){
   const saved = Array.isArray(state.strengthDays[wd.weekStart]) ? state.strengthDays[wd.weekStart] : [];
   let keep = saved.filter(i => Number.isInteger(i) && i >= 0 && i < 7 && (strengthLogFor(strengthIsoForIndex(wd.weekStart, i)) || stillOk(i))).slice(0, maxDays);
   if(keep.length < maxDays){
-    const fresh = strengthPickDays(wd.plan, maxDays, blocked.concat(keep));
+    // En la semana en curso un día de fuerza que se vuelve a elegir nunca cae en un día que ya pasó: si no hay uno ideal de hoy en adelante, se afloja la regla del día antes de una sesión dura (hoy vale).
+    const pastIdx = wd.mode === 'current' ? [0,1,2,3,4,5,6].filter(j => j < (new Date().getDay() + 6) % 7) : [];
+    const blk = blocked.concat(keep, pastIdx);
+    let fresh = strengthPickDays(wd.plan, maxDays, blk);
+    if(!fresh.length && pastIdx.length) fresh = strengthPickDays(wd.plan, maxDays, blk, true);
     fresh.forEach(i => { if(keep.length < maxDays && !keep.includes(i) && keep.every(k => Math.abs(k - i) >= 2)) keep.push(i); });
   }
   keep.sort((a, b) => a - b);
