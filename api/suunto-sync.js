@@ -12,7 +12,7 @@ const { rotateForFairness } = require('./_lib/cron-rotation');
 const {
   isRunningActivity, workoutToRun, mergeSuuntoRuns, ensureFreshSuuntoToken, listSuuntoWorkouts, fetchSuuntoFit
 } = require('./_lib/suunto-activity-helpers');
-const { withSentry, reportError } = require('./_lib/sentry');
+const { withSentry, withCron, reportError } = require('./_lib/sentry');
 const { mergeAndNotify } = require('./_lib/notify-new-run');
 const { safeConvertSync } = require('./_lib/safe-convert');
 const { knownRunIds } = require('./_lib/known-run-ids');
@@ -65,7 +65,7 @@ async function syncOneConnection(base, headers, conn) {
   return { ok: true, added, backfilled: updated.length };
 }
 
-module.exports = withSentry(async (req, res) => {
+module.exports = withCron('suunto-sync', '0 6 * * *', async (req, res) => {
   if (!(await requireCronSecret(req))) return res.status(401).json({ error: 'Unauthorized' });
 
   const base = process.env.SUPABASE_URL;

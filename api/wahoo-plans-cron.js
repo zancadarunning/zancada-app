@@ -19,7 +19,7 @@ const { refreshWahooToken } = require('./_lib/wahoo-activity-helpers');
 const { syncWahooPlans } = require('./_lib/wahoo-plans-sync');
 const { localDateParts, addDaysIso, mondayOfIso } = require('./_lib/suunto-guides-sync');
 const { cleanZones, cleanLabels, cleanDay, cleanKnown } = require('./_lib/watch-plan-clean');
-const { withSentry, reportError } = require('./_lib/sentry');
+const { withSentry, withCron, reportError } = require('./_lib/sentry');
 const { isDuplicate, remember } = require('./_lib/plan-dedupe');
 
 const FIRST_HOUR = 2; // hora local (2:00 am) desde la cual se sube la semana nueva
@@ -77,7 +77,7 @@ async function processConnection(base, headers, conn, nowMs) {
   return 'synced';
 }
 
-module.exports = withSentry(async (req, res) => {
+module.exports = withCron('wahoo-plans-cron', '40 * * * *', async (req, res) => {
   if (!(await requireCronSecret(req))) return res.status(401).json({ error: 'Unauthorized' });
 
   const base = process.env.SUPABASE_URL;
