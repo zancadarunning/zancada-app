@@ -115,3 +115,11 @@ test('si Health Connect revocó los permisos, el plugin lo avisa en vez de falla
   assert.match(kt, /Log\.e\("ZancadaHC"/);
   assert.ok(kt.indexOf('containsAll(requiredPermissions)') < kt.indexOf('hc.readRecords('), 'se comprueba antes de leer');
 });
+
+test('Health Connect: al conectar durante el alta la fila del reloj pasa a "Conectado" y avisa', () => {
+  const src = read('app.js');
+  const fn = src.slice(src.indexOf('async function connectHealthConnect()'), src.indexOf('let hcAutoSyncAt'));
+  assert.match(fn, /refreshObConnectRows\(\)/, 'sin esto la fila del alta seguía diciendo "Conectar" y parecía que no pasó nada');
+  assert.match(fn, /showToast\(t\('perfil_strava_connected'\)\)/);
+  assert.ok(fn.indexOf('refreshObConnectRows()') > fn.indexOf('state.healthConnectConnected = true'), 'se refresca después de marcarlo como conectado');
+});
