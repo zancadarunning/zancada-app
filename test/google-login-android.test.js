@@ -13,7 +13,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 test('en la app nativa Google vuelve por el App Link; en la web, al sitio de siempre', () => {
   const src = read('app.js');
   assert.ok(src.includes("const GOOGLE_APP_RETURN = 'https://www.zancada.org/auth/app';"));
-  assert.ok(/const redirectTo = isNativeApp\(\) \? GOOGLE_APP_RETURN : window\.location\.origin;/.test(src), 'redirectTo depende de la plataforma');
+  assert.ok(src.includes('const redirectTo = googleReturnUrl();'), 'redirectTo depende de la plataforma');
   assert.ok(/signInWithOAuth\(\{ provider:'google', options:\{ redirectTo,/.test(src), 'usa ese redirectTo');
 });
 
@@ -46,4 +46,37 @@ test('finishGoogleAppReturn: canjea el código; ignora otras URLs; un error de G
 test('el sitio responde en /auth/app (por si la app no está instalada, el navegador carga la web con el código)', () => {
   const v = JSON.parse(read('vercel.json'));
   assert.ok(v.rewrites.some(r => r.source === '/auth/app' && r.destination === '/index.html'));
+});
+
+// iPhone: sin dominio asociado (requiere la cuenta de pago de Apple) el link https abre Safari y nunca vuelve a la app. Se vuelve por un esquema propio: org.zancada.app://auth/app
+test('iOS: Google vuelve por el esquema propio de la app; Android y la web no cambian', () => {
+  const src = read('app.js');
+  assert.ok(src.includes("const GOOGLE_APP_RETURN_IOS = 'org.zancada.app://auth/app';"));
+  const fn = src.slice(src.indexOf('function googleReturnUrl()'), src.indexOf('function googleReturnUrl()') + 400);
+  assert.ok(fn.includes("getPlatform() === 'ios' ? GOOGLE_APP_RETURN_IOS : GOOGLE_APP_RETURN") && fn.includes('window.location.origin'), 'iOS -> esquema; Android -> App Link; web -> origen');
+  assert.ok(src.includes("url.indexOf('org.zancada.app://auth/app') === 0"), 'appUrlOpen también atiende el esquema');
+});
+
+test('finishGoogleAppReturn acepta la vuelta por el esquema de iOS y solo esa', async () => {
+  const calls = [];
+  const app = loadApp({ onExchange: (c) => { calls.push(c); return { data: { user: { id: 'u1' } }, error: null }; } });
+  app.showToast = () => {};
+  app.loadUserAndEnter = async () => {};
+  assert.equal(await app.finishGoogleAppReturn('org.zancada.app://auth/app?code=ios123'), true);
+  assert.deepEqual(calls, ['ios123']);
+  assert.equal(await app.finishGoogleAppReturn('org.zancada.app://evil/app?code=x'), false, 'otro destino del esquema: no');
+  assert.equal(await app.finishGoogleAppReturn('otra.app://auth/app?code=x'), false, 'otro esquema: no');
+  assert.deepEqual(calls, ['ios123']);
+});
+
+// "Que nunca salga de la app": en la app nativa Google se abre en el navegador integrado (Safari en una hoja sobre la app / pestaña personalizada de Chrome) y se cierra solo al volver.
+test('app nativa: Google se abre en el navegador integrado y se cierra al volver', () => {
+  const src = read('app.js');
+  assert.ok(/skipBrowserRedirect: *!!inAppBrowser/.test(src), 'la librería no navega la pantalla de la app: devuelve la URL');
+  assert.ok(src.includes('inAppBrowser.open({ url: data.url })'), 'la URL de Google se abre en el navegador integrado');
+  assert.ok(src.includes('function closeInAppBrowser()'), 'se cierra al volver');
+  const i = src.indexOf('async function finishGoogleAppReturn');
+  assert.ok(src.slice(i, i + 700).includes('closeInAppBrowser()'), 'finishGoogleAppReturn lo cierra');
+  const m = JSON.parse(read('mobile/package.json'));
+  assert.ok(m.dependencies['@capacitor/browser'], 'el plugin está en mobile/package.json');
 });
