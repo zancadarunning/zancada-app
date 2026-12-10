@@ -11,7 +11,7 @@ const { rotateForFairness } = require('./_lib/cron-rotation');
 const { syncProbe, probeHasNew, probeMayBackfill } = require('./_lib/sync-probe');
 const { exerciseToRun, mergePolarRuns, fetchFitSplits, polarStartIso, parseIsoDurationToSeconds } = require('./_lib/polar-activity-helpers');
 const { fetchWithTimeout } = require('./_lib/fetch-with-timeout');
-const { withSentry, reportError } = require('./_lib/sentry');
+const { withSentry, withCron, reportError } = require('./_lib/sentry');
 const { mergeAndNotify } = require('./_lib/notify-new-run');
 const { safeConvert } = require('./_lib/safe-convert');
 const { knownRunIds } = require('./_lib/known-run-ids');
@@ -71,7 +71,7 @@ async function backfillPolarSplits(base, headers, conn) {
   return updated.length;
 }
 
-module.exports = withSentry(async (req, res) => {
+module.exports = withCron('polar-sync', '*/15 * * * *', async (req, res) => {
   if (!(await requireCronSecret(req))) {
     return res.status(401).json({ error: 'Unauthorized' });
   }

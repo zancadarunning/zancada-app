@@ -76,11 +76,11 @@ const MSGS = {
   de: { types:{fartlek:'Fartlek',hills:'Bergsprints',progression:'Steigerungslauf',easy:'Lockerer Lauf',intervals:'Intervalle',tempo:'Tempolauf',long:'Langer Lauf',test:'Leistungstest'}, body:what=>`Heute: ${what}` }
 };
 
-const { withSentry, reportError, reportSecurityEvent } = require('./_lib/sentry');
+const { withSentry, withCron, reportError, reportSecurityEvent } = require('./_lib/sentry');
 const { alertIfMisconfigured } = require('./_lib/config-check');
 const { checkNewLogins } = require('./_lib/server-login-check');
 
-module.exports = withSentry(async (req, res) => {
+module.exports = withCron('send-reminders', '*/30 * * * *', async (req, res) => {
   if (!(await requireCronSecret(req))) {
     return res.status(401).json({ error: 'Unauthorized' });
   }

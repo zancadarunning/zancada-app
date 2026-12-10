@@ -69,6 +69,33 @@ function withSentry(handler) {
   };
 }
 
+// Monitor de procesos automáticos (cron de Vercel): cada corrida le avisa a Sentry "empecé" y "terminé bien / mal". Si una corrida no llega a la hora
+// esperada (el proceso se paró) o termina con error (respuesta 5xx o excepción), Sentry manda el correo. Las llamadas rechazadas (401, sin la clave del cron)
+// no cuentan: no son corridas reales. El monitor se crea solo la primera vez que llega un aviso. Sin SENTRY_DSN no hace nada.
+function withCron(slug, crontab, handler) {
+  const wrapped = withSentry(handler);
+  return async (req, res) => {
+    ensureInit();
+    const monitorConfig = { schedule: { type: 'crontab', value: crontab }, checkinMargin: 10, maxRuntime: 10, timezone: 'UTC', failureIssueThreshold: 2, recoveryThreshold: 1 };
+    const t0 = Date.now();
+    let checkInId;
+    try { checkInId = Sentry.captureCheckIn({ monitorSlug: slug, status: 'in_progress' }, monitorConfig); } catch (e) {}
+    let threw = false;
+    try {
+      return await wrapped(req, res);
+    } catch (e) {
+      threw = true;
+      throw e;
+    } finally {
+      const code = res && res.statusCode;
+      if (code !== 401) {
+        try { Sentry.captureCheckIn({ checkInId, monitorSlug: slug, status: (threw || code >= 500) ? 'error' : 'ok', duration: (Date.now() - t0) / 1000 }, monitorConfig); } catch (e) {}
+        await Sentry.flush(2000).catch(() => {});
+      }
+    }
+  };
+}
+
 // Para usar dentro de un catch ya existente, junto al console.error que ya
 // está ahí -- no lo reemplaza, se agrega. Hace falta el await antes de
 // responder/terminar para que el evento realmente salga (ver comentario de
@@ -122,4 +149,4 @@ async function reportClientError(info) {
   await Sentry.flush(2000).catch(() => {});
 }
 
-module.exports = { Sentry, withSentry, reportError, reportSecurityEvent, reportClientError, reportDiagnostic, scrubBreadcrumb, scrubEvent };
+module.exports = { withCron, Sentry, withSentry, reportError, reportSecurityEvent, reportClientError, reportDiagnostic, scrubBreadcrumb, scrubEvent };

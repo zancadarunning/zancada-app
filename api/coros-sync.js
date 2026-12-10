@@ -12,13 +12,13 @@ const requireCronSecret = require('./_lib/require-cron-secret');
 const { rotateForFairness } = require('./_lib/cron-rotation');
 const { syncProbe, probeHasNew, probeMayBackfill } = require('./_lib/sync-probe');
 const { activityToRun, mergeCorosRuns, refreshCorosToken, callCorosMcpTool, corosDateRangeArgs, getCorosRunRecords, getCorosRecordId } = require('./_lib/coros-activity-helpers');
-const { withSentry, reportError } = require('./_lib/sentry');
+const { withSentry, withCron, reportError } = require('./_lib/sentry');
 const { mergeAndNotify } = require('./_lib/notify-new-run');
 const { enrichCorosRecord, applyCorosEnrichmentToRun } = require('./_lib/coros-activity-helpers');
 const { safeConvertSync } = require('./_lib/safe-convert');
 const { knownRunIds } = require('./_lib/known-run-ids');
 
-module.exports = withSentry(async (req, res) => {
+module.exports = withCron('coros-sync', '*/15 * * * *', async (req, res) => {
   if (!(await requireCronSecret(req))) {
     return res.status(401).json({ error: 'Unauthorized' });
   }

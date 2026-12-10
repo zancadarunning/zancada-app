@@ -10,7 +10,7 @@ const { rotateForFairness } = require('./_lib/cron-rotation');
 const { syncProbe, probeHasNew, probeMayBackfill } = require('./_lib/sync-probe');
 const { workoutToRun, mergeWahooRuns, isImportableWorkout, refreshWahooToken, fetchFitSplits } = require('./_lib/wahoo-activity-helpers');
 const { fetchWithTimeout } = require('./_lib/fetch-with-timeout');
-const { withSentry, reportError } = require('./_lib/sentry');
+const { withSentry, withCron, reportError } = require('./_lib/sentry');
 const { mergeAndNotify } = require('./_lib/notify-new-run');
 const { safeConvert } = require('./_lib/safe-convert');
 const { knownRunIds } = require('./_lib/known-run-ids');
@@ -120,7 +120,7 @@ async function backfillWahooSplits(base, headers, conn, accessToken) {
   return pending.length;
 }
 
-module.exports = withSentry(async (req, res) => {
+module.exports = withCron('wahoo-sync', '*/15 * * * *', async (req, res) => {
   if (!(await requireCronSecret(req))) {
     return res.status(401).json({ error: 'Unauthorized' });
   }

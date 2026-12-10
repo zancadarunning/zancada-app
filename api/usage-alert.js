@@ -9,7 +9,7 @@
 //   ALERT_EMAIL  (opcional: a quién avisar; si falta se usa el primer mail de ADMIN_EMAILS)
 
 const requireCronSecret = require('./_lib/require-cron-secret');
-const { withSentry, reportError } = require('./_lib/sentry');
+const { withSentry, withCron, reportError } = require('./_lib/sentry');
 const { fetchWithTimeout } = require('./_lib/fetch-with-timeout');
 const { buildLimits, alertLevel, buildAlertEmail } = require('./_lib/usage-limits');
 
@@ -19,7 +19,7 @@ function recipient() {
   return String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').split(',').map(s => s.trim()).filter(Boolean)[0] || '';
 }
 
-module.exports = withSentry(async (req, res) => {
+module.exports = withCron('usage-alert', '0 13 * * *', async (req, res) => {
   if (!(await requireCronSecret(req))) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
   const base = process.env.SUPABASE_URL;
