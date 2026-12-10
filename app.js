@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-10T17:09:59Z';
+const APP_VERSION = '2026-12-10T17:30:38Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -6084,6 +6084,7 @@ function enterApp(){
   setTimeout(maybeShowWhatsNew, 1800);
   refreshDeviceConnections();
   finishPendingProviderLink(); // si se volvió de autorizar un reloj (ver oauth-link.js)
+  setTimeout(()=>{ try{ autoSyncHealthConnect(); }catch(e){} }, 3500);   // Health Connect también al abrir la app desde cero (antes solo al volver a ella o al tirar para refrescar)
   setTimeout(()=>translateCustomPlanTexts(lang), 2500);
   setTimeout(maybeStartTour, 3200);
   if(window.zcBootDone) window.zcBootDone();

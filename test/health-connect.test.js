@@ -123,3 +123,9 @@ test('Health Connect: al conectar durante el alta la fila del reloj pasa a "Cone
   assert.match(fn, /showToast\(t\('perfil_strava_connected'\)\)/);
   assert.ok(fn.indexOf('refreshObConnectRows()') > fn.indexOf('state.healthConnectConnected = true'), 'se refresca después de marcarlo como conectado');
 });
+
+test('Health Connect también se sincroniza al abrir la app desde cero (enterApp)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  const enter = src.slice(src.indexOf('function enterApp()'), src.indexOf('function enterApp()') + 6000);
+  assert.ok(/autoSyncHealthConnect\(\)/.test(enter), 'enterApp llama a autoSyncHealthConnect');
+});
