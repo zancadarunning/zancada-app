@@ -53,6 +53,8 @@ mobile/android/app/src/main/res/xml/*
 !mobile/healthconnect-setup/**
 !mobile/push-setup/
 !mobile/push-setup/**
+!mobile/ios-setup/
+!mobile/ios-setup/**
 
 # mobile/secrets/ SÍ se queda afuera de la excepción de arriba -- son credenciales
 # reales (ej. firebase-service-account.json), nunca deben versionarse.
