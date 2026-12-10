@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-10T00:13:50Z';
+const APP_VERSION = '2026-12-10T15:09:26Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -4111,6 +4111,8 @@ async function connectHealthConnect(){
     await syncHealthConnectNow();
     persist();
     updateHealthConnectStatusDisplay();
+    refreshObConnectRows();   // en el alta, la fila del reloj pasa a "Conectado" (antes seguía como "Conectar" y parecía que no había pasado nada)
+    showToast(t('perfil_strava_connected'));
   }catch(e){
     console.error(e);
     showToast(t('healthconnect_error'),'error');
