@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-10T15:09:26Z';
+const APP_VERSION = '2026-12-10T15:17:07Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -1203,7 +1203,14 @@ function makeIsolatedAuthClient(){
   return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession:false, autoRefreshToken:false, detectSessionInUrl:false, storageKey:'zc-isolated-auth',
     storage:{ getItem:k=>(k in mem ? mem[k] : null), setItem:(k,v)=>{ mem[k] = v; }, removeItem:k=>{ delete mem[k]; } } } });
 }
+// El cambio de contraseña por código va en dos pasos: 'code' (escribir y confirmar el código) y 'password' (elegir la nueva contraseña, solo si el código estuvo bien).
+function setRecoveryStep(step){
+  const show = (id, on) => { const el = document.getElementById(id); if(el) el.style.display = on ? 'block' : 'none'; };
+  show('recovery-code-field', step === 'code'); show('recovery-code-btn-wrap', step === 'code');
+  show('recovery-pw-field', step === 'password'); show('recovery-pw-btn', step === 'password');
+}
 function showRecoveryScreen(){
+  setRecoveryStep('password');
   const cf = document.getElementById('recovery-code-field'); if(cf) cf.style.display = 'none';
   const lead = document.getElementById('recovery-lead'); if(lead) lead.textContent = t('login_recovery_lead');
   ['splash','login','signup','onboard','confirm-email'].forEach(id=>{ const el = document.getElementById(id); if(el) el.style.display = 'none'; });
@@ -1219,8 +1226,20 @@ function showRecoveryCodeScreen(email){
   const acc = document.getElementById('recovery-account'); if(acc) acc.textContent = '';
   const lead = document.getElementById('recovery-lead'); if(lead) lead.textContent = t('recovery_code_lead', { email });
   const code = document.getElementById('recovery-code'); if(code) code.value = '';
-  document.getElementById('recovery-code-field').style.display = 'block';
+  setRecoveryStep('code');
   document.getElementById('recovery-set-password').style.display = 'block';
+}
+async function submitRecoveryCode(){
+  const btn = document.getElementById('recovery-code-btn');
+  if(btn && btn.disabled) return;
+  setBtnBusy('recovery-code-btn', true, t('login_loading'));
+  try{
+    if(!(await redeemRecoveryCode())) return;
+    const acc = document.getElementById('recovery-account'); if(acc) acc.textContent = t('recovery_for_account', { email: recoveryEmail });
+    const lead = document.getElementById('recovery-lead'); if(lead) lead.textContent = t('login_recovery_lead');
+    setRecoveryStep('password');
+    const pw = document.getElementById('recovery-new-pw'); if(pw) pw.focus();
+  }finally{ setBtnBusy('recovery-code-btn', false); }
 }
 async function redeemRecoveryCode(){
   const input = document.getElementById('recovery-code');
@@ -1237,7 +1256,6 @@ async function redeemRecoveryCode(){
     return false;
   }
   recoveryClient = iso; recoveryEmail = (data.user && data.user.email) || recoveryCodeEmail; emailLinkRecovery = true; recoveryCodeEmail = '';
-  document.getElementById('recovery-code-field').style.display = 'none';
   return true;
 }
 function cancelRecovery(){
@@ -4553,6 +4571,7 @@ supabaseClient.auth.onAuthStateChange((event, session)=>{
     document.getElementById('splash').style.display='none';
     document.getElementById('login').style.display='none';
     document.getElementById('onboard').style.display='none';
+    setRecoveryStep('password');
     document.getElementById('recovery-set-password').style.display='block';
   }
 });

@@ -3759,10 +3759,11 @@ body{overflow-wrap:break-word;}
     <p class="lead" id="recovery-account" style="font-weight:700; word-break:break-all;"></p>
     <div class="field confirm-code-field" id="recovery-code-field" style="display:none;">
       <label for="recovery-code" data-i18n="confirm_code_label"></label>
-      <input type="text" id="recovery-code" class="confirm-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*">
+      <input type="text" id="recovery-code" class="confirm-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" data-on-keydown="if(event.key==='Enter') submitRecoveryCode();">
       <p class="err-text" id="recovery-code-err"></p>
     </div>
-    <div class="field">
+    <div class="field" id="recovery-code-btn-wrap" style="display:none;"><button class="btn btn-primary" id="recovery-code-btn" data-i18n="confirm_code_btn" data-on-click="submitRecoveryCode()"></button></div>
+    <div class="field" id="recovery-pw-field">
       <label for="recovery-new-pw" data-i18n="login_new_password_label"></label>
       <div class="pw-wrap">
         <input type="password" id="recovery-new-pw" autocomplete="new-password" minlength="8" data-i18n-ph="login_password_ph" data-on-input="renderPasswordChecklist('recovery-new-pw')" data-on-keydown="if(event.key==='Enter') submitNewPassword();">
@@ -3771,7 +3772,7 @@ body{overflow-wrap:break-word;}
       <ul class="pw-checklist" data-pw-list="recovery-new-pw" data-i18n-aria="password_requirements_hint"></ul>
       <p class="err-text" id="recovery-new-pw-err"></p>
     </div>
-    <div class="field"><button class="btn btn-primary" id="recovery-submit-btn" data-i18n="login_recovery_submit" data-on-click="submitNewPassword()"></button></div>
+    <div class="field" id="recovery-pw-btn"><button class="btn btn-primary" id="recovery-submit-btn" data-i18n="login_recovery_submit" data-on-click="submitNewPassword()"></button></div>
     <button class="small-link" style="display:block; text-align:center; width:100%; margin-top:6px;" data-on-click="cancelRecovery()" data-i18n="recovery_cancel"></button>
   </div>
 
