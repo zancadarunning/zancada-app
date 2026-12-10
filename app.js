@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-10T17:30:38Z';
+const APP_VERSION = '2026-12-10T21:35:27Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -1208,6 +1208,7 @@ function setRecoveryStep(step){
   const show = (id, on) => { const el = document.getElementById(id); if(el) el.style.display = on ? 'block' : 'none'; };
   show('recovery-code-field', step === 'code'); show('recovery-code-btn-wrap', step === 'code');
   show('recovery-pw-field', step === 'password'); show('recovery-pw-btn', step === 'password');
+  const ttl = document.getElementById('recovery-title'); if(ttl) ttl.textContent = t(step === 'code' ? 'recovery_code_title' : 'login_recovery_title');
 }
 function showRecoveryScreen(){
   setRecoveryStep('password');
