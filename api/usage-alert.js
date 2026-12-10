@@ -30,6 +30,19 @@ module.exports = withCron('usage-alert', '0 13 * * *', async (req, res) => {
     const r = await fetchWithTimeout(`${base}/rest/v1/rpc/admin_stats`, { method: 'POST', headers, body: '{}' }, 20000);
     if (!r.ok) { console.error('usage-alert: admin_stats falló', r.status); res.status(502).json({ error: 'admin_stats' }); return; }
     const stats = await r.json();
+    // Conteo real de correos de las últimas 24 h con la API de Resend (una página de hasta 100; si las 100 son de hoy ya está en el tope). Si falla, queda la estimación.
+    try {
+      const rk = process.env.RESEND_API_KEY;
+      if (rk) {
+        const rr = await fetchWithTimeout('https://api.resend.com/emails?limit=100', { headers: { Authorization: `Bearer ${rk}` } }, 10000);
+        if (rr.ok) {
+          const body = await rr.json();
+          const since = Date.now() - 24 * 3600 * 1000;
+          const list = Array.isArray(body && body.data) ? body.data : null;
+          if (list) stats.resend = { sent_24h: list.filter(e => Date.parse(e.created_at) >= since).length };
+        }
+      }
+    } catch (e) { /* sin conteo real: se usa la estimación */ }
     const limits = buildLimits(stats);
 
     const sr = await fetchWithTimeout(`${base}/rest/v1/usage_alert_state?select=key,level`, { headers }, 10000);
