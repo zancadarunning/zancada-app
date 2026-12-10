@@ -143,3 +143,13 @@ test('arrastrar la mancuerna: solo a un día libre, no pegado a la otra sesión,
   for (const l of LANGS) assert.ok(!read('locales/' + l + '.js').includes('str_move_day'), l);
   assert.ok(APP.includes('data-str-from') && APP.includes('function initStrengthDrag('));
 });
+
+test('al mover una carrera sobre el día de fuerza, la fuerza se re-elige de hoy en adelante (no en un día que ya pasó) y puede ser hoy', () => {
+  const app = loadApp();
+  // jueves (3) = hoy, ya libre; viernes (4) = la carrera movida (sesión dura); miércoles (2) ya pasó
+  const w = [day('rest'), day('rest'), day('rest'), day('rest'), day('tempo'), day('rest'), day('rest')];
+  const old = app.strengthPickDays(w, 1, [0, 1, 2]);
+  assert.ok(!old.includes(3), 'la regla estricta no deja hoy (el día antes de una sesión dura)');
+  assert.equal(JSON.stringify(app.strengthPickDays(w, 1, [0, 1, 2], true)), "[3]", 'relajada, hoy es el elegido');
+  assert.ok(/pastIdx/.test(APP) && /strengthPickDays\(wd\.plan, maxDays, blk, true\)/.test(APP), 'strengthDaysFor bloquea días pasados y afloja la regla');
+});
