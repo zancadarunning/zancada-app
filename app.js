@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-10T21:35:27Z';
+const APP_VERSION = '2026-12-10T21:53:48Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -918,7 +918,7 @@ function showConfirm(message, opts){
       const codeInput = document.getElementById('confirm-code');
       okBtn.disabled = true;
       codeInput.addEventListener('input', ()=>{ codeInput.value = codeInput.value.replace(/[^0-9]/g, '').slice(0, 6); okBtn.disabled = codeInput.value.length !== 6; });
-      codeInput.addEventListener('keydown', e=>{ if(e.key === 'Enter' && codeInput.value.length === 6) okBtn.click(); });
+      codeInput.addEventListener('keydown', e=>{ if(e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && codeInput.value.length === 6) okBtn.click(); });
       setTimeout(()=>{ try{ codeInput.focus(); }catch(e){} }, 60);
       okBtn.onclick = ()=>{ if(codeInput.value.length !== 6) return; haptic(20); cleanup({ code: codeInput.value }); };
     } else if(pwField){
@@ -926,7 +926,7 @@ function showConfirm(message, opts){
       okBtn.disabled = true;
       pwInput.addEventListener('input', ()=>{ okBtn.disabled = !pwInput.value; });
       pwInput.addEventListener('focus', ()=>prefetchCaptcha('captcha-reauth'));
-      pwInput.addEventListener('keydown', e=>{ if(e.key === 'Enter' && pwInput.value) okBtn.click(); });
+      pwInput.addEventListener('keydown', e=>{ if(e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && pwInput.value) okBtn.click(); });
       setTimeout(()=>{ try{ pwInput.focus(); }catch(e){} }, 60);
       okBtn.onclick = async ()=>{
         if(!pwInput.value || okBtn.disabled) return;
