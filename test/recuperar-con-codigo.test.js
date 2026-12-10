@@ -44,3 +44,19 @@ test('los textos nuevos existen en los 6 idiomas', () => {
     assert.ok(s.includes('recovery_code_lead:"'), l);
   }
 });
+
+test('el código se confirma primero y solo si está bien aparece el paso de la nueva contraseña', () => {
+  // paso 1: el botón del código existe, empieza oculto y llama a submitRecoveryCode (también con Enter)
+  assert.ok(/id="recovery-code-btn-wrap"[^>]*display:none/.test(HTML) && HTML.includes('data-on-click="submitRecoveryCode()"'));
+  assert.ok(HTML.includes('id="recovery-pw-field"') && HTML.includes('id="recovery-pw-btn"'));
+  // al abrir la pantalla del código se muestra solo el paso 1; al abrir por enlace, solo el paso 2
+  assert.ok(fn('showRecoveryCodeScreen').includes("setRecoveryStep('code')"));
+  assert.ok(fn('showRecoveryScreen').includes("setRecoveryStep('password')"));
+  // paso 2 solo si el código fue válido (redeemRecoveryCode devuelve false si falla)
+  const f = APP.slice(APP.indexOf('async function submitRecoveryCode()'), APP.indexOf('async function redeemRecoveryCode()'));
+  assert.ok(f.includes('if(!(await redeemRecoveryCode())) return;'));
+  assert.ok(f.indexOf('if(!(await redeemRecoveryCode())) return;') < f.indexOf("setRecoveryStep('password')"));
+  // el paso 1 no muestra el campo de contraseña
+  const s = fn('setRecoveryStep');
+  assert.ok(s.includes("show('recovery-pw-field', step === 'password')") && s.includes("show('recovery-code-field', step === 'code')"));
+});
