@@ -129,3 +129,9 @@ test('Health Connect también se sincroniza al abrir la app desde cero (enterApp
   const enter = src.slice(src.indexOf('function enterApp()'), src.indexOf('function enterApp()') + 6000);
   assert.ok(/autoSyncHealthConnect\(\)/.test(enter), 'enterApp llama a autoSyncHealthConnect');
 });
+
+test('Enter en los campos de código y contraseña no confirma mientras el teclado está componiendo texto (IME)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.ok(/codeInput\.addEventListener\('keydown', e=>\{ if\(e\.key === 'Enter' && !e\.isComposing && e\.keyCode !== 229/.test(src));
+  assert.ok(/pwInput\.addEventListener\('keydown', e=>\{ if\(e\.key === 'Enter' && !e\.isComposing && e\.keyCode !== 229/.test(src));
+});
