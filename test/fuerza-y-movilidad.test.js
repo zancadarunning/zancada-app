@@ -9,7 +9,7 @@ const APP = read('app.js');
 const HTML = read('index.html');
 const LANGS = ['es', 'en', 'pt', 'fr', 'it', 'de'];
 const IDS = ['sq1', 'sq2', 'sq3', 'hi1', 'hi2', 'hi3', 'sl1', 'sl2', 'sl3', 'gl1', 'gl2', 'gl3', 'ca1', 'ca2', 'ca3', 'co1', 'co2', 'co3'];
-const UI = ['str_title', 'str_intro', 'str_enable', 'str_disable', 'str_session_n', 'str_minutes', 'str_warmup', 'str_after_run', 'str_progress', 'str_per_side', 'str_secs', 'str_move_day', 'str_rotation', 'str_no_day'];
+const UI = ['str_title', 'str_intro', 'str_enable', 'str_disable', 'str_session_n', 'str_minutes', 'str_warmup', 'str_after_run', 'str_progress', 'str_per_side', 'str_secs', 'str_drag_hint', 'str_rotation', 'str_drop_no'];
 
 const day = (typeKey, dist) => ({ typeKey, dist: dist == null ? (typeKey === 'rest' ? 0 : 6) : dist });
 const WEEK = [day('easy'), day('rest'), day('intervals'), day('rest'), day('easy'), day('rest'), day('long', 12)];
@@ -60,7 +60,7 @@ test('los días de fuerza van en días libres, no seguidos y nunca el día antes
   assert.ok(!days.includes(1), 'el lunes siguiente... el día antes del martes de series no se usa');
 });
 
-test('con una semana llena se usan días de rodaje suave y con la semana de carrera no se pone nada', () => {
+test('con una semana llena solo se usan días libres y con la semana de carrera no se pone nada', () => {
   const app = loadApp();
   const full = [day('easy'), day('easy'), day('rest'), day('easy'), day('tempo'), day('rest'), day('long', 14)];
   assert.ok(app.strengthPickDays(full, 2, []).length >= 1);
@@ -72,7 +72,7 @@ test('con una semana llena se usan días de rodaje suave y con la semana de carr
 
 test('todo está en la pantalla del Plan con manejadores sin código en línea y la lista se arma sola', () => {
   assert.ok(APP.includes("buildDayListHtml(wd) + buildStrengthSectionHtml(wd)"));
-  ['enableStrength', 'disableStrength', 'toggleStrengthExercise', 'toggleStrengthDay', 'moveStrengthDay'].forEach(f => assert.ok(APP.includes('function ' + f + '('), f));
+  ['enableStrength', 'disableStrength', 'toggleStrengthExercise', 'toggleStrengthDay', 'moveStrengthDayTo', 'initStrengthDrag', 'strengthCanDrop'].forEach(f => assert.ok(APP.includes('function ' + f + '('), f));
   assert.ok(/\.str-card\{/.test(HTML));
   assert.ok(APP.includes('state.strengthLog'));
 });
@@ -110,4 +110,36 @@ test('Inicio muestra una fila "Hoy: fuerza y movilidad" solo si hoy toca, y llev
 
 test('los días de fuerza guardados se limitan a las últimas 12 semanas', () => {
   assert.ok(APP.includes('ks.length > 12') && APP.includes('delete state.strengthDays[k]'));
+});
+
+test('la fuerza NUNCA cae en un día con carrera: solo en días libres', () => {
+  const app = loadApp();
+  const weeks = [WEEK,
+    [day('easy'), day('easy'), day('rest'), day('easy'), day('easy'), day('rest'), day('rest')],
+    [day('rest'), day('easy'), day('rest'), day('runwalk'), day('rest'), day('continuous'), day('rest')],
+    [day('easy'), day('easy'), day('easy'), day('easy'), day('easy'), day('easy'), day('easy')]];
+  weeks.forEach(w => [1, 2].forEach(n => app.strengthPickDays(w, n, []).forEach(i => assert.ok(!(w[i].dist > 0), 'cayó en un día con carrera: ' + i))));
+  assert.equal(app.strengthPickDays(weeks[3], 2, []).length, 0, 'sin días libres no hay fuerza');
+  // un plan por tiempo (sin km pero con minutos) tampoco cuenta como día libre
+  const byTime = [{ typeKey: 'easy', dist: 0, durMin: 40 }, day('rest'), { typeKey: 'easy', dist: 0, durMin: 40 }, day('rest'), { typeKey: 'rest', dist: 0 }, { typeKey: 'rest', dist: 0 }, { typeKey: 'rest', dist: 0 }];
+  assert.ok(!app.strengthPickDays(byTime, 2, []).some(i => i === 0 || i === 2));
+});
+
+test('arrastrar la mancuerna: solo a un día libre, no pegado a la otra sesión, y se quita el botón "Cambiar de día"', () => {
+  const app = loadApp();
+  const st = app.getState();
+  const ws = '2026-01-05';
+  const rests = Array.from({ length: 7 }, () => day('rest'));
+  const wd = { exists: true, mode: 'current', weekStart: ws, plan: rests };
+  st.strengthDays = { [ws]: [0] };
+  assert.equal(app.strengthCanDrop(wd, 0, 6), true, 'a un día libre lejano sí');
+  assert.equal(app.strengthCanDrop(wd, 0, 0), false, 'sobre sí misma no');
+  const withRun = rests.slice(); withRun[6] = day('easy');
+  assert.equal(app.strengthCanDrop(Object.assign({}, wd, { plan: withRun }), 0, 6), false, 'a un día con carrera no');
+  st.strengthDays = { [ws]: [0, 4] };
+  assert.equal(app.strengthCanDrop(wd, 0, 5), false, 'pegada a la otra sesión de fuerza no');
+  assert.equal(app.strengthCanDrop(Object.assign({}, wd, { mode: 'future' }), 0, 6), false, 'solo en la semana actual');
+  assert.ok(!APP.includes('str_move_day') && !APP.includes('moveStrengthDay('), 'el botón y su función ya no existen');
+  for (const l of LANGS) assert.ok(!read('locales/' + l + '.js').includes('str_move_day'), l);
+  assert.ok(APP.includes('data-str-from') && APP.includes('function initStrengthDrag('));
 });

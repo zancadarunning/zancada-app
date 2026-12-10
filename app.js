@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-10T15:17:07Z';
+const APP_VERSION = '2026-12-10T15:25:18Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11776,7 +11776,7 @@ function buildDayListHtml(wd){
           <div class="day-info-title-row"><span class="t">${lblType}</span></div>
           ${meta?`<div class="day-row-chips">${meta}</div>`:''}
         </div>
-        <div class="day-row-end">${kmHtml}${strE ? '<span class="icon-sq str-icon" role="img" aria-label="' + escapeHtml(t('str_title')) + '">' + ICONS.dumbbell + '</span>' : ''}<span class="day-end-slot">${statusIcon}</span></div>
+        <div class="day-row-end">${kmHtml}${strE ? '<span class="icon-sq str-icon' + ((wd.mode==='current' && i>=todayIdx) ? ' str-draggable" data-str-from="' + i : '') + '" role="img" aria-label="' + escapeHtml(t('str_title')) + '">' + ICONS.dumbbell + '</span>' : ''}<span class="day-end-slot">${statusIcon}</span></div>
       </div>
     </div>`;
   }).join('');
@@ -11816,8 +11816,9 @@ function strengthPickDays(plan, maxDays, blocked){
   if(!maxDays || !Array.isArray(plan)) return [];
   blocked = blocked || [];
   const hard = i => { const d = plan[i]; return !!d && (!!d.raceDay || STRENGTH_HARD_TYPES.includes(d.typeKey)); };
-  const isRest = i => { const d = plan[i]; return !!d && !(d.dist > 0) && !d.raceDay; };
-  const usable = i => { const d = plan[i]; if(!d || blocked.includes(i) || hard(i) || hard(i + 1)) return false; return isRest(i) || d.typeKey === 'easy' || d.typeKey === 'runwalk' || d.typeKey === 'continuous'; };
+  const isRest = i => { const d = plan[i]; return !!d && !(d.dist > 0) && !(d.durMin > 0) && !d.raceDay; };
+  // La fuerza va SOLO en días libres: nunca en un día con carrera (pedido del usuario).
+  const usable = i => { const d = plan[i]; if(!d || blocked.includes(i) || hard(i) || hard(i + 1)) return false; return isRest(i); };
   const cand = [0,1,2,3,4,5,6].filter(usable);
   if(!cand.length) return [];
   const pen = i => isRest(i) ? 0 : 1.5;
@@ -11905,7 +11906,7 @@ function buildStrengthSheetCardHtml(wd, e){
       const amount = x.sets + ' × ' + x.n + unit + (x.side ? ' ' + t('str_per_side') : '');
       return '<div class="str-ex' + (checked ? ' on' : '') + '" role="button" tabindex="0" data-on-click="toggleStrengthExercise(\'' + iso + '\',\'' + x.id + '\')"><span class="str-check">' + (checked ? ICONS.check : '') + '</span><span class="str-ex-info"><span class="str-ex-name">' + t('ex_' + x.id) + '</span><span class="muted str-ex-how">' + t('exh_' + x.id) + '</span></span><span class="mono str-amount">' + amount + '</span></div>';
     }).join('') + '<p class="muted str-note">' + t('str_warmup') + (afterRun ? ' ' + t('str_after_run') : '') + '</p><p class="muted str-note">' + t('str_rotation') + '</p>' +
-      (wd.mode === 'current' ? '<p class="str-note"><button class="small-link" data-on-click="moveStrengthDay(' + e.i + ')">' + t('str_move_day') + '</button></p>' : '') + '</div>';
+      (wd.mode === 'current' ? '<p class="muted str-note">' + t('str_drag_hint') + '</p>' : '') + '</div>';
   }
   return '<div class="ss-card str-sheet' + (open ? ' open' : '') + '"><div class="str-head str-head-btn" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '" data-on-click="toggleStrengthDay(\'' + iso + '\')"><h3>' + t('str_title') + '</h3><span class="str-head-end">' + status + '<span class="str-chev" aria-hidden="true">' + ICONS.chevronRight + '</span></span></div><span class="muted str-sub">' + t('str_minutes', {n: e.s.minutes}) + '</span>' + body +
     '<button class="btn btn-outline btn-sm str-toggle" aria-expanded="' + (open ? 'true' : 'false') + '" data-on-click="toggleStrengthDay(\'' + iso + '\')">' + t(open ? 'str_hide' : 'str_view') + '</button></div>';
@@ -11968,28 +11969,84 @@ function toggleStrengthExercise(iso, id){
   try{ haptic(10); }catch(e){}
   persist(); renderPlan();
 }
-// Pasa la sesión al siguiente día libre de la semana (que no sea el de la otra sesión, ni el día antes de una sesión dura).
-function moveStrengthDay(i){
-  const wd = getWeekData(viewingWeekOffset);
-  if(!wd || !wd.exists || wd.mode !== 'current' || !state.strengthDays) return;
+// Cambiar el día de fuerza arrastrando la mancuerna (solo touch, como las demás sesiones): solo a un día libre de esta semana que no haya pasado, que no pegue con la otra sesión de fuerza
+// (mínimo un día de por medio) ni sea el día antes de una sesión dura o de una carrera cargada. Misma regla que usa el plan para elegir sus días (strengthPickDays).
+function strengthCanDrop(wd, from, to){
+  if(!wd || !wd.exists || wd.mode !== 'current' || !state.strengthDays) return false;
   const cur = state.strengthDays[wd.weekStart] || [];
-  if(!cur.includes(i)) return;
-  const blocked = strengthBlockedIdx(wd);
+  if(!cur.includes(from) || to === from || !(to >= 0 && to < 7)) return false;
   const todayIdx = (new Date().getDay() + 6) % 7;
-  for(let step = 1; step <= 6; step++){
-    const j = (i + step) % 7;
-    if(j < todayIdx || cur.some(k => k !== i && Math.abs(k - j) < 2)) continue;
-    if(strengthPickDays(wd.plan, 1, blocked.concat([0,1,2,3,4,5,6].filter(x => x !== j))).includes(j)){
-      state.strengthDays[wd.weekStart] = cur.map(k => k === i ? j : k).sort((a, b) => a - b);
-      const open = strengthOpen.has(strengthIsoForIndex(wd.weekStart, i));
-      if(open){ strengthOpen.delete(strengthIsoForIndex(wd.weekStart, i)); strengthOpen.add(strengthIsoForIndex(wd.weekStart, j)); }
-      closeSessionSheet();
-      persist(); renderPlan();
+  if(to < todayIdx) return false;
+  if(cur.some(k => k !== from && Math.abs(k - to) < 2)) return false;
+  const blocked = strengthBlockedIdx(wd);
+  return strengthPickDays(wd.plan, 1, blocked.concat([0,1,2,3,4,5,6].filter(x => x !== to))).includes(to);
+}
+function moveStrengthDayTo(from, to){
+  const wd = getWeekData(viewingWeekOffset);
+  if(!strengthCanDrop(wd, from, to)){ showToast(t('str_drop_no'), 'error'); return false; }
+  const cur = state.strengthDays[wd.weekStart];
+  const fromIso = strengthIsoForIndex(wd.weekStart, from), toIso = strengthIsoForIndex(wd.weekStart, to);
+  state.strengthDays[wd.weekStart] = cur.map(k => k === from ? to : k).sort((a, b) => a - b);
+  const log = strengthLogFor(fromIso); if(log) log.date = toIso;   // lo que ya se tildó viaja con la sesión
+  if(strengthOpen.has(fromIso)){ strengthOpen.delete(fromIso); strengthOpen.add(toIso); }
+  persist(); renderPlan();
+  try{ haptic(15); }catch(err){}
+  showToast(t('plan_moved', {day: t('day_' + DAY_KEYS[to])}), 'success');
+  return true;
+}
+function initStrengthDrag(){
+  const list = document.getElementById('plan-list');
+  if(!list || list.dataset.strDragInit) return;
+  list.dataset.strDragInit = '1';
+  let timer = null, drag = null, sx = 0, sy = 0;
+  const rowAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('#plan-list .day-row[data-idx]') : null; };
+  const clearMarks = () => list.querySelectorAll('.str-drop-ok, .drag-over').forEach(e => e.classList.remove('str-drop-ok', 'drag-over'));
+  const reset = () => {
+    clearTimeout(timer); timer = null;
+    if(drag){ drag.icon.classList.remove('str-dragging'); drag.icon.style.transform = ''; drag.icon.style.pointerEvents = ''; }
+    list.classList.remove('str-drag-active'); clearMarks(); drag = null;
+  };
+  list.addEventListener('touchstart', e => {
+    if(e.touches.length !== 1) return;
+    const icon = e.target.closest ? e.target.closest('.str-icon[data-str-from]') : null;
+    if(!icon) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    timer = setTimeout(() => {
+      const from = parseInt(icon.dataset.strFrom, 10);
+      const wd = getWeekData(viewingWeekOffset);
+      drag = {icon, from, target: -1};
+      icon.classList.add('str-dragging'); list.classList.add('str-drag-active');
+      list.querySelectorAll('.day-row[data-idx]').forEach(r => { if(strengthCanDrop(wd, from, parseInt(r.dataset.idx, 10))) r.classList.add('str-drop-ok'); });
+      try{ haptic(25); }catch(err){}
+    }, 300);
+  }, {passive:true});
+  list.addEventListener('touchmove', e => {
+    const t0 = e.touches[0];
+    if(!drag){
+      if(timer && Math.hypot(t0.clientX - sx, t0.clientY - sy) > 10){ clearTimeout(timer); timer = null; }
       return;
     }
-  }
-  showToast(t('str_no_day'), 'error');
+    e.preventDefault();
+    drag.icon.style.transform = 'translate(' + (t0.clientX - sx) + 'px,' + (t0.clientY - sy) + 'px) scale(1.35)';
+    drag.icon.style.pointerEvents = 'none';
+    const over = rowAt(t0.clientX, t0.clientY);
+    list.querySelectorAll('.drag-over').forEach(r => r.classList.remove('drag-over'));
+    const ok = over && over.classList.contains('str-drop-ok');
+    drag.target = ok ? parseInt(over.dataset.idx, 10) : (over ? -2 : -1);   // -2: soltó sobre un día que no sirve
+    if(ok) over.classList.add('drag-over');
+  }, {passive:false});
+  const finish = e => {
+    if(!drag){ reset(); return; }
+    e.preventDefault();
+    const from = drag.from, to = drag.target;
+    reset();
+    if(to >= 0) moveStrengthDayTo(from, to);
+    else if(to === -2) showToast(t('str_drop_no'), 'error');
+  };
+  list.addEventListener('touchend', finish);
+  list.addEventListener('touchcancel', () => reset());
 }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStrengthDrag); else initStrengthDrag();
 // ---- Mover una sesión arrastrándola ----
 // Mantené apretada una sesión de esta semana (que todavía no pasó ni se hizo) y soltala sobre otro
 // día libre o con otra sesión: se intercambian (applyMoveSession, la misma lógica que usa el
@@ -12008,6 +12065,7 @@ function initPlanDrag(){
   };
   list.addEventListener('touchstart', e => {
     if(e.touches.length !== 1) return;
+    if(e.target.closest && e.target.closest('.str-icon[data-str-from]')) return;   // la mancuerna tiene su propio arrastre (initStrengthDrag)
     const row = e.target.closest ? e.target.closest('.day-row[data-src]') : null;
     if(!row) return;
     sx = e.touches[0].clientX; sy = e.touches[0].clientY;
