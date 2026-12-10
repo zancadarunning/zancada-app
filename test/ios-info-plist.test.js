@@ -1,0 +1,25 @@
+// El Info.plist que genera `npx cap add ios` no trae los textos de permisos: sin ellos iOS no pregunta nunca por la ubicación. El script de mobile/ios-setup los agrega.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { patchInfoPlist, STRINGS } = require('../mobile/ios-setup/aplicar-info-plist');
+
+const BASE = '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n\t<key>CFBundleName</key>\n\t<string>App</string>\n</dict>\n</plist>\n';
+
+test('agrega los textos de permisos y los modos en segundo plano', () => {
+  const out = patchInfoPlist(BASE);
+  for (const k of Object.keys(STRINGS)) assert.ok(out.includes('<key>' + k + '</key>'), k);
+  assert.ok(/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>location<\/string>\s*<string>audio<\/string>\s*<\/array>/.test(out));
+  assert.ok(out.includes('<key>CFBundleName</key>'), 'no pierde lo que ya había');
+});
+
+test('es idempotente: correrlo dos veces no duplica nada', () => {
+  const once = patchInfoPlist(BASE);
+  assert.equal(patchInfoPlist(once), once);
+});
+
+test('si ya había modos en segundo plano, solo agrega los que faltan', () => {
+  const withModes = BASE.replace('</dict>', '\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>remote-notification</string>\n\t</array>\n</dict>');
+  const out = patchInfoPlist(withModes);
+  assert.equal((out.match(/<key>UIBackgroundModes<\/key>/g) || []).length, 1);
+  for (const m of ['remote-notification', 'location', 'audio']) assert.ok(out.includes('<string>' + m + '</string>'), m);
+});
