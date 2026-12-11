@@ -22,3 +22,10 @@ Y en Supabase → Authentication → URL Configuration → Redirect URLs: `org.z
 ## 3. Solo con la cuenta de pago de Apple
 
 Sign in with Apple, notificaciones push (APNs), HealthKit y compras dentro de la app.
+
+## Textos de permisos en los 6 idiomas
+Después de `node ios-setup/aplicar-info-plist.js`, corre (desde `mobile/`, con CocoaPods instalado) para que los avisos de permiso salgan en el idioma del teléfono:
+
+    GEM_HOME=/opt/homebrew/Cellar/cocoapods/<version>/libexec ruby ios-setup/localizar-permisos.rb
+
+Los textos viven en `ios-setup/permisos/<idioma>.strings`. Es idempotente.
