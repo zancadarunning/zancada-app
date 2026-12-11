@@ -6150,7 +6150,7 @@ let ignoreNextPopstate = false;
 let closingOverlayFromBackButton = false;
 function isBackHandledOverlay(el){
   if(el instanceof HTMLElement && ['login','signup','onboard','confirm-email','recovery-set-password','consent-modal'].includes(el.id)) return false;   // pantallas de entrada: no son hojas que el atrás cierre
-  return el instanceof HTMLElement && (el.classList.contains('overlay') || el.id === 'rd-video-overlay');
+  return el instanceof HTMLElement && (el.classList.contains('overlay') || el.id === 'rd-video-overlay' || el.id === 'heatmap-overlay');   // heatmap-overlay usa su propia clase (.heat-overlay): sin esto el atrás de Android cerraba la app en vez del mapa de calor
 }
 function isOverlayCurrentlyVisible(el){
   if(el.classList.contains('overlay-sheet')) return el.classList.contains('overlay-open');
