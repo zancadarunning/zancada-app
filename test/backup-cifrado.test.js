@@ -53,7 +53,7 @@ test('frase equivocada, clave de otro par o archivo alterado: no se descifra', (
   assert.throws(() => bk.decryptToDir(out, otra.privateKey, 'otra-frase-larga-123456', path.join(tmp(), 'y')));
   const blob = fs.readFileSync(out); blob[blob.length - 5] ^= 0xff;
   const alterado = path.join(tmp(), 'alt.zbk'); fs.writeFileSync(alterado, blob);
-  assert.throws(() => bk.decryptToDir(alterado, keys.privateKey, PASS, path.join(tmp(), 'z')), /auth|Unsupported/i);
+  assert.throws(() => bk.decryptToDir(alterado, keys.privateKey, PASS, path.join(tmp(), 'z')), /auth|Unsupported|bad decrypt/i);   // OpenSSL 4 (Node 26) dice 'bad decrypt' donde antes decia 'unable to authenticate data'
   const noZbk = path.join(tmp(), 'otro.bin'); fs.writeFileSync(noZbk, Buffer.alloc(200, 7));
   assert.throws(() => bk.decryptToDir(noZbk, keys.privateKey, PASS, path.join(tmp(), 'w')), /no es un respaldo/);
 });
