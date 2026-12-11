@@ -23,3 +23,8 @@ test('si ya había modos en segundo plano, solo agrega los que faltan', () => {
   assert.equal((out.match(/<key>UIBackgroundModes<\/key>/g) || []).length, 1);
   for (const m of ['remote-notification', 'location', 'audio']) assert.ok(out.includes('<string>' + m + '</string>'), m);
 });
+
+test('incluye el texto de permiso de la cámara (la foto de perfil ofrece "Tomar foto" y sin él la app se cierra)', () => {
+  assert.ok(STRINGS.NSCameraUsageDescription && STRINGS.NSCameraUsageDescription.length > 10);
+  assert.ok(patchInfoPlist(BASE).includes('<key>NSCameraUsageDescription</key>'));
+});
