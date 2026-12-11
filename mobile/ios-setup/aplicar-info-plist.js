@@ -16,6 +16,8 @@ const STRINGS = {
   // La foto de perfil usa un selector de archivos (<input type=file accept=image/*>) que en iPhone ofrece "Tomar foto": sin este texto, tocar esa opcion cierra la app de golpe.
   NSCameraUsageDescription: 'Zancada usa la cámara solo si eliges tomar una foto para tu perfil.'
 };
+// La app esta pensada para ir en vertical (la barra de abajo tapa media pantalla en horizontal). Solo iPhone: el iPad conserva todas las orientaciones (Apple lo exige si no es pantalla completa).
+const IPHONE_ORIENTATIONS = ['UIInterfaceOrientationPortrait'];
 const BACKGROUND_MODES = ['location', 'audio'];   // location: el GPS sigue con la pantalla apagada; audio: la voz del entrenador durante la carrera
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -35,13 +37,22 @@ function patchInfoPlist(xml) {
       return open + body + missing.map(m => '\n\t\t<string>' + m + '</string>').join('') + (missing.length ? '\n\t' : '') + close;
     });
   }
+  // Cifrado: la app solo usa conexiones seguras estandar (HTTPS/TLS del sistema), que Apple considera exentas: evita la pregunta de cumplimiento en cada subida a TestFlight/App Store.
+  if (!out.includes('<key>ITSAppUsesNonExemptEncryption</key>')) add.push('\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>');
+  // Orientacion del iPhone: solo vertical (la clave "~ipad" no se toca).
+  const orient = '<key>UISupportedInterfaceOrientations</key>\n\t<array>\n' + IPHONE_ORIENTATIONS.map(o => '\t\t<string>' + o + '</string>').join('\n') + '\n\t</array>';
+  if (/<key>UISupportedInterfaceOrientations<\/key>\s*<array>/.test(out)) {
+    out = out.replace(/<key>UISupportedInterfaceOrientations<\/key>\s*<array>[\s\S]*?<\/array>/, orient);
+  } else {
+    add.push('\t' + orient);
+  }
   if (!add.length) return out;
   const i = out.lastIndexOf('</dict>');
   if (i < 0) throw new Error('Info.plist inesperado: no se encontró </dict>');
   return out.slice(0, i) + add.join('\n') + '\n' + out.slice(i);
 }
 
-module.exports = { patchInfoPlist, STRINGS, BACKGROUND_MODES };
+module.exports = { patchInfoPlist, STRINGS, BACKGROUND_MODES, IPHONE_ORIENTATIONS };
 
 if (require.main === module) {
   const file = process.argv[2] || path.join(__dirname, '..', 'ios', 'App', 'App', 'Info.plist');
