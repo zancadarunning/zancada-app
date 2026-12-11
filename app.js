@@ -2510,6 +2510,8 @@ async function finishGoogleAppReturn(url){
   closeInAppBrowser();
   const code = u.searchParams.get('code');
   if(u.searchParams.get('error') || u.searchParams.get('error_description') || !code){ showToast(t('login_err'), 'error'); return true; }
+  // Entre que se cierra el navegador y que carga la cuenta pasan unos segundos (canjear el código + bajar el estado completo): sin aviso la pantalla de inicio se quedaba quieta y parecía que no había pasado nada (probado en iPhone 2026-12-11). Se vuelve a mostrar "Conectando…" en el botón hasta entrar o fallar.
+  setBtnBusy('welcome-google-btn', true, t('google_loading'));
   try{
     const { data, error } = await supabaseClient.auth.exchangeCodeForSession(code);
     if(error || !data || !data.user){ if(error) console.error(error); showToast(t('login_err'), 'error'); return true; }
@@ -2517,6 +2519,7 @@ async function finishGoogleAppReturn(url){
     // igual que después de iniciar sesión con correo y clave. Probado en el A33 el 2026-11-21: sin esto el inicio de sesión "volvía" a la pantalla principal y solo entraba al cerrar y abrir la app.
     await loadUserAndEnter(data.user);
   }catch(e){ console.error(e); showToast(t('login_err'), 'error'); }
+  finally{ setBtnBusy('welcome-google-btn', false); }
   return true;
 }
 async function handleGoogleSignIn(btnId){
