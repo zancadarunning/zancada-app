@@ -13,7 +13,7 @@ Público: sin claves. Qué mirar para enterarse rápido si algo se rompe o algui
 - **Leer o restaurar un respaldo:** `scripts/restaurar-respaldo.ps1` (pide el archivo, la clave privada y la frase y descifra a una carpeta). Esa carpeta tiene datos personales: borrala al terminar.
 - **Contienen datos personales** (salud, GPS, correos). **No incluyen** los tokens de relojes (cada persona vuelve a conectar su reloj si hay que restaurar) ni las contraseñas.
 - **Simulacro de restauración (cada 3 meses):** descifrar el último respaldo con la clave guardada fuera de la PC, revisar que `app_state.json` tiene las cuentas y las carreras que se esperan, y anotar la fecha acá. Es la única forma de saber que la clave guardada sirve.
-- **Último simulacro de restauración hecho: PENDIENTE (todavía no hay fecha anotada, auditoría 2026-12-02).** Cuando lo hagas, escribí acá la fecha y qué viste (cuentas y carreras que coinciden). Los respaldos se generan bien: el último es del 2026-11-27 y se copia a OneDrive.
+- **Último simulacro de restauración hecho: 2026-12-11.** Se descifró `supabase-2026-12-11.zbk` en la Mac con la clave privada y su frase (9 archivos) y los números coinciden con la base en vivo: 14 filas en `app_state`, 22 cuentas, 64 carreras en `run_tracks`, 0 en `entitlements`. Próximo simulacro: marzo de 2027. Desde el 2026-12-11 el respaldo semanal corre en la Mac (`scripts/respaldo-semanal.sh`, programado con `scripts/instalar-respaldo-semanal-mac.sh`; la clave de servicio vive en el Llavero de macOS) y el PC dejó de usarse.
 - Con el plan Pro de Supabase hay copias diarias y recuperación a un punto en el tiempo: ahí este respaldo pasa a ser un extra.
 
 ## 2. Alertas de Sentry (te llega un correo)
