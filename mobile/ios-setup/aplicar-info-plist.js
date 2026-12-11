@@ -12,7 +12,9 @@ const path = require('path');
 const STRINGS = {
   NSLocationWhenInUseUsageDescription: 'Zancada usa tu ubicación para medir la distancia, el ritmo y el recorrido de tus carreras y mostrarlos en el mapa.',
   NSLocationAlwaysAndWhenInUseUsageDescription: 'Zancada sigue tu ubicación con la pantalla apagada para no perder el recorrido de tu carrera mientras corres.',
-  NSPhotoLibraryAddUsageDescription: 'Zancada guarda en tus Fotos el video de tu recorrido cuando tocas Descargar.'
+  NSPhotoLibraryAddUsageDescription: 'Zancada guarda en tus Fotos el video de tu recorrido cuando tocas Descargar.',
+  // La foto de perfil usa un selector de archivos (<input type=file accept=image/*>) que en iPhone ofrece "Tomar foto": sin este texto, tocar esa opcion cierra la app de golpe.
+  NSCameraUsageDescription: 'Zancada usa la cámara solo si eliges tomar una foto para tu perfil.'
 };
 const BACKGROUND_MODES = ['location', 'audio'];   // location: el GPS sigue con la pantalla apagada; audio: la voz del entrenador durante la carrera
 
