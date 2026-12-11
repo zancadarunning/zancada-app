@@ -15665,7 +15665,10 @@ function computePaceSeriesFromPoints(points){
 // o por nada en pantallas normales -- sin esto el mapa se veía pixelado en la mayoría de
 // los celulares actuales, que son retina. El mosaico de la cámara dinámica del video de
 // carrera (más abajo, MAP_TILE_SIZE/routeTileUrl) queda aparte, en 256px fijo sin retina.
-const MAPBOX_TOKEN = 'pk.eyJ1IjoiemFuY2FkYSIsImEiOiJjbXU0cm9sbGEwM2tzMndwczE4emExdzVnIn0.kzrV4ltOY_PjTd_YIuh1vQ';
+// iPhone nativo: la app corre en el origen capacitor://localhost, que Mapbox no admite en las restricciones de URL de un token (solo http/https): con el token restringido de arriba los mapas daban 403 y no se veían. Por eso el iPhone usa un token público aparte, sin restricción de URL (de solo lectura; el uso se vigila en el panel de Mapbox). Android y la web siguen con el restringido.
+const MAPBOX_TOKEN_WEB = 'pk.eyJ1IjoiemFuY2FkYSIsImEiOiJjbXU0cm9sbGEwM2tzMndwczE4emExdzVnIn0.kzrV4ltOY_PjTd_YIuh1vQ';
+const MAPBOX_TOKEN_IOS = 'pk.eyJ1IjoiemFuY2FkYSIsImEiOiJjbXhqam8wZjIwMDV2MnlweDg3bnllNHUxIn0.qzp7mXb-3FrOuRsoHMTJqA';
+const MAPBOX_TOKEN = (typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios') ? MAPBOX_TOKEN_IOS : MAPBOX_TOKEN_WEB;
 const MAPBOX_STYLE = 'streets-v12';
 /* ---- Mapas vectoriales (Mapbox GL): el texto y las líneas se dibujan a la resolución real de la pantalla (en un iPhone con 3x de densidad las
    tiles de imagen, aun en @2x, quedan blandas). Se usa en el detalle de carrera y en el mapa de calor; si no carga o el equipo no soporta WebGL, los
