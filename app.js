@@ -125,11 +125,23 @@ const LANG_NAMES={es:"español",en:"English",pt:"português",fr:"français",it:"
 // Nombres de idioma capitalizados, como aparecen en las opciones del selector -- LANG_NAMES
 // de arriba está en minúscula a propósito (se usa dentro de una frase del prompt del coach).
 const LANG_DISPLAY={es:"Español",en:"English",pt:"Português",fr:"Français",it:"Italiano",de:"Deutsch"};
-const LOCALE_MAP={es:"es-AR",en:"en-US",pt:"pt-BR",fr:"fr-FR",it:"it-IT",de:"de-DE"};
+const LOCALE_DEFAULTS={es:"es-AR",en:"en-US",pt:"pt-BR",fr:"fr-FR",it:"it-IT",de:"de-DE"};
+// Región para fechas, números y voz: si el teléfono tiene el MISMO idioma con su región (es-MX, es-ES, pt-PT, en-GB, fr-CA, de-AT...), se usa esa; si no, el valor de siempre. Los textos siguen siendo los del idioma (no hay variantes de traducción por país).
+function resolveLocale(l, def){
+  try{
+    const list = (typeof navigator !== 'undefined' && navigator.languages && navigator.languages.length) ? navigator.languages : [typeof navigator !== 'undefined' ? navigator.language : ''];
+    for(const tag of list){
+      if(typeof tag !== 'string' || tag.slice(0,2).toLowerCase() !== l || !/^[A-Za-z]{2,3}-[A-Za-z0-9]{2,4}$/.test(tag)) continue;
+      if(Intl.DateTimeFormat.supportedLocalesOf([tag]).length) return tag;
+    }
+  }catch(e){}
+  return def;
+}
+const LOCALE_MAP = {}; Object.keys(LOCALE_DEFAULTS).forEach(l => { LOCALE_MAP[l] = resolveLocale(l, LOCALE_DEFAULTS[l]); });
 function detectInitialLang(){
   const supported = ['es','en','pt','fr','it','de'];
   const nav = ((navigator.language || navigator.userLanguage || 'es')+'').slice(0,2).toLowerCase();
-  return supported.includes(nav) ? nav : 'es';
+  return supported.includes(nav) ? nav : 'en';   // idioma del teléfono que la app no tiene: inglés (igual que js/boot-locale.js)
 }
 // index.html ya cargó UN SOLO locale de forma sincrónica (el que detectó por
 // navigator.language, vía document.write antes de este script -- ver el bootstrap chico
