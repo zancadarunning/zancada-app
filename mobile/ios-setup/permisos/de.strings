@@ -1,0 +1,4 @@
+"NSLocationWhenInUseUsageDescription" = "Zancada nutzt deinen Standort, um Distanz, Tempo und Strecke deiner Läufe zu messen und auf der Karte anzuzeigen.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Zancada verfolgt deinen Standort bei ausgeschaltetem Bildschirm weiter, damit die Strecke deines Laufs nicht verloren geht.";
+"NSPhotoLibraryAddUsageDescription" = "Zancada speichert das Video deiner Strecke in deinen Fotos, wenn du auf Herunterladen tippst.";
+"NSCameraUsageDescription" = "Zancada verwendet die Kamera nur, wenn du ein Foto für dein Profil aufnehmen möchtest.";
