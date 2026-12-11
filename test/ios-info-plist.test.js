@@ -28,3 +28,23 @@ test('incluye el texto de permiso de la cámara (la foto de perfil ofrece "Tomar
   assert.ok(STRINGS.NSCameraUsageDescription && STRINGS.NSCameraUsageDescription.length > 10);
   assert.ok(patchInfoPlist(BASE).includes('<key>NSCameraUsageDescription</key>'));
 });
+
+test('declara el cifrado exento (solo HTTPS estándar) y deja el iPhone solo en vertical', () => {
+  const out = patchInfoPlist(BASE);
+  assert.ok(/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/.test(out));
+  assert.ok(/<key>UISupportedInterfaceOrientations<\/key>\s*<array>\s*<string>UIInterfaceOrientationPortrait<\/string>\s*<\/array>/.test(out));
+});
+
+test('si ya había orientaciones del iPhone las reemplaza por solo vertical y no toca las del iPad; es idempotente', () => {
+  const con = BASE.replace('</dict>', '\t<key>UISupportedInterfaceOrientations</key>\n\t<array>\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t\t<string>UIInterfaceOrientationLandscapeLeft</string>\n\t</array>\n\t<key>UISupportedInterfaceOrientations~ipad</key>\n\t<array>\n\t\t<string>UIInterfaceOrientationLandscapeRight</string>\n\t</array>\n</dict>');
+  const out = patchInfoPlist(con);
+  assert.ok(!/UIInterfaceOrientationLandscapeLeft/.test(out), 'el iPhone ya no gira');
+  assert.ok(/UISupportedInterfaceOrientations~ipad<\/key>\s*<array>\s*<string>UIInterfaceOrientationLandscapeRight/.test(out), 'el iPad queda igual');
+  assert.equal(patchInfoPlist(out), out);
+});
+
+test('Android también queda en vertical', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const m = fs.readFileSync(path.join(__dirname, '..', 'mobile', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+  assert.match(m, /android:name="\.MainActivity"\s+android:screenOrientation="portrait"/);
+});
