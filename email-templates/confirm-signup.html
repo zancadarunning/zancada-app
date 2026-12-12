@@ -26,6 +26,7 @@
 {{ $note := "Si no creaste esta cuenta, puedes ignorar este mensaje con tranquilidad." }}
 {{ $linkNote := "Si el botón no funciona, copia y pega este enlace en tu navegador:" }}
 {{ $footer := "Zancada — tu entrenador personal, en cualquier terreno." }}
+{{ $safety := "Nunca te pediremos tu contraseña ni este código por correo, mensaje ni teléfono. Úsalo solo dentro de la app de Zancada y no lo compartas con nadie." }}
 {{ $codeLabel := "Escribe este código en la app para confirmar tu cuenta:" }}
 {{ $codeAlt := "O toca el botón para confirmarla desde el correo." }}
 {{ if eq $lang "en" }}
@@ -36,6 +37,7 @@
   {{ $note = "If you didn't create this account, you can safely ignore this email." }}
   {{ $linkNote = "If the button doesn't work, copy and paste this link into your browser:" }}
   {{ $footer = "Zancada — your personal coach, on any terrain." }}
+  {{ $safety = "We will never ask for your password or this code by email, message or phone. Use it only inside the Zancada app and don't share it with anyone." }}
   {{ $codeLabel = "Type this code in the app to confirm your account:" }}
   {{ $codeAlt = "Or tap the button to confirm it from this email." }}
 {{ else if eq $lang "pt" }}
@@ -46,6 +48,7 @@
   {{ $note = "Se você não criou esta conta, pode ignorar este email tranquilamente." }}
   {{ $linkNote = "Se o botão não funcionar, copie e cole este link no seu navegador:" }}
   {{ $footer = "Zancada — seu treinador pessoal, em qualquer terreno." }}
+  {{ $safety = "Nunca pediremos sua senha nem este código por e-mail, mensagem ou telefone. Use-o apenas dentro do app Zancada e não o compartilhe com ninguém." }}
   {{ $codeLabel = "Digite este código no app para confirmar sua conta:" }}
   {{ $codeAlt = "Ou toque no botão para confirmá-la por este e-mail." }}
 {{ else if eq $lang "fr" }}
@@ -56,6 +59,7 @@
   {{ $note = "Si tu n'as pas créé ce compte, tu peux ignorer cet email tranquillement." }}
   {{ $linkNote = "Si le bouton ne fonctionne pas, copie-colle ce lien dans ton navigateur :" }}
   {{ $footer = "Zancada — ton entraîneur personnel, sur tous les terrains." }}
+  {{ $safety = "Nous ne te demanderons jamais ton mot de passe ni ce code par e-mail, message ou téléphone. Utilise-le uniquement dans l'app Zancada et ne le partage avec personne." }}
   {{ $codeLabel = "Saisis ce code dans l'app pour confirmer ton compte :" }}
   {{ $codeAlt = "Ou touche le bouton pour le confirmer depuis cet e-mail." }}
 {{ else if eq $lang "de" }}
@@ -66,6 +70,7 @@
   {{ $note = "Wenn du dieses Konto nicht erstellt hast, kannst du diese E-Mail einfach ignorieren." }}
   {{ $linkNote = "Falls der Button nicht funktioniert, kopiere diesen Link in deinen Browser:" }}
   {{ $footer = "Zancada — dein persönlicher Coach, auf jedem Terrain." }}
+  {{ $safety = "Wir werden dich niemals per E-Mail, Nachricht oder Telefon nach deinem Passwort oder diesem Code fragen. Nutze ihn nur in der Zancada-App und teile ihn mit niemandem." }}
   {{ $codeLabel = "Gib diesen Code in der App ein, um dein Konto zu bestätigen:" }}
   {{ $codeAlt = "Oder tippe auf den Button, um es über diese E-Mail zu bestätigen." }}
 {{ else if eq $lang "it" }}
@@ -76,6 +81,7 @@
   {{ $note = "Se non hai creato questo account, puoi ignorare tranquillamente questa email." }}
   {{ $linkNote = "Se il pulsante non funziona, copia e incolla questo link nel tuo browser:" }}
   {{ $footer = "Zancada — il tuo allenatore personale, su ogni terreno." }}
+  {{ $safety = "Non ti chiederemo mai la password né questo codice via email, messaggio o telefono. Usalo solo dentro l'app Zancada e non condividerlo con nessuno." }}
   {{ $codeLabel = "Inserisci questo codice nell'app per confermare il tuo account:" }}
   {{ $codeAlt = "Oppure tocca il pulsante per confermarlo da questa email." }}
 {{ end }}
@@ -138,6 +144,11 @@
                 <tr>
                   <td align="center" style="font-family:Arial, Helvetica, sans-serif; font-size:12px; color:#8B9296; padding-top:22px;">
                     {{ $note }}
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="font-family:Arial, Helvetica, sans-serif; font-size:11.5px; line-height:17px; color:#8B9296; padding-top:18px; border-top:1px solid #2A2A2E;">
+                    {{ $safety }}
                   </td>
                 </tr>
               </table>

@@ -60,7 +60,7 @@ const COPY = {
       'Si no fuiste tú:',
       '1. Cambia tu contraseña ahora: en la pantalla de ingreso toca «Olvidé mi contraseña».',
       '2. Escríbenos a info@zancada.org y lo revisamos juntos.', '',
-      'Este aviso no tiene enlaces a propósito: entra siempre desde la app.', '', '— Zancada']
+      'Este aviso no tiene enlaces a propósito: entra siempre desde la app.', '', 'Nunca te pediremos tu contraseña ni códigos por correo, mensaje ni teléfono.', '', '— Zancada']
   },
   en: {
     subject: 'New sign-in to your Zancada account',
@@ -72,7 +72,7 @@ const COPY = {
       'If it wasn’t you:',
       '1. Change your password now: on the sign-in screen tap “Forgot my password”.',
       '2. Write to us at info@zancada.org and we’ll look into it together.', '',
-      'This message has no links on purpose: always open the app yourself.', '', '— Zancada']
+      'This message has no links on purpose: always open the app yourself.', '', 'We will never ask for your password or codes by email, message or phone.', '', '— Zancada']
   },
   pt: {
     subject: 'Novo login na sua conta do Zancada',
@@ -84,7 +84,7 @@ const COPY = {
       'Se não foi você:',
       '1. Troque sua senha agora: na tela de login toque em “Esqueci minha senha”.',
       '2. Escreva para info@zancada.org e vamos analisar juntos.', '',
-      'Este aviso não tem links de propósito: abra sempre o app por conta própria.', '', '— Zancada']
+      'Este aviso não tem links de propósito: abra sempre o app por conta própria.', '', 'Nunca pediremos sua senha nem códigos por e-mail, mensagem ou telefone.', '', '— Zancada']
   },
   fr: {
     subject: 'Nouvelle connexion à ton compte Zancada',
@@ -96,7 +96,7 @@ const COPY = {
       'Si ce n’était pas toi :',
       '1. Change ton mot de passe maintenant : sur l’écran de connexion, appuie sur « Mot de passe oublié ».',
       '2. Écris-nous à info@zancada.org et on regarde ça ensemble.', '',
-      'Ce message n’a pas de lien, exprès : ouvre toujours l’appli toi-même.', '', '— Zancada']
+      'Ce message n’a pas de lien, exprès : ouvre toujours l’appli toi-même.', '', 'Nous ne te demanderons jamais ton mot de passe ni de code par e-mail, message ou téléphone.', '', '— Zancada']
   },
   it: {
     subject: 'Nuovo accesso al tuo account Zancada',
@@ -108,7 +108,7 @@ const COPY = {
       'Se non eri tu:',
       '1. Cambia subito la password: nella schermata di accesso tocca «Password dimenticata».',
       '2. Scrivici a info@zancada.org e controlliamo insieme.', '',
-      'Questo avviso non ha link di proposito: apri sempre l’app da solo.', '', '— Zancada']
+      'Questo avviso non ha link di proposito: apri sempre l’app da solo.', '', 'Non ti chiederemo mai la password né codici via email, messaggio o telefono.', '', '— Zancada']
   },
   de: {
     subject: 'Neue Anmeldung bei deinem Zancada-Konto',
@@ -120,7 +120,7 @@ const COPY = {
       'Wenn du es nicht warst:',
       '1. Ändere jetzt dein Passwort: Tippe auf dem Anmeldebildschirm auf „Passwort vergessen“.',
       '2. Schreib uns an info@zancada.org, dann sehen wir es uns gemeinsam an.', '',
-      'Diese Nachricht enthält absichtlich keine Links: Öffne die App immer selbst.', '', '— Zancada']
+      'Diese Nachricht enthält absichtlich keine Links: Öffne die App immer selbst.', '', 'Wir werden dich niemals per E-Mail, Nachricht oder Telefon nach deinem Passwort oder Codes fragen.', '', '— Zancada']
   }
 };
 
