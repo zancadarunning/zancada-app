@@ -38,6 +38,8 @@ function patchInfoPlist(xml) {
     });
   }
   // Cifrado: la app solo usa conexiones seguras estandar (HTTPS/TLS del sistema), que Apple considera exentas: evita la pregunta de cumplimiento en cada subida a TestFlight/App Store.
+  // Apple revisa que cada modo en segundo plano se use de verdad (2.5.4): "external-accessory" (accesorios MFi) no lo usamos, asi que si el proyecto lo trae se saca.
+  out = out.replace(/\n\t\t<string>external-accessory<\/string>/g, '');
   if (!out.includes('<key>ITSAppUsesNonExemptEncryption</key>')) add.push('\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>');
   // Orientacion del iPhone: solo vertical (la clave "~ipad" no se toca).
   const orient = '<key>UISupportedInterfaceOrientations</key>\n\t<array>\n' + IPHONE_ORIENTATIONS.map(o => '\t\t<string>' + o + '</string>').join('\n') + '\n\t</array>';

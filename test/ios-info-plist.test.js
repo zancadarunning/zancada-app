@@ -48,3 +48,10 @@ test('Android también queda en vertical', () => {
   const m = fs.readFileSync(path.join(__dirname, '..', 'mobile', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
   assert.match(m, /android:name="\.MainActivity"\s+android:screenOrientation="portrait"/);
 });
+
+test('saca el modo "external-accessory" si el proyecto lo trae (Apple pide que cada modo en segundo plano se use de verdad)', () => {
+  const con = BASE.replace('</dict>', '\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>location</string>\n\t\t<string>audio</string>\n\t\t<string>external-accessory</string>\n\t</array>\n</dict>');
+  const out = patchInfoPlist(con);
+  assert.ok(!out.includes('external-accessory'));
+  assert.ok(out.includes('<string>location</string>') && out.includes('<string>audio</string>'));
+});
