@@ -58,8 +58,9 @@ module.exports = { patchInfoPlist, STRINGS, BACKGROUND_MODES, IPHONE_ORIENTATION
 
 if (require.main === module) {
   const file = process.argv[2] || path.join(__dirname, '..', 'ios', 'App', 'App', 'Info.plist');
-  if (!fs.existsSync(file)) { console.error('No existe ' + file + '. Corre antes `npx cap add ios`.'); process.exit(1); }
-  const before = fs.readFileSync(file, 'utf8');
+  // Se lee directo y se atiende el error (sin "existsSync" antes: el archivo podria cambiar entre la comprobacion y la lectura)
+  let before;
+  try { before = fs.readFileSync(file, 'utf8'); } catch (e) { console.error('No se pudo leer ' + file + ' (' + e.code + '). Corre antes `npx cap add ios`.'); process.exit(1); }
   const after = patchInfoPlist(before);
   if (after === before) console.log('Info.plist ya tenía todo: sin cambios.');
   else { fs.writeFileSync(file, after); console.log('Info.plist actualizado: permisos de ubicación y Fotos, y modos en segundo plano (location, audio).'); }
