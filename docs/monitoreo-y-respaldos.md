@@ -4,16 +4,20 @@ Público: sin claves. Qué mirar para enterarse rápido si algo se rompe o algui
 
 ## 1. Respaldo semanal de la base (el plan gratis de Supabase no trae copias)
 
-- **Instalar (una sola vez):** `scripts/instalar-respaldo-semanal.ps1` pide la clave de servicio de Supabase, la guarda cifrada con tu usuario de Windows y programa un respaldo todos los domingos a las 22:00 (si la PC estaba apagada, corre al encenderse).
-- **Activar el cifrado (una sola vez, después de instalar):** `scripts/activar-respaldo-cifrado.ps1`. Crea un par de claves, cifra los respaldos que ya tengas y deja el respaldo semanal cifrando solo.
-  - **Clave para cifrar (pública):** queda en esta PC (`~.zancada-backupackup-public.pem`). Sola no sirve para leer nada.
-  - **Clave para descifrar (privada) + su frase:** el asistente deja el archivo `ZANCADA-CLAVE-PRIVADA-RESPALDOS.pem` en el escritorio. **Guardalo fuera de la PC** (pendrive o nube personal) y guardá la **frase** en tu gestor de contraseñas. **Sin el archivo y la frase, los respaldos no se pueden recuperar.** Quien robe esta PC no puede leerlos.
-  - Si falta la clave pública, el respaldo **no deja nada sin cifrar** (se borra y se registra el error).
-- **Dónde quedan:** `C:Users<vos>Backupszancadasupabase-AAAA-MM-DD.zbk` (y una copia en el segundo disco si está configurado). Se conservan los últimos 12. El registro está en `respaldo.log`.
-- **Leer o restaurar un respaldo:** `scripts/restaurar-respaldo.ps1` (pide el archivo, la clave privada y la frase y descifra a una carpeta). Esa carpeta tiene datos personales: borrala al terminar.
+Desde el 2026-12-11 el respaldo corre en la **Mac** (el PC con Windows dejó de usarse). Los scripts de PowerShell (`scripts/*.ps1`) quedan solo como historia: no hace falta usarlos.
+
+- **Instalar (una sola vez en una Mac nueva):** `bash scripts/instalar-respaldo-semanal-mac.sh`. Pide la clave de servicio de Supabase (no se ve al pegar), la guarda en el **Llavero de macOS** (entrada `zancada-supabase-service-key`, nunca en un archivo) y programa con `launchd` (`org.zancada.respaldo-semanal`) un respaldo **todos los domingos a las 22:00**; si la Mac estaba dormida, corre al despertar. Antes hace falta tener la clave pública de cifrado en `~/.zancada-backup/backup-public.pem`.
+- **Cómo funciona:** `scripts/respaldo-semanal.sh` baja los datos (`scripts/backup-supabase.js`), los **cifra** con la clave pública (`scripts/backup-cifrado.js`) y borra la copia sin cifrar. Si falta la clave pública o el cifrado falla, **no queda nada sin cifrar** (se borra y se registra el error).
+- **Dónde quedan:** `~/Backups/zancada/supabase-AAAA-MM-DD.zbk`. Se conservan los últimos 12 y se borra lo que tenga más de 90 días (siempre quedan los 2 más nuevos); eso sostiene lo que dice la Política de Privacidad sobre las copias. El registro está en `~/Backups/zancada/respaldo.log` y los errores de `launchd` en `launchd-error.log`.
+- **Claves:**
+  - **Clave para cifrar (pública):** vive en la Mac (`~/.zancada-backup/backup-public.pem`). Sola no sirve para leer nada.
+  - **Clave para descifrar (privada) + su frase:** `ZANCADA-CLAVE-PRIVADA-RESPALDOS.pem` se guarda **fuera de la computadora** (por ejemplo un pendrive) y la **frase** en un gestor de contraseñas. **Sin el archivo y la frase, los respaldos no se pueden recuperar.** Quien robe la Mac no puede leerlos.
+- **Probar ahora (sin esperar al domingo):** `bash scripts/respaldo-semanal.sh && tail -3 ~/Backups/zancada/respaldo.log`.
+- **Ver que la tarea está cargada:** `launchctl list | grep zancada` debe mostrar `org.zancada.respaldo-semanal`.
+- **Leer o restaurar un respaldo:** `ZANCADA_BACKUP_PASSPHRASE='<frase>' node scripts/backup-cifrado.js descifrar <archivo.zbk> <privada.pem> <carpeta-destino>`. Esa carpeta tiene datos personales: borrala al terminar.
 - **Contienen datos personales** (salud, GPS, correos). **No incluyen** los tokens de relojes (cada persona vuelve a conectar su reloj si hay que restaurar) ni las contraseñas.
-- **Simulacro de restauración (cada 3 meses):** descifrar el último respaldo con la clave guardada fuera de la PC, revisar que `app_state.json` tiene las cuentas y las carreras que se esperan, y anotar la fecha acá. Es la única forma de saber que la clave guardada sirve.
-- **Último simulacro de restauración hecho: 2026-12-11.** Se descifró `supabase-2026-12-11.zbk` en la Mac con la clave privada y su frase (9 archivos) y los números coinciden con la base en vivo: 14 filas en `app_state`, 22 cuentas, 64 carreras en `run_tracks`, 0 en `entitlements`. Próximo simulacro: marzo de 2027. Desde el 2026-12-11 el respaldo semanal corre en la Mac (`scripts/respaldo-semanal.sh`, programado con `scripts/instalar-respaldo-semanal-mac.sh`; la clave de servicio vive en el Llavero de macOS) y el PC dejó de usarse.
+- **Simulacro de restauración (cada 3 meses):** descifrar el último respaldo con la clave guardada fuera de la computadora, revisar que `app_state.json` tiene las cuentas y las carreras que se esperan, y anotar la fecha acá. Es la única forma de saber que la clave guardada sirve.
+- **Último simulacro de restauración hecho: 2026-12-11.** Se descifró `supabase-2026-12-11.zbk` en la Mac con la clave privada y su frase (9 archivos) y los números coinciden con la base en vivo: 14 filas en `app_state`, 22 cuentas, 64 carreras en `run_tracks`, 0 en `entitlements`. Próximo simulacro: marzo de 2027.
 - Con el plan Pro de Supabase hay copias diarias y recuperación a un punto en el tiempo: ahí este respaldo pasa a ser un extra.
 
 ## 2. Alertas de Sentry (te llega un correo)
