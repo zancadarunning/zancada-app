@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-10T21:53:48Z';
+const APP_VERSION = '2026-12-12T19:34:12Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -15893,7 +15893,7 @@ function buildHistMapStaticUrl(r, width, height){
   const retina = '@2x';   // siempre en alta definición: pedido a 1x se veía borroso al reducirse/estirarse
   // mismo mapa claro de siempre (streets) y el mismo trazo verde oscuro, en cualquier tema
   // el trazo lleva un borde blanco debajo (contrasta con calles y parques) y es más grueso; menos margen para que la ruta ocupe más del mapa
-  return `https://api.mapbox.com/styles/v1/mapbox/${MAPBOX_STYLE}/static/path-2.5+0B5D2E-1(${encoded})/auto/${w}x${h}${retina}?padding=16,22,16,22&attribution=false&logo=false&access_token=${MAPBOX_TOKEN}`;
+  return `https://api.mapbox.com/styles/v1/mapbox/${MAPBOX_STYLE}/static/path-2.5+0B5D2E-1(${encoded})/auto/${w}x${h}${retina}?padding=16,22,16,22&attribution=false&access_token=${MAPBOX_TOKEN}`;
 }
 // Carreras cuya marca no deja mandar el recorrido a terceros: a Mapbox se le pide solo el mapa de la zona (un centro redondeado a ~10 m y un zoom, lo mismo que ya revelan los cuadros del mapa del detalle)
 // y el recorrido se dibuja encima acá, con la misma proyección (Web Mercator, mosaicos de 512 px). Devuelve null si no hay puntos válidos.
@@ -15918,7 +15918,7 @@ function restrictedMapView(points, width, height){
   const dpr = (typeof devicePixelRatio!=='undefined' && devicePixelRatio) || 1;
   return {
     w: W, h: H,
-    url: `https://api.mapbox.com/styles/v1/mapbox/${MAPBOX_STYLE}/static/${cLon},${cLat},${zoom},0/${W}x${H}@2x?attribution=false&logo=false&access_token=${MAPBOX_TOKEN}`,
+    url: `https://api.mapbox.com/styles/v1/mapbox/${MAPBOX_STYLE}/static/${cLon},${cLat},${zoom},0/${W}x${H}@2x?attribution=false&access_token=${MAPBOX_TOKEN}`,
     path: px.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(''),
     start: px[0]
   };

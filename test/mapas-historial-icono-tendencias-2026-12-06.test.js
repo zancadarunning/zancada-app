@@ -22,7 +22,8 @@ test('el trazo del mapa es fino, sin borde blanco, y la imagen se pide siempre e
   assert.ok(!/FFFFFF/i.test(url), 'sin trazo blanco debajo');
   assert.match(url, /static\/path-2.5\+0B5D2E-1\([^)]*\)\/auto\/326x160@2x\?/);
   assert.match(url, /padding=16,22,16,22/);
-  assert.ok(url.includes('logo=false'), 'sin el cartel grande de Mapbox dentro de la imagen (el crédito va como texto chico)');
+  assert.ok(url.includes('attribution=false'), 'sin el cartel grande de créditos dentro de la imagen (el crédito va como texto chico)');
+  assert.ok(!url.includes('logo=false'), 'el logo de Mapbox se mantiene en la imagen (sus términos lo exigen)');
 });
 
 test('las carreras con la ruta dibujada encima (Strava, Garmin...) llevan un trazo fino y sin borde blanco, y el mapa en @2x', () => {
@@ -32,7 +33,7 @@ test('las carreras con la ruta dibujada encima (Strava, Garmin...) llevan un tra
   assert.ok(!html.includes('casing') && (html.match(/<path /g) || []).length === 1);
   assert.ok(/\/326x160@2x\?/.test(decodeURIComponent((/src="([^"]+)"/.exec(html) || [])[1] || '')));
   assert.ok(!/casing/.test(HTML));
-  assert.ok(decodeURIComponent((/src="([^"]+)"/.exec(html) || [])[1] || '').includes('logo=false'));
+  assert.ok(!decodeURIComponent((/src="([^"]+)"/.exec(html) || [])[1] || '').includes('logo=false'));
   assert.match(HTML, /\.hist-map-route path\{fill:none; stroke:var\(--hivis-text\); stroke-width:2.5;/);
 });
 
