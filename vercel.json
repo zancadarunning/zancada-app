@@ -1,5 +1,6 @@
 {
   "buildCommand": "node scripts/build-minify.js --inplace",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)test' ':(exclude)docs' ':(exclude)sql' ':(exclude)mobile' ':(exclude)email-templates' ':(exclude).github' ':(exclude)evals' ':(exclude)loadtest' ':(exclude)privado-zancada' ':(exclude)*.md'",
   "outputDirectory": ".",
   "rewrites": [
     { "source": "/conectar", "destination": "/index.html" },
