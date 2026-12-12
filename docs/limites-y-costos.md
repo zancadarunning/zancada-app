@@ -27,7 +27,7 @@ Costo fijo mensual estimado al lanzar: **Vercel 20 + Supabase 25 + Resend 20 = 6
 | Personas activas por mes | 50.000 | 100.000 |
 | Copias de seguridad | **No** | Diarias, 7 días |
 | Pausa | **Se pausa tras 1 semana sin actividad** | No se pausa |
-| Correos de acceso | Con el servicio propio de Supabase, solo **2 por hora**; con correo propio (Resend) se configura en Authentication, Rate Limits (valor por defecto: no verificado) | igual |
+| Correos de acceso | Con el servicio propio de Supabase, solo **2 por hora**; con correo propio (Resend) se configura en Authentication, Rate Limits (verificado el 2026-12-12: 30 por hora) | igual |
 - Lo primero que se agota en el plan gratis es el **tráfico de salida (5 GB)**, no la base de datos. Hoy la app usa 14 MB de base con 9 usuarios.
 - Con Pro el "tope de gasto" viene activado: no cobra de más hasta que lo apagues.
 
@@ -80,6 +80,20 @@ Costo fijo mensual estimado al lanzar: **Vercel 20 + Supabase 25 + Resend 20 = 6
   3. Supabase: avisos de uso y suscripción a su estado (https://status.supabase.com).
   4. Mapbox: revisar el uso mensual de imágenes estáticas.
   5. Sentry: la regla de alertas ya existe (ver `docs/monitoreo-y-respaldos.md`).
+
+## Verificado en los paneles el 2026-12-12
+Se miró cada panel (sin cambiar nada) para no tener que repetirlo:
+
+| Servicio | Qué hay configurado | Dónde |
+|---|---|---|
+| **Anthropic** | Tope de gasto mensual de la organización: **25 USD** (la API se corta hasta el 1 del mes siguiente). Aviso por correo a los administradores al llegar a **20 USD**. Gastado en diciembre: 0,02 USD. Recarga automática: de 5 USD a 15 USD. Nivel Scale. | platform.claude.com/settings/spend-limits |
+| **Vercel** | Presupuesto "All Metered Resources" de **200 USD** con avisos al 50 % (100), 75 % (150) y 100 % (200). Solo avisa: no pausa producción. | Team Settings, Billing, Spend Management |
+| **Supabase (Auth)** | Correos **30 por hora**; mínimo **60 s** entre correos al mismo usuario; verificaciones de código **5 por IP cada 5 min**; registros e inicios de sesión **10 por IP cada 5 min**; renovación de sesión **150 por IP cada 5 min**; SMS desactivado. | Authentication, Rate Limits |
+| **Supabase (RLS)** | 16 tablas con RLS activado; todas las políticas limitan a `auth.uid() = user_id`; 6 tablas internas sin políticas a propósito (solo servidor); `service_role` solo en el servidor. | SQL Editor |
+
+- **Vercel, plan Pro:** 20 USD al mes. La factura de diciembre fue de **25,65 USD** porque la compilación (Build CPU) consumió 19,82 USD. Desde el PR #363 un commit que solo toca tests, docs, `mobile/` y similares no compila.
+- **Cuando haya más usuarios:** subir el tope de Anthropic (25 USD se agota rápido) y revisar el de Resend (100 correos por día en el plan gratis).
+- **Sin verificar:** el aviso de Resend y el uso de Mapbox (solo avisa, no corta).
 
 ## Cuando se cambie de plan
 | Variable en Vercel | Gratis (por defecto) | Cuando se pase a Pro |
