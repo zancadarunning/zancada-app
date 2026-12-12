@@ -84,10 +84,11 @@ test('no mencionan la verificación en dos pasos (se quitó de la app; el ingres
   for (const doc of [P, T]) for (const l of LANGS) assert.doesNotMatch(text(doc, l), bad, l);
 });
 
-test('edad mínima: 16 años en la política y en los Términos, igual que la pantalla de consentimiento; sin la cláusula de autorización de padres de 16 a 17', () => {
+test('edad mínima: 16 años en la política y en los Términos, igual que la pantalla de consentimiento; los Términos suman la declaración de autorización de padres para suscribirse de 16 a 17 (2026-12-12)', () => {
   for (const l of LANGS) {
     assert.match(P[l].sections[12].p[0], /16/, l); assert.match(T[l].sections[2].p[0], /16/, l);
-    assert.doesNotMatch(P[l].sections[12].p[0] + T[l].sections[2].p[0], /17/, l + ': ya no hay tramo 16-17');
+    assert.doesNotMatch(P[l].sections[12].p[0] + T[l].sections[2].p[0], /17/, l + ': la autorización de 16 a 17 va en un párrafo aparte de los Términos');
+    assert.match(T[l].sections[2].p[1], /16/, l); assert.match(T[l].sections[2].p[1], /17/, l);
   }
   const app = fs.readFileSync(path.join(__dirname, '..', 'locales', 'es.js'), 'utf8');
   assert.match(app, /16/, 'la pantalla de consentimiento exige 16+');

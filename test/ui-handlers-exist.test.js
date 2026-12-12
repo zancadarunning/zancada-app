@@ -15,7 +15,7 @@ const KEYWORDS = new Set(['if', 'else', 'return', 'function', 'typeof']);
 
 function handlers() {
   const out = [];
-  for (const f of ['index.html', 'privacy.html', 'terms.html', 'eliminar-cuenta.html', 'app.js', ...fs.readdirSync(path.join(ROOT, 'js')).filter(x => x.endsWith('.js') && x !== 'ui-events.js').map(x => 'js/' + x)]) {
+  for (const f of ['index.html', 'privacy.html', 'terms.html', 'eliminar-cuenta.html', 'arrepentimiento.html', 'app.js', ...fs.readdirSync(path.join(ROOT, 'js')).filter(x => x.endsWith('.js') && x !== 'ui-events.js').map(x => 'js/' + x)]) {
     const text = read(f);
     for (const m of text.matchAll(ATTR)) {
       // lo que va dentro de ${...} en una plantilla de JS se calcula antes: solo cuenta lo que queda escrito en el atributo
