@@ -39,6 +39,6 @@ Semanal (5 minutos): correo de UptimeRobot y de Sentry ("avisos de seguridad"), 
 
 Cada vez que se agregan archivos a la carpeta del proyecto en la PC: `npm run scan:local` (avisa de archivos con claves que git no ve pero que viajan a OneDrive).
 
-Cada trimestre: probar restaurar un respaldo (`scripts/restaurar-respaldo.ps1`), revisar quién tiene acceso a Vercel, Supabase, GitHub, Cloudflare, Sentry y Play Console (todos con verificación en dos pasos), renovar `.well-known/security.txt` (vence 2027-10-19).
+Cada trimestre: probar restaurar un respaldo (`node scripts/backup-cifrado.js descifrar`; pasos en `docs/monitoreo-y-respaldos.md`, sección 1), revisar quién tiene acceso a Vercel, Supabase, GitHub, Cloudflare, Sentry y Play Console (todos con verificación en dos pasos), renovar `.well-known/security.txt` (vence 2027-10-19).
 
 Antes de publicar en las tiendas: pentest externo (alcance en la carpeta privada), acuerdos de datos aceptados (`docs/dpa-proveedores.md`), textos legales con abogado, Play Integrity (`docs/lanzamiento-seguridad-checklist.md`).
