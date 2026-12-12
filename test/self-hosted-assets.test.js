@@ -7,7 +7,7 @@ const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 test('ninguna página pide recursos a Google Fonts ni a cdnjs', () => {
-  for (const f of ['index.html', 'privacy.html', 'terms.html', 'eliminar-cuenta.html', 'connect-suunto.html']) {
+  for (const f of ['index.html', 'privacy.html', 'terms.html', 'eliminar-cuenta.html', 'arrepentimiento.html', 'connect-suunto.html']) {
     // se sacan los comentarios: pueden nombrar esos sitios para explicar por qué ya no se usan
     const s = read(f).replace(/<!--[\s\S]*?-->/g, '');
     assert.doesNotMatch(s, /fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com/, f);
@@ -37,4 +37,17 @@ test('eliminar-cuenta.html: en los 6 idiomas, con el correo de contacto, el plaz
   assert.equal((s.match(/5 (días hábiles|business days|dias úteis|jours ouvrés|giorni lavorativi|Werktagen)/g) || []).length, 6, 'el plazo de 5 días hábiles en cada idioma');
   assert.doesNotMatch(s, /<script/i, 'sin scripts');
   assert.match(s, /12/, 'se avisa de las copias de seguridad de hasta 12 semanas');
+});
+
+test('arrepentimiento.html: en los 6 idiomas, con correo, plazo de 5 días hábiles, tiendas y reclamos, sin scripts', () => {
+  const s = read('arrepentimiento.html');
+  for (const l of ['es', 'en', 'pt', 'fr', 'it', 'de']) assert.match(s, new RegExp('<section id="' + l + '" lang="' + l + '">'), l);
+  assert.equal((s.match(/mailto:info@zancada\.org/g) || []).length, 6);
+  assert.equal((s.match(/5 (días hábiles|business days|dias úteis|jours ouvrés|giorni lavorativi|Werktagen)/g) || []).length, 6);
+  assert.equal((s.match(/reportaproblem\.apple\.com/g) || []).length, 12, 'Apple en cada idioma (enlace y texto)');
+  assert.equal((s.match(/autogestion\.produccion\.gob\.ar\/consumidores/g) || []).length, 6);
+  assert.doesNotMatch(s, /<script/i, 'sin scripts');
+  assert.match(read('sitemap.xml'), /arrepentimiento\.html/);
+  const idx = read('index.html');
+  assert.ok((idx.match(/href="\/arrepentimiento\.html"/g) || []).length >= 3, 'enlace en entrada, perfil y paywall');
 });

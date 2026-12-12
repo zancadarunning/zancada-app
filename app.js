@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-12T19:34:12Z';
+const APP_VERSION = '2026-12-12T21:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -187,6 +187,7 @@ function applyStaticTranslations(){
   renderPasswordChecklist('signup-password'); renderPasswordChecklist('recovery-new-pw');
   document.querySelectorAll('a[href^="/privacy.html"]').forEach(el=>{ el.href = apiUrl('/privacy.html?lang=' + lang); });
   document.querySelectorAll('a[href^="/terms.html"]').forEach(el=>{ el.href = apiUrl('/terms.html?lang=' + lang); });
+  document.querySelectorAll('a[href^="/arrepentimiento.html"]').forEach(el=>{ el.href = apiUrl('/arrepentimiento.html') + '#' + lang; });
   [...document.getElementById('perfil-lang-choice').children].forEach(c=>c.classList.toggle('active', c.dataset.v===lang));
   const langSummaryEl = document.getElementById('perfil-lang-summary');
   if(langSummaryEl) langSummaryEl.textContent = LANG_DISPLAY[lang] || lang;
