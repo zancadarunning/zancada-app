@@ -4,7 +4,7 @@ Público: sin claves. Qué mirar para enterarse rápido si algo se rompe o algui
 
 ## 1. Respaldo semanal de la base (el plan gratis de Supabase no trae copias)
 
-Desde el 2026-12-11 el respaldo corre en la **Mac** (el PC con Windows dejó de usarse). Los scripts de PowerShell (`scripts/*.ps1`) quedan solo como historia: no hace falta usarlos.
+Desde el 2026-12-11 el respaldo corre en la **Mac** (el PC con Windows dejó de usarse). Los scripts de PowerShell se borraron del repositorio (PR de limpieza del 2026-12-12); siguen en el historial de Git si hicieran falta.
 
 - **Instalar (una sola vez en una Mac nueva):** `bash scripts/instalar-respaldo-semanal-mac.sh`. Pide la clave de servicio de Supabase (no se ve al pegar), la guarda en el **Llavero de macOS** (entrada `zancada-supabase-service-key`, nunca en un archivo) y programa con `launchd` (`org.zancada.respaldo-semanal`) un respaldo **todos los domingos a las 22:00**; si la Mac estaba dormida, corre al despertar. Antes hace falta tener la clave pública de cifrado en `~/.zancada-backup/backup-public.pem`.
 - **Cómo funciona:** `scripts/respaldo-semanal.sh` baja los datos (`scripts/backup-supabase.js`), los **cifra** con la clave pública (`scripts/backup-cifrado.js`) y borra la copia sin cifrar. Si falta la clave pública o el cifrado falla, **no queda nada sin cifrar** (se borra y se registra el error).

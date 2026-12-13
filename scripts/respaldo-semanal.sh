@@ -1,5 +1,5 @@
 #!/bin/bash
-# Respaldo de la base de Supabase en la Mac (equivale a scripts/respaldo-semanal.ps1 de Windows). Lo corre launchd (ver scripts/instalar-respaldo-semanal-mac.sh).
+# Respaldo de la base de Supabase en la Mac (reemplazó al script de PowerShell que se usaba en Windows). Lo corre launchd (ver scripts/instalar-respaldo-semanal-mac.sh).
 # Lee la clave de servicio del Llavero de macOS (nunca en texto plano), corre scripts/backup-supabase.js, CIFRA el resultado con la clave pública
 # (scripts/backup-cifrado.js), borra la copia en claro, conserva los últimos 12 y borra todo lo que tenga más de 90 días (dejando siempre los 2 más nuevos).
 # Registro en ~/Backups/zancada/respaldo.log. Los respaldos quedan fuera de OneDrive y del repo.

@@ -72,11 +72,12 @@ test('los términos fijan la jurisdicción en General Pico (La Pampa) en los 6 i
 });
 
 test('el respaldo semanal cumple lo que promete la política: nada con más de 90 días (en la carpeta local y en el segundo disco)', () => {
-  const ps = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'respaldo-semanal.ps1'), 'utf8');
-  assert.match(ps, /AddDays\(-90\)/);
-  assert.match(ps, /Remove-OldBackups \$extra/);
-  assert.match(ps, /Remove-OldBackups \$dest/);
-  assert.match(ps, /Select-Object -Skip 2/, 'siempre quedan las 2 más nuevas');
+  const sh = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'respaldo-semanal.sh'), 'utf8');
+  assert.match(sh, /date -v-90d/);
+  assert.match(sh, /remove_old "\$EXTRA"/);
+  assert.match(sh, /remove_old "\$DEST"/);
+  assert.match(sh, /tail -n \+3/, 'siempre quedan las 2 más nuevas');
+  assert.match(sh, /tail -n \+13/, 'se conservan los últimos 12');
 });
 
 test('no mencionan la verificación en dos pasos (se quitó de la app; el ingreso biométrico se agregará al lanzar)', () => {
