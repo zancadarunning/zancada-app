@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-12T21:00:00Z';
+const APP_VERSION = '2026-12-13T22:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -9505,12 +9505,15 @@ const RUNWALK_STAGES = [
   {reps:2, run:1020, walk:120}
 ];
 // Pedido del dueño 2026-11-22: el trote y caminata dura SOLO las primeras semanas (antes llegaba hasta la 8, con escalones que eran casi todo correr). Desde la semana siguiente son rodajes corridos de corrido.
-const RUNWALK_MAX_WEEKS = 3;
+// 2026-12-13: de 3 a 6 semanas, SOLO para quien todavía no corre de corrido (el test de nivel lo dice). Con 3 el salto de la semana 3 (3 min de trote seguidos)
+// a la 4 (30 min corridos sin parar) era de 15 a 30+ minutos de trote de golpe, en una semana de descarga: el riesgo típico de lesión del principiante (tibias, rodillas).
+// La escalera llega a 8-10 min de trote seguido (el escalón de 17 min no entra: nunca llegan a él) y de ahí pasa a rodajes corridos que parten cortos y suben de a poco.
+const RUNWALK_MAX_WEEKS = 6;
 function runWalkStageFor(weekNumber, isLong, ignoreCap){
   let wn = weekNumber || 1;
-  if(!ignoreCap && wn > RUNWALK_MAX_WEEKS) return null;   // la semana 4 (descarga) ya corre de corrido, no repite el trote y caminata
-  // ignoreCap = la escalera completa (8 semanas), solo para decidir cuándo entra la calidad: ahí la semana de descarga repite el escalón anterior, como siempre.
-  if(ignoreCap && isCutbackWeek(wn)) wn = Math.max(1, wn - 1);
+  if(!ignoreCap && wn > RUNWALK_MAX_WEEKS) return null;   // pasada la escalera corre de corrido (ver la rampa en buildTimePlanDays)
+  // la semana de descarga repite el escalón anterior, en vez de subir uno (con la escalera de 6 semanas la 4 es de descarga)
+  if(isCutbackWeek(wn)) wn = Math.max(1, wn - 1);
   const idx = wn - 1 + (isLong ? 1 : 0);
   return idx >= RUNWALK_STAGES.length ? null : RUNWALK_STAGES[idx];
 }
@@ -9662,10 +9665,12 @@ function buildTimePlanDays(ctx){
     let m = Math.min(maxM, Math.max(minM, roundMin5(minMap[typeKey], minM)));
     if(availCap && typeKey !== 'long') m = Math.min(m, availCap);
     // Al terminar el trote y caminata (después de la semana 3) la sesión corrida de corrido arranca corta y sube de a poco: rodaje ~20 min y tirada ~25 min, +2 y +3 min por semana (tope 35 y 40).
-    if(beginner && !continuousBeginner && (typeKey === 'easy' || typeKey === 'long') && !runWalkStageFor(weekNumber, typeKey === 'long') && weekNumber > RUNWALK_MAX_WEEKS && !isCutbackWeek(weekNumber)){
-      const k = weekNumber - RUNWALK_MAX_WEEKS - 1;
-      m = Math.max(m, typeKey === 'long' ? Math.min(40, 25 + 3 * k) : Math.min(35, 20 + 2 * k));
-      if(availCap && typeKey !== 'long') m = Math.min(m, availCap);
+    // Antes esto solo SUBÍA el mínimo (Math.max) y nunca frenaba: la semana 4 ya salía con 30-35 min corridos. Ahora es un techo que sube de a poco (rodaje 20 min +2/sem, tirada 25 min +3/sem), también en la descarga.
+    if(beginner && !continuousBeginner && (typeKey === 'easy' || typeKey === 'long') && !runWalkStageFor(weekNumber, typeKey === 'long') && weekNumber > RUNWALK_MAX_WEEKS){
+      const cb = isCutbackWeek(weekNumber);
+      const k = Math.max(0, weekNumber - RUNWALK_MAX_WEEKS - 1 - (cb ? 1 : 0));   // la descarga usa el escalón de la semana anterior (nunca sube)
+      m = Math.min(m, typeKey === 'long' ? 25 + 3 * k : 20 + 2 * k);
+      m = Math.max(m, typeKey === 'long' ? 25 : 20);
     }
     const dayObj = {day, typeKey, terrain, zone: zoneMap[typeKey], beginner, durMin: m, timeBased: true};
     if((typeKey === 'easy' || typeKey === 'long') && beginner && !continuousBeginner){
