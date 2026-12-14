@@ -1707,6 +1707,8 @@
 
   .hist-card{margin-bottom:12px;}
   .swipe-item{position:relative; overflow:hidden;}
+  .swipe-item.row-out{opacity:0; max-height:0 !important; margin-bottom:0 !important; transform:scale(.97); transition:opacity .2s ease-out, max-height .2s ease-in-out, margin .2s ease-in-out, transform .2s ease-out; pointer-events:none;}
+  @media (prefers-reduced-motion:reduce){ .swipe-item.row-out{transition:none;} }
   #history-list .swipe-item{border-radius:var(--radius); margin-bottom:12px;}
   #history-list .swipe-item .hist-card{margin-bottom:0;}
   /* El ancho de este botón se lee en JS en cada touchstart (swipeRevealPx en app.js), así
