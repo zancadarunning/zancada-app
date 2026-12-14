@@ -16,6 +16,20 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadApp } = require('./support/load-app');
 
+// Reloj fijo en un miércoles (2026-12-09 12:00 hora local) para los tests que necesitan "días por delante" en la
+// semana: sin esto se saltaban solos los domingos (último día de la semana) y ese día no vigilaban nada.
+// Hay que llamarlo ANTES de loadApp(), porque la app captura Date al cargarse; t.after() lo restaura al terminar.
+function fixClockOnWednesday(t){
+  const RealDate = Date;
+  const fixed = new RealDate(2026, 11, 9, 12, 0, 0).getTime();
+  class FixedDate extends RealDate {
+    constructor(...a){ if(a.length === 0) super(fixed); else super(...a); }
+    static now(){ return fixed; }
+  }
+  global.Date = FixedDate;
+  t.after(() => { global.Date = RealDate; });
+}
+
 function baseProfile(app, overrides) {
   return Object.assign({
     name: 'Corredor de prueba',
@@ -82,15 +96,9 @@ test('mover_sesion: el día movido sobrevive a una regeneración del plan (dias_
   // próxima regeneración. Además, marcar custom:true sin resolver antes tipo/descripción (y
   // sin limpiar un interval en formato del algoritmo) es el mismo bug ya arreglado en
   // ajustar_volumen_semana -- "NaNm" en una sesión de series/cuestas movida.
+  fixClockOnWednesday(t);
   const app = loadApp();
   const todayIdx = (new Date().getDay() + 6) % 7;
-  if(todayIdx === 6){
-    // Domingo es el último día de la semana (lunes a domingo) -- todo otro día ya "pasó"
-    // para isDayLocked, así que mover_sesion no tiene ningún destino válido dentro de la
-    // misma semana hoy. No hay forma de armar este escenario un domingo.
-    t.skip('mover_sesion no tiene ningún día de destino válido dentro de esta semana cuando hoy es domingo');
-    return;
-  }
   const origDay = app.DAY_KEYS[todayIdx];
   const destDay = app.DAY_KEYS[todayIdx + 1];
   app.state.profile = baseProfile(app);
@@ -470,11 +478,8 @@ test('ajustar meta semanal "ahora" a mitad de semana: el total real de la semana
   // (índice 3) marcado "done" mientras el reloj real todavía no llegó ni a 'tue' (por ejemplo,
   // corriendo un lunes) no se preserva, porque para la app eso está en el futuro, no en el
   // pasado -- exactamente el escenario que rompía este test antes de este cambio.
+  fixClockOnWednesday(t);
   const todayIdx = (new Date().getDay() + 6) % 7;
-  if(todayIdx === 6){
-    t.skip('domingo es el último día de la semana -- no queda ningún día por delante para redistribuir');
-    return;
-  }
   const app = loadApp();
   const doneOffsets = Array.from(new Set([Math.max(0, todayIdx-2), Math.max(0, todayIdx-1), todayIdx]));
   const doneDays = doneOffsets.map(i => app.DAY_KEYS[i]);
@@ -505,8 +510,8 @@ test('ajustar meta semanal "ahora" a mitad de semana: el total real de la semana
 });
 
 test('applyGoalsChangeNow: si ya se corrió igual o más que la meta nueva, los días que faltan quedan en descanso (no sesiones fantasma de 0,1 km)', t => {
+  fixClockOnWednesday(t);
   const todayIdx = (new Date().getDay() + 6) % 7;
-  if(todayIdx === 6){ t.skip('domingo: no hay días por delante'); return; }
   const app = loadApp();
   const trainingDays = Array.from(new Set([app.DAY_KEYS[todayIdx], app.DAY_KEYS[todayIdx+1]]));
   app.state.profile = baseProfile(app, { weeklyKm: 20, currentWeeklyKm: 20, weeklyGoalKm: 20, trainingDays });
