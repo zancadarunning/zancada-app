@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-15T06:00:00Z';
+const APP_VERSION = '2026-12-15T07:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -18651,7 +18651,9 @@ function renderHistory(){
   // km del mes que se muestra en cada encabezado (sumando solo lo que la lista deja ver con el filtro actual)
   const monthKmTotals = {};
   filteredRuns.forEach(r => { const k = new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {month:'long', year:'numeric'}); monthKmTotals[k] = (monthKmTotals[k] || 0) + (r.distanceKm || 0); });
-  el.innerHTML = stravaSyncCard + trendsCard + renderProgressCard() + renderFitnessCard() + filteredRuns.map(r=>{
+  // Las 3 carreras más recientes van primero y después las tarjetas de Tendencias, progreso y forma; así no hay que bajar una pantalla entera para ver las carreras.
+  const histCards = trendsCard + renderProgressCard() + renderFitnessCard();
+  const histRows = filteredRuns.map(r=>{
     const shoe = state.shoes.find(s=>String(s.id)===String(r.shoeId));
     const paceMin = r.distanceKm>0.02 ? (r.durationSec/60)/r.distanceKm : 0;
     const avgHr = r.avgHr || (r.hrLog && r.hrLog.length ? Math.round(r.hrLog.reduce((a,h)=>a+h.bpm,0)/r.hrLog.length) : null);
@@ -18678,7 +18680,9 @@ function renderHistory(){
         ${histFootHtml(shoe, histPaceStripHtml(r, paceMin))}
       </div>
     </div>`;
-  }).join('');
+  });
+  histRows.splice(Math.min(3, histRows.length), 0, histCards);
+  el.innerHTML = stravaSyncCard + histRows.join('');
   countUpOnChange(el);   // los totales de Tendencias cuentan hacia arriba solo cuando cambian
   // Los mini-mapas de esta lista son <img> con loading="lazy" (ver buildHistMapStaticUrl()
   // más arriba) -- ya no hace falta crear/destruir mapas de Leaflet acá ni un
