@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-14T17:00:00Z';
+const APP_VERSION = '2026-12-14T19:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -15582,6 +15582,17 @@ function renderWorkoutGuide(){
       targetLabel = `${target.meters}m`;
       remainingLabel = `${Math.max(0, Math.round(target.meters - progressMeters))}m`;
     }
+    // Ritmo objetivo de la fase (del test de nivel), en grande: series/cuestas/fartlek en esfuerzo a ritmo de series; recuperación y trote-caminata a ritmo suave. Sin test ni historial no se muestra.
+    { const box = document.getElementById('workout-guide-pace');
+      if(box){
+        const pr = livePaceRanges();
+        const rng = pr ? (s.typeKey === 'runwalk' || !isEffort ? pr.easy : pr.interval) : null;
+        if(rng && rng.length === 2 && Number.isFinite(rng[0]) && Number.isFinite(rng[1])){
+          document.getElementById('workout-guide-pace-label').textContent = t('run_guide_target_pace', {unit: distUnit()});
+          document.getElementById('workout-guide-pace-val').textContent = fmtPaceRange(rng);
+          box.style.display = 'block';
+        } else box.style.display = 'none';
+      } }
     document.getElementById('workout-guide-target').textContent = targetLabel;
     document.getElementById('workout-guide-remaining').textContent = t('run_guide_remaining', {value: remainingLabel});
     document.getElementById('workout-guide-progress-bar').style.transform = `scaleX(${Math.max(0,Math.min(100,pct))/100})`;
@@ -18623,6 +18634,9 @@ function renderHistory(){
     return;
   }
   let lastMonthKey = null;
+  // km del mes que se muestra en cada encabezado (sumando solo lo que la lista deja ver con el filtro actual)
+  const monthKmTotals = {};
+  filteredRuns.forEach(r => { const k = new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {month:'long', year:'numeric'}); monthKmTotals[k] = (monthKmTotals[k] || 0) + (r.distanceKm || 0); });
   el.innerHTML = stravaSyncCard + trendsCard + renderProgressCard() + renderFitnessCard() + filteredRuns.map(r=>{
     const shoe = state.shoes.find(s=>String(s.id)===String(r.shoeId));
     const paceMin = r.distanceKm>0.02 ? (r.durationSec/60)/r.distanceKm : 0;
@@ -18633,7 +18647,7 @@ function renderHistory(){
     const monthKey = new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {month:'long', year:'numeric'});
     let monthHeader = '';
     if(monthKey !== lastMonthKey){
-      monthHeader = `<div class="hist-month-header" style="margin:${lastMonthKey?'22px':'2px'} 2px 8px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--mist-dim);">${monthKey}</div>`;
+      monthHeader = `<div class="hist-month-header" style="margin:${lastMonthKey?'22px':'2px'} 2px 8px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--mist-dim); display:flex; justify-content:space-between;"><span>${monthKey}</span><span>${fmtDist(monthKmTotals[monthKey] || 0, 1)} ${distUnit()}</span></div>`;
       lastMonthKey = monthKey;
     }
     return `${monthHeader}<div class="swipe-item" data-swipe-id="${r.id}">
