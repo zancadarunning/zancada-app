@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-14T19:00:00Z';
+const APP_VERSION = '2026-12-14T21:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11687,38 +11687,6 @@ function closeSessionSheet(){ sessionSheetIdx = null; document.getElementById('s
 // pantalla muestra solo los ejercicios hechos, sin el resto de la semana ni el
 // desplegado de detalle.
 // Tira semanal del Plan (los siete días de un vistazo). Solo lee el plan: no cambia nada de lo guardado.
-function renderPlanWeekStrip(wd){
-  const el = document.getElementById('plan-week-strip');
-  if(!el) return;
-  if(!wd || !wd.exists || !Array.isArray(wd.plan) || !wd.plan.length){ el.style.display = 'none'; el.innerHTML = ''; return; }
-  const todayIdx = (new Date().getDay() + 6) % 7;
-  let html = '';
-  wd.plan.forEach((d, i) => {
-    const key = DAY_KEYS[i]; if(!key) return;
-    const full = t('day_' + key);
-    let num = '';
-    if(wd.weekStart){ const dt = new Date(wd.weekStart + 'T00:00:00'); dt.setDate(dt.getDate() + i); num = String(dt.getDate()); }
-    const isToday = wd.mode === 'current' && i === todayIdx;
-    const isRest = !(d.dist > 0) && !d.raceDay && !(d.status === 'done' && d.linkedRunId);
-    let cls = '', inner = escapeHtml(num);
-    if(d.status === 'done'){ cls = 'ps-done'; inner = ICONS.check; }
-    else if(d.status === 'skipped'){ cls = 'ps-skip'; inner = '×'; }
-    else if(isRest){ cls = 'ps-rest'; inner = '·'; }
-    if(isToday) cls += ' ps-today';
-    html += '<button type="button" class="ps-day ' + cls + '" data-on-click="planStripGo(' + i + ')" aria-label="' + escapeHtml(full + (num ? ' ' + num : '')) + '"' + (isToday ? ' aria-current="date"' : '') + '><span>' + escapeHtml(full.charAt(0).toUpperCase()) + '</span><span class="ps-dot">' + inner + '</span></button>';
-  });
-  el.innerHTML = html;
-  el.style.display = 'flex';
-}
-// Al tocar un día de la tira, la lista baja hasta su fila y la marca un instante.
-function planStripGo(i){
-  const row = document.querySelector('#plan-list .day-row[data-idx="' + i + '"]');
-  if(!row) return;
-  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  try{ row.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'center'}); }catch(e){ row.scrollIntoView(); }
-  row.classList.remove('ps-flash'); void row.offsetWidth; row.classList.add('ps-flash');
-  setTimeout(() => { try{ row.classList.remove('ps-flash'); }catch(e){} }, 700);
-}
 function buildDayListHtml(wd){
   const z = state.profile.hrZones;
   const todayIdx = (new Date().getDay()+6)%7;
@@ -12285,14 +12253,12 @@ function renderPlan(){
   updatePlanHeadCard();
 
   if(!wd.exists){
-    renderPlanWeekStrip(null);
     document.getElementById('plan-list').innerHTML = `<div style="text-align:center; padding:24px 0;"><svg viewBox="0 0 60 14" style="width:80px; height:19px; margin:0 auto 12px; display:block; opacity:.6;"><polyline points="0,12 10,12 16,4 22,10 28,2 34,9 40,12 60,12" fill="none" stroke="#C06A2E" stroke-width="1.6"/></svg><p class="muted" style="margin:0;">${t('plan_no_data')}</p></div>`;
     renderPastWeeks();
     return;
   }
 
   document.getElementById('plan-list').innerHTML = buildDayListHtml(wd) + buildStrengthSectionHtml(wd);
-  renderPlanWeekStrip(wd);
   // si la pestaña de una sesión está abierta (marcar hecha, deshacer, sincronizar), se refresca con el estado nuevo
   if(sessionSheetIdx != null && planSheetData[sessionSheetIdx] != null){ const sb = document.getElementById('session-sheet-body'); if(sb) sb.innerHTML = planSheetData[sessionSheetIdx]; }
   makeClickablesFocusable(document.getElementById('plan-list'));
@@ -16912,6 +16878,9 @@ async function closeSummary(){
   // y hacía que Correr creyera que ya se había corrido hoy. Una cinta (0 km pero con tiempo real) sí se guarda.
   if(isTooShortRun()){
     clearRunProgress();
+    // La pantalla de carrera en curso seguía a la vista (solo showRunSummaryUI() la ocultaba): al volver a Correr aparecía abajo, pausada.
+    document.getElementById('runActive').style.display='none';
+    { const g = document.getElementById('workout-guide-card'); if(g) g.style.display = 'none'; }
     document.getElementById('runSummary').style.display='none';
     document.getElementById('runIdle').style.display='block';
     renderAll(); renderRunTodayCard();
