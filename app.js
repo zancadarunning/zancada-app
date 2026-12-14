@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-15T04:00:00Z';
+const APP_VERSION = '2026-12-15T05:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -16650,7 +16650,7 @@ function showRunSummaryUI(){
     const hasMap = routeHasExtent(tracker.points);   // sin recorrido real (celular quieto) no se muestra una tarjeta de mapa vacía
     mapEl.style.display = hasMap ? 'block' : 'none';
     mapEl.innerHTML = hasMap
-      ? routeSketchSvg(tracker.points) + '<img class="hist-map-img" src="' + buildHistMapStaticUrl({points: tracker.points}, histMapCssWidth(), 150) + '" alt="" decoding="async" data-on-load="this.classList.add(\'loaded\')" data-on-error="this.style.display=\'none\'">' + (pr ? '<span class="sum-pr-badge">' + t('sum_pr_badge', {label: pr.label}) + '</span>' : '')
+      ? routeSketchSvg(tracker.points) + '<img class="hist-map-img" src="' + buildHistMapStaticUrl({points: tracker.points}, histMapCssWidth(), 520) + '" alt="" decoding="async" data-on-load="this.classList.add(\'loaded\')" data-on-error="this.style.display=\'none\'">' + (pr ? '<span class="sum-pr-badge">' + t('sum_pr_badge', {label: pr.label}) + '</span>' : '')
       : '';
   }
   const hlCard = document.getElementById('sum-highlight');
