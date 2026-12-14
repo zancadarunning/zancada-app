@@ -37,7 +37,7 @@ La idea: **no volver a revisar todo de nuevo**. Lo que se pudo convertir en una 
 
 Semanal (5 minutos): correo de UptimeRobot y de Sentry ("avisos de seguridad"), pestaña Security de GitHub, que el respaldo del domingo haya corrido (`~/Backups/zancada/respaldo.log`).
 
-Cada vez que se agregan archivos a la carpeta del proyecto en la PC: `npm run scan:local` (avisa de archivos con claves que git no ve pero que viajan a OneDrive).
+Cada vez que se agregan archivos a la carpeta del proyecto en la Mac: `npm run scan:local` (avisa de archivos con claves que git no ve pero que viajan a OneDrive).
 
 Cada trimestre: probar restaurar un respaldo (`node scripts/backup-cifrado.js descifrar`; pasos en `docs/monitoreo-y-respaldos.md`, sección 1), revisar quién tiene acceso a Vercel, Supabase, GitHub, Cloudflare, Sentry y Play Console (todos con verificación en dos pasos), renovar `.well-known/security.txt` (vence 2027-10-19).
 
