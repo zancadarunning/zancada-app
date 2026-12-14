@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-15T01:00:00Z';
+const APP_VERSION = '2026-12-15T03:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -12919,6 +12919,21 @@ function setPerfilTab(tab){
   v.setAttribute('data-pf-tab', tab);
   ['datos','ajustes'].forEach(k => { const b = document.getElementById('pf-tab-' + k); if(b){ b.classList.toggle('on', k === tab); b.setAttribute('aria-selected', String(k === tab)); } });
 }
+// Tarjeta de Perfil con el avance hacia la próxima carrera cargada: del día en que arrancó la cuenta hasta la fecha de la carrera. Sin carrera o sin fecha de inicio válida, no se muestra.
+function renderPerfilGoalCard(){
+  const el = document.getElementById('perfil-goal-card'); if(!el) return;
+  const ev = state.event, created = Date.parse(((state.profile && state.profile.createdAt) || '') + 'T00:00:00');
+  const end = ev && ev.date ? Date.parse(ev.date + 'T00:00:00') : NaN;
+  const now = Date.now();
+  if(!ev || !Number.isFinite(created) || !Number.isFinite(end) || end <= created || end < now - 86400000){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  const pct = Math.max(0, Math.min(100, Math.round((now - created) / (end - created) * 100)));
+  const weeks = Math.max(0, Math.ceil((end - now) / (7 * 86400000)));
+  const dateLbl = new Date(ev.date + 'T12:00:00').toLocaleDateString(LOCALE_MAP[lang], {day:'numeric', month:'short'});
+  el.innerHTML = '<div class="pg-row"><span class="pg-title">' + escapeHtml(ev.name) + '</span><span class="pg-left">' + escapeHtml(t('perfil_goal_weeks', {n: weeks})) + '</span></div>'
+    + '<div class="pg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><div class="pg-fill" style="transform:scaleX(' + (pct / 100) + ');"></div></div>'
+    + '<div class="pg-sub">' + escapeHtml(dateLbl + ' · ' + t('perfil_goal_progress', {p: pct})) + '</div>';
+  el.style.display = 'block';
+}
 function renderPerfil(){
   try{ tagPerfilBlocks(); }catch(e){}
   syncAiToggle();
@@ -12939,6 +12954,7 @@ function renderPerfil(){
       st.style.display = runs ? 'grid' : 'none';
       countUpOnChange(st);
   } }
+  renderPerfilGoalCard();
   document.getElementById('perfil-sub').textContent = avgKm!=null
     ? `${t('perfil_avg_weekly_label')} ${t('perfil_per_week', {d: fmtDist(avgKm,1), u: distUnit()})} · ${t('ob_goal_'+p.goal)}`
     : `${t('perfil_per_week', {d: fmtDist(p.weeklyKm,1), u: distUnit()})} · ${t('ob_goal_'+p.goal)}`;
