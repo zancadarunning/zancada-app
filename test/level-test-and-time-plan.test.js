@@ -50,7 +50,7 @@ test('plan por tiempo: tempo es un bloque continuo con tope y la tirada larga va
   assert.match(app.planAmountText(long), /min$/);
 });
 
-test('principiante por tiempo: trote/caminata que sube un escalón por semana (semanas 1 a 3) y pasa a continuo', () => {
+test('principiante por tiempo: trote/caminata que sube un escalón por semana (semanas 1 a 6, la 4 de descarga repite el escalón) y después pasa a continuo', () => {
   const app = loadApp();
   const p = setup(app, newbie({ trainBy: 'time' }));
   const w1 = app.generatePlan(p, 1, '2026-09-07').find(d => d.typeKey === 'easy');
@@ -59,11 +59,14 @@ test('principiante por tiempo: trote/caminata que sube un escalón por semana (s
   assert.match(app.planLabel(w1).desc, /Alterna 7 veces: 1 min de trote suave y 2 min de caminata/);
   const w3 = app.generatePlan(p, 3, '2026-09-07').find(d => d.typeKey === 'easy');
   assert.equal(w3.runWalk.runSec, 180);
-  // semana 4 (descarga): el trote y caminata ya terminó (solo dura las semanas 1 a 3), corre de corrido
+  // semana 4 (descarga): repite el escalón de la 3 en vez de saltar a correr 30 min seguidos (2026-12-13: la escalera dura 6 semanas)
   const w4 = app.generatePlan(p, 4, '2026-09-07').find(d => d.typeKey === 'easy');
-  assert.equal(w4.runWalk, undefined);
+  assert.equal(w4.runWalk.runSec, 180);
   const w6 = app.generatePlan(p, 6, '2026-09-07').find(d => d.typeKey === 'easy');
-  assert.equal(w6.runWalk, undefined);
+  assert.equal(w6.runWalk.runSec, 480);
+  const w7 = app.generatePlan(p, 7, '2026-09-07').find(d => d.typeKey === 'easy');
+  assert.equal(w7.runWalk, undefined, 'desde la semana 7 corre de corrido');
+  assert.equal(w7.durMin, 20, 'y el primer rodaje corrido es corto');
   const w10 = app.generatePlan(p, 10, '2026-09-07').find(d => d.typeKey === 'easy');
   assert.equal(w10.runWalk, undefined);
   assert.ok(w10.durMin >= 20);

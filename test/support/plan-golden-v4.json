@@ -474,10 +474,15 @@
     {
       "day": "tue",
       "typeKey": "easy",
-      "dist": 3,
+      "dist": 3.2,
       "terrain": "asfalto",
       "zone": 2,
-      "beginner": true
+      "beginner": true,
+      "runWalk": {
+        "reps": 4,
+        "runSec": 300,
+        "walkSec": 120
+      }
     },
     {
       "day": "wed",
@@ -490,10 +495,15 @@
     {
       "day": "thu",
       "typeKey": "easy",
-      "dist": 3,
+      "dist": 3.2,
       "terrain": "asfalto",
       "zone": 2,
-      "beginner": true
+      "beginner": true,
+      "runWalk": {
+        "reps": 4,
+        "runSec": 300,
+        "walkSec": 120
+      }
     },
     {
       "day": "fri",
@@ -514,10 +524,15 @@
     {
       "day": "sun",
       "typeKey": "long",
-      "dist": 4,
+      "dist": 3.6,
       "terrain": "asfalto",
       "zone": 2,
-      "beginner": true
+      "beginner": true,
+      "runWalk": {
+        "reps": 3,
+        "runSec": 480,
+        "walkSec": 120
+      }
     }
   ],
   "principiante-carrera-a-10-semanas-semana-9": [
