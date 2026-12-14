@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-14T21:00:00Z';
+const APP_VERSION = '2026-12-14T23:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -5921,7 +5921,9 @@ async function finishOnboard(){
   if(healthNotes){
     state.painLog = [{id:Date.now(), date:todayLocalISO(), bodyPart:'otro', note:healthNotes, active:true, checkinSent:false, fromOnboarding:true}];
   }
-  state.profile.levelTest = {required:true, done:false};
+  // Quien es nuevo en esto (runnerType 'new') no hace el test de Cooper de entrada: 12 minutos de esfuerzo máximo es demasiado para alguien que nunca corrió, y el resultado no mediría su nivel.
+  // Arranca con trote y caminata a ritmos estimados; el test queda opcional en Perfil para cuando pueda correr de corrido.
+  state.profile.levelTest = state.profile.runnerType === 'new' ? {required:false, done:false, optional:true} : {required:true, done:false};
   state.profile.weeklyKm = calcWeeklyKm(state.profile);
   state.weekNumber = 1;
   state.weekStart = getMondayISO(new Date());
@@ -10336,7 +10338,7 @@ function firstSteps(){
   const created = Date.parse((p.createdAt || '') + 'T12:00:00');
   if(!Number.isFinite(created) || Date.now() - created > FIRST_STEPS_DAYS * 86400000) return null;
   const steps = [
-    { key: 'test', done: !levelTestPending(p), action: 'openLevelTest()' },
+    ...((p.levelTest && p.levelTest.optional && !p.levelTest.done) ? [] : [{ key: 'test', done: !levelTestPending(p), action: 'openLevelTest()' }]),
     { key: 'watch', done: Object.keys(deviceConnections || {}).some(k => deviceConnections[k]), action: 'openDevicesOverlay()' },
     { key: 'run', done: (state.runs || []).length > 0, action: "showView('correr')" }
   ];
