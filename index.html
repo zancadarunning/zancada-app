@@ -494,6 +494,18 @@
   .msg.coach.msg-enter{animation-name:msgEnterL;}
   .plan-fold::after{transition:transform .2s var(--ease-out);}
   @media (prefers-reduced-motion:reduce){ .card.sr-seen, .swipe-item.sr-seen{transition:none;} .sr-hide{opacity:1; transform:none;} .msg.user.msg-enter, .msg.coach.msg-enter{animation-name:none;} .plan-fold::after{transition:none;} }
+  /* Sexta tanda: puntos de "escribiendo" en onda, barra de zonas que crece, filas de Perfil escalonadas, desplegables con altura animada y listas que se reacomodan al filtrar */
+  @keyframes typeWave{0%,60%,100%{transform:translateY(0); opacity:.45;} 30%{transform:translateY(-4px); opacity:1;}}
+  .typing span{animation:typeWave 1s ease-in-out infinite;}
+  .pg-seg{transform-origin:left; animation:barGrow .6s var(--ease-out) backwards;}
+  .pg-seg:nth-child(2){animation-delay:.06s;} .pg-seg:nth-child(3){animation-delay:.12s;} .pg-seg:nth-child(4){animation-delay:.18s;} .pg-seg:nth-child(5){animation-delay:.24s;}
+  #view-perfil.active .settile{animation:cardIn .26s var(--ease-out) backwards;}
+  #view-perfil.active .settile:nth-child(2){animation-delay:.03s;} #view-perfil.active .settile:nth-child(3){animation-delay:.06s;} #view-perfil.active .settile:nth-child(4){animation-delay:.09s;} #view-perfil.active .settile:nth-child(n+5){animation-delay:.12s;}
+  .pred-body.fold-anim{overflow:hidden; transition:max-height .3s var(--ease-out), opacity .2s ease;}
+  #history-list.list-refresh > .swipe-item, #history-list.list-refresh > *{animation:cardIn .24s var(--ease-out) backwards;}
+  @keyframes strokeGrow{from{transform:scaleY(0);}}
+  #hist-trend-bars.chart-refresh .trend-stroke{transform-origin:bottom; animation:strokeGrow .45s var(--ease-out) backwards;}
+  @media (prefers-reduced-motion:reduce){ .typing span, .pg-seg, #view-perfil.active .settile, #history-list.list-refresh > *, #hist-trend-bars.chart-refresh .trend-stroke{animation:none !important;} .pred-body.fold-anim{transition:none;} }
   /* Festejo de un logro: pantalla completa con la medalla, el nombre y Zonda con su mensaje */
   .ach-cel{min-height:calc(100dvh - 56px - var(--safe-top) - var(--safe-bottom)); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px;}
   .ach-cel-kicker{margin:0; font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--hivis-text);}
