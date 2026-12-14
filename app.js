@@ -12914,7 +12914,27 @@ function deleteCoachNote(i){
   state.profile.coachNotes.splice(idx, 1);
   renderCoachNotes(); persist();
 }
+// Perfil en dos pestañas: "Mis datos" y "Ajustes". Solo muestra u oculta tarjetas (CSS por atributo); no cambia ningún dato.
+function tagPerfilBlocks(){
+  // Marca cada bloque de Perfil como "d" (mis datos: entrenamiento, equipo, progreso) o "a" (ajustes: app, avisos, legales).
+  const v = document.getElementById('view-perfil'); if(!v) return;
+  let zone = null;
+  Array.from(v.children).forEach(el => {
+    if(el.id === 'perfil-stats') zone = 'd';
+    if(el.getAttribute && el.getAttribute('data-i18n') === 'perfil_group_app') zone = 'a';
+    if(!zone || el.id === 'pf-tabs') return;
+    el.setAttribute('data-pf', el.id === 'plan-card' ? 'd' : zone);
+  });
+}
+function setPerfilTab(tab){
+  if(tab !== 'datos' && tab !== 'ajustes') return;
+  const v = document.getElementById('view-perfil'); if(!v) return;
+  tagPerfilBlocks();
+  v.setAttribute('data-pf-tab', tab);
+  ['datos','ajustes'].forEach(k => { const b = document.getElementById('pf-tab-' + k); if(b){ b.classList.toggle('on', k === tab); b.setAttribute('aria-selected', String(k === tab)); } });
+}
 function renderPerfil(){
+  try{ tagPerfilBlocks(); }catch(e){}
   syncAiToggle();
   try{ checkAdminOnce(); }catch(e){}
   try{ renderCoachNotes(); }catch(e){}

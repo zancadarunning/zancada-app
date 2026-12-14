@@ -519,6 +519,11 @@
   .plan-strip .ps-today.ps-done .ps-dot{color:var(--ink);}
   .day-row.ps-flash{animation:rdPanelIn .6s ease-out;}
   @media (prefers-reduced-motion:reduce){ .day-row.ps-flash{animation:none !important;} }
+  /* Perfil en dos pestañas: "Mis datos" (entrenamiento, equipo, progreso) y "Ajustes" (app, avisos, legales) */
+  .pf-tabs{display:flex; background:var(--asphalt-2); border-radius:999px; padding:4px; margin:0 0 14px;}
+  .pf-tab{flex:1; min-height:40px; border:none; border-radius:999px; background:none; color:var(--mist); font-size:14px; font-weight:700; cursor:pointer; transition:background-color .2s ease, color .2s ease;}
+  .pf-tab.on{background:var(--asphalt-4); color:var(--chalk);}
+  #view-perfil:not([data-pf-tab="ajustes"]) [data-pf="a"], #view-perfil[data-pf-tab="ajustes"] [data-pf="d"]{display:none !important;}
   /* Festejo de un logro: pantalla completa con la medalla, el nombre y Zonda con su mensaje */
   .ach-cel{min-height:calc(100dvh - 56px - var(--safe-top) - var(--safe-bottom)); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px;}
   .ach-cel-kicker{margin:0; font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--hivis-text);}
@@ -5662,6 +5667,10 @@ body{overflow-wrap:break-word;}
         <input type="text" id="perfil-name" class="display" data-i18n-aria="ob_name_label" style="background:none; border:none; color:var(--chalk); font-size:21px; padding:10px 0; margin:-10px 0; outline:none; width:100%;">
         <p class="muted" id="perfil-sub">—</p>
       </div>
+    </div>
+    <div class="pf-tabs" role="tablist" id="pf-tabs">
+      <button type="button" role="tab" class="pf-tab on" id="pf-tab-datos" aria-selected="true" data-on-click="setPerfilTab('datos')" data-i18n="perfil_tab_data"></button>
+      <button type="button" role="tab" class="pf-tab" id="pf-tab-ajustes" aria-selected="false" data-on-click="setPerfilTab('ajustes')" data-i18n="perfil_tab_settings"></button>
     </div>
     <div class="perfil-stats" id="perfil-stats" style="display:none;"></div>
 
