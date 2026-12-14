@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-15T03:00:00Z';
+const APP_VERSION = '2026-12-15T04:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -21737,7 +21737,7 @@ function renderChatChips(){
   const askedQuestion = !!(lastMsg && lastMsg.role === 'coach' && typeof lastMsg.text === 'string' && /\?[\s\u{1F300}-\u{1FAFF}\u2600-\u27BF]*$/u.test(lastMsg.text.trim()));
   const replyChips = askedQuestion ? `<button class="chat-chip chat-chip-yes" data-on-click="sendChatChip('chat_reply_yes')">${escapeHtml(t('chat_reply_yes'))}</button><button class="chat-chip" data-on-click="sendChatChip('chat_reply_no')">${escapeHtml(t('chat_reply_no'))}</button>` : '';
   const firstChat = (state.chat || []).length <= 1;
-  const chipsHtml = `<div class="chat-chips${firstChat ? ' big' : ''}">${replyChips}${CHAT_CHIP_KEYS.map(k=>`<button class="chat-chip" data-on-click="sendChatChip('${k}')">${escapeHtml(t(k))}</button>`).join('')}</div>`;
+  const chipsHtml = `<div class="chat-chips${firstChat ? ' big' : ''}">${replyChips}${CHAT_CHIP_KEYS.map(k=>`<button class="chat-chip" data-on-click="sendChatChip('${k}')">${escapeHtml(t(k))}${firstChat ? `<small>${escapeHtml(t(k + '_d'))}</small>` : ''}</button>`).join('')}</div>`;
   log.insertAdjacentHTML('beforeend', chipsHtml);
 }
 function sendChatChip(key){
