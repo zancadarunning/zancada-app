@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-14T15:00:00Z';
+const APP_VERSION = '2026-12-14T17:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -11686,6 +11686,39 @@ function closeSessionSheet(){ sessionSheetIdx = null; document.getElementById('s
 // buildWeekDoneListHtml más abajo) NO reusa esto: pedido explícito del usuario, esa
 // pantalla muestra solo los ejercicios hechos, sin el resto de la semana ni el
 // desplegado de detalle.
+// Tira semanal del Plan (los siete días de un vistazo). Solo lee el plan: no cambia nada de lo guardado.
+function renderPlanWeekStrip(wd){
+  const el = document.getElementById('plan-week-strip');
+  if(!el) return;
+  if(!wd || !wd.exists || !Array.isArray(wd.plan) || !wd.plan.length){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  let html = '';
+  wd.plan.forEach((d, i) => {
+    const key = DAY_KEYS[i]; if(!key) return;
+    const full = t('day_' + key);
+    let num = '';
+    if(wd.weekStart){ const dt = new Date(wd.weekStart + 'T00:00:00'); dt.setDate(dt.getDate() + i); num = String(dt.getDate()); }
+    const isToday = wd.mode === 'current' && i === todayIdx;
+    const isRest = !(d.dist > 0) && !d.raceDay && !(d.status === 'done' && d.linkedRunId);
+    let cls = '', inner = escapeHtml(num);
+    if(d.status === 'done'){ cls = 'ps-done'; inner = ICONS.check; }
+    else if(d.status === 'skipped'){ cls = 'ps-skip'; inner = '×'; }
+    else if(isRest){ cls = 'ps-rest'; inner = '·'; }
+    if(isToday) cls += ' ps-today';
+    html += '<button type="button" class="ps-day ' + cls + '" data-on-click="planStripGo(' + i + ')" aria-label="' + escapeHtml(full + (num ? ' ' + num : '')) + '"' + (isToday ? ' aria-current="date"' : '') + '><span>' + escapeHtml(full.charAt(0).toUpperCase()) + '</span><span class="ps-dot">' + inner + '</span></button>';
+  });
+  el.innerHTML = html;
+  el.style.display = 'flex';
+}
+// Al tocar un día de la tira, la lista baja hasta su fila y la marca un instante.
+function planStripGo(i){
+  const row = document.querySelector('#plan-list .day-row[data-idx="' + i + '"]');
+  if(!row) return;
+  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  try{ row.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'center'}); }catch(e){ row.scrollIntoView(); }
+  row.classList.remove('ps-flash'); void row.offsetWidth; row.classList.add('ps-flash');
+  setTimeout(() => { try{ row.classList.remove('ps-flash'); }catch(e){} }, 700);
+}
 function buildDayListHtml(wd){
   const z = state.profile.hrZones;
   const todayIdx = (new Date().getDay()+6)%7;
@@ -12252,12 +12285,14 @@ function renderPlan(){
   updatePlanHeadCard();
 
   if(!wd.exists){
+    renderPlanWeekStrip(null);
     document.getElementById('plan-list').innerHTML = `<div style="text-align:center; padding:24px 0;"><svg viewBox="0 0 60 14" style="width:80px; height:19px; margin:0 auto 12px; display:block; opacity:.6;"><polyline points="0,12 10,12 16,4 22,10 28,2 34,9 40,12 60,12" fill="none" stroke="#C06A2E" stroke-width="1.6"/></svg><p class="muted" style="margin:0;">${t('plan_no_data')}</p></div>`;
     renderPastWeeks();
     return;
   }
 
   document.getElementById('plan-list').innerHTML = buildDayListHtml(wd) + buildStrengthSectionHtml(wd);
+  renderPlanWeekStrip(wd);
   // si la pestaña de una sesión está abierta (marcar hecha, deshacer, sincronizar), se refresca con el estado nuevo
   if(sessionSheetIdx != null && planSheetData[sessionSheetIdx] != null){ const sb = document.getElementById('session-sheet-body'); if(sb) sb.innerHTML = planSheetData[sessionSheetIdx]; }
   makeClickablesFocusable(document.getElementById('plan-list'));
@@ -12879,7 +12914,27 @@ function deleteCoachNote(i){
   state.profile.coachNotes.splice(idx, 1);
   renderCoachNotes(); persist();
 }
+// Perfil en dos pestañas: "Mis datos" y "Ajustes". Solo muestra u oculta tarjetas (CSS por atributo); no cambia ningún dato.
+function tagPerfilBlocks(){
+  // Marca cada bloque de Perfil como "d" (mis datos: entrenamiento, equipo, progreso) o "a" (ajustes: app, avisos, legales).
+  const v = document.getElementById('view-perfil'); if(!v) return;
+  let zone = null;
+  Array.from(v.children).forEach(el => {
+    if(el.id === 'perfil-stats') zone = 'd';
+    if(el.getAttribute && el.getAttribute('data-i18n') === 'perfil_group_app') zone = 'a';
+    if(!zone || el.id === 'pf-tabs') return;
+    el.setAttribute('data-pf', el.id === 'plan-card' ? 'd' : zone);
+  });
+}
+function setPerfilTab(tab){
+  if(tab !== 'datos' && tab !== 'ajustes') return;
+  const v = document.getElementById('view-perfil'); if(!v) return;
+  tagPerfilBlocks();
+  v.setAttribute('data-pf-tab', tab);
+  ['datos','ajustes'].forEach(k => { const b = document.getElementById('pf-tab-' + k); if(b){ b.classList.toggle('on', k === tab); b.setAttribute('aria-selected', String(k === tab)); } });
+}
 function renderPerfil(){
+  try{ tagPerfilBlocks(); }catch(e){}
   syncAiToggle();
   try{ checkAdminOnce(); }catch(e){}
   try{ renderCoachNotes(); }catch(e){}
