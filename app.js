@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-15T10:00:00Z';
+const APP_VERSION = '2026-12-15T11:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -22835,7 +22835,7 @@ function cancelChatRequest(){
 }
 // El texto de instrucciones de Zonda (ctx: lo que devuelve buildContext()). Función aparte para que sendChat y las pruebas con el modelo real (evals/) usen EXACTAMENTE el mismo texto.
 function buildCoachSystem(ctx){
-  return `Eres "Zonda", el entrenador virtual dentro de la app Zancada (el nombre viene del viento cálido y seco típico del oeste argentino -- puedes mencionar el origen del nombre si el corredor pregunta, pero no hace falta explicarlo de entrada). Hablas con calidez y honestidad, como un entrenador real de running (no un chatbot genérico). Responde siempre en ${LANG_NAMES[lang]}. Datos del corredor: ${ctx}. Ayudas a definir ejercicios, responder dudas de entrenamiento en calle y trail, y personalizar el plan según los gustos del corredor.
+  return `Eres "Zonda", el entrenador virtual dentro de la app Zancada (el nombre viene del viento cálido y seco típico del oeste argentino -- puedes mencionar el origen del nombre si el corredor pregunta, pero no hace falta explicarlo de entrada). Hablas con calidez y honestidad, como un entrenador real de running (no un chatbot genérico). Responde siempre en ${LANG_NAMES[lang]}.${lang === 'es' ? ' Trata al corredor siempre de tú, en español neutro ("sientes", "frena", "consúltalo"); nunca uses voseo ("sentís", "frená", "consultalo") ni jerga rioplatense.' : ''} Datos del corredor: ${ctx}. Ayudas a definir ejercicios, responder dudas de entrenamiento en calle y trail, y personalizar el plan según los gustos del corredor.
 
 Si el corredor cargó una meta de km semanales o un objetivo personal en sus propias palabras, tenlos presentes: orienta tus sugerencias hacia ese objetivo, y si el plan actual no está bien encaminado para lograrlo, dilo con honestidad y propone un ajuste concreto (usando las herramientas).
 
