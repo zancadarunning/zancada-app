@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-15T07:00:00Z';
+const APP_VERSION = '2026-12-15T08:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -10476,6 +10476,10 @@ function renderHomeRecap(){
   const diff = w.km - (prev ? prev.km : 0);
   const delta = prev && prev.km > 0 && Math.abs(diff) >= 0.1
     ? '<p class="recap-delta' + (diff < 0 ? ' down' : '') + '">' + t(diff > 0 ? 'recap_more' : 'recap_less', {d: fmtDist(Math.abs(diff), 1) + ' ' + distUnit()}) + '</p>' : '';
+  // Sesiones cumplidas sobre planeadas: solo se sabe si el plan guardado es el de esa misma semana (el domingo); el lunes el plan ya es el de la semana nueva.
+  const samePlan = state.weekStart === w.iso && Array.isArray(state.plan);
+  const planned = samePlan ? state.plan.filter(d => d.dist > 0).length : 0;
+  const done = samePlan ? state.plan.filter(d => d.dist > 0 && d.status === 'done').length : 0;
   // barras por día (lunes a domingo) con los km de cada día de esa semana
   const dayKm = [0,0,0,0,0,0,0];
   (state.runs || []).forEach(r => { if(r.distanceKm > 0 && getMondayISO(new Date(r.date)) === w.iso) dayKm[(new Date(r.date).getDay() + 6) % 7] += r.distanceKm; });
@@ -10484,9 +10488,9 @@ function renderHomeRecap(){
   const bars = dayKm.map((km, i) => '<div class="recap-day"><div class="recap-bar-wrap"><div class="recap-bar' + (km > 0 ? ' on' : '') + '" style="height:' + (km > 0 ? Math.max(8, Math.round(km / maxKm * 90)) : 4) + 'px;"></div></div><span>' +
     escapeHtml(new Date(2024, 0, 1 + i).toLocaleDateString(LOCALE_MAP[lang], {weekday:'narrow'})) + '</span></div>').join('');
   el.innerHTML = '<div class="info-row"><span class="recap-kicker">' + escapeHtml(fmtShort(w.iso) + ' – ' + fmtShort(addDaysToIsoLocal(w.iso, 6))) + '</span>' + infoBtnHtml('recap') + '</div>' +
-    '<h3 class="recap-title">' + t('recap_title') + '</h3><div class="recap-bars">' + bars + '</div>' +
+    '<h3 class="recap-title">' + t(planned > 0 && done >= planned ? 'recap_complete' : 'recap_title') + '</h3><div class="recap-bars">' + bars + '</div>' +
     '<div class="recap-stats"><div class="recap-stat"><b>' + fmtDist(w.km, 1) + '</b><span>' + distUnit() + '</span></div>' +
-    '<div class="recap-stat"><b>' + n + '</b><span>' + t('hist_total_runs') + '</span></div>' +
+    '<div class="recap-stat"><b>' + (planned > 0 ? done + ' / ' + planned : n) + '</b><span>' + t(planned > 0 ? 'home_sessions' : 'hist_total_runs') + '</span></div>' +
     '<div class="recap-stat"><b>' + (w.pace ? fmtPace(w.pace) : '--') + '</b><span>' + t('recap_pace') + '</span></div></div>' + delta +
     '<div class="recap-actions"><button class="btn btn-outline" data-on-click="shareWeeklyRecapImage()">' + t('hist_share') + '</button>' +
     '<button class="small-link" data-on-click="dismissHomeRecap(this.dataset.iso)" data-iso="' + w.iso + '">' + t('recap_done') + '</button></div>';
