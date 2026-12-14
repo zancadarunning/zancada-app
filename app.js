@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-14T23:00:00Z';
+const APP_VERSION = '2026-12-15T01:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -4676,7 +4676,13 @@ document.getElementById('ob-runnertype').addEventListener('click', e=>{
   const isActive = c.dataset.v==='active';
   // los pasos de "km por semana / pausa / marca reciente" solo se muestran si ya corre (data-when="active", ver obStepApplies)
   document.getElementById('ob-newrunner-note').style.display = isActive?'none':'block';
+  { const w = document.getElementById('ob-run10-wrap'); if(w) w.style.display = isActive?'none':'block'; }
   updateObProgress();
+});
+// "¿Puedes correr 10 minutos seguidos?" (solo si es nuevo): si sí, el test de nivel sigue siendo obligatorio
+document.getElementById('ob-run10').addEventListener('click', e=>{
+  const c=e.target.closest('.choice'); if(!c) return;
+  [...document.getElementById('ob-run10').children].forEach(x=>x.classList.remove('active')); c.classList.add('active');
 });
 // "¿Cómo conociste Zancada?" (opcional): una sola opción, o ninguna
 document.getElementById('ob-referral').addEventListener('click', e=>{
@@ -5923,7 +5929,8 @@ async function finishOnboard(){
   }
   // Quien es nuevo en esto (runnerType 'new') no hace el test de Cooper de entrada: 12 minutos de esfuerzo máximo es demasiado para alguien que nunca corrió, y el resultado no mediría su nivel.
   // Arranca con trote y caminata a ritmos estimados; el test queda opcional en Perfil para cuando pueda correr de corrido.
-  state.profile.levelTest = state.profile.runnerType === 'new' ? {required:false, done:false, optional:true} : {required:true, done:false};
+  { const run10 = (document.querySelector('#ob-run10 .choice.active') || {dataset:{}}).dataset.v === 'yes';
+    state.profile.levelTest = (state.profile.runnerType === 'new' && !run10) ? {required:false, done:false, optional:true} : {required:true, done:false}; }
   state.profile.weeklyKm = calcWeeklyKm(state.profile);
   state.weekNumber = 1;
   state.weekStart = getMondayISO(new Date());
@@ -9271,6 +9278,10 @@ function missedLevelTestIso(){
   if(Object.keys(state.nextWeekOverrides || {}).some(k => state.nextWeekOverrides[k] && state.nextWeekOverrides[k].userTest)) return null;
   return addDaysToIsoLocal(state.weekStart, mi);
 }
+function dismissLevelTestOffer(){
+  if(state.profile && state.profile.levelTest){ state.profile.levelTest.offerDismissed = true; persist(); }
+  const offer = document.getElementById('home-test-offer'); if(offer) offer.style.display = 'none';
+}
 function levelTestPending(p){
   p = p || (typeof state !== 'undefined' && state.profile);
   return !!(p && p.levelTest && p.levelTest.required && !p.levelTest.done);
@@ -9853,6 +9864,13 @@ function renderLevelTestUI(){
     if(missedIso) document.getElementById('home-test-missed-desc').textContent = t('ltest_missed_desc', {day: new Date(missedIso + 'T12:00:00').toLocaleDateString(LOCALE_MAP[lang], {weekday:'long'})});
   }
   if(banner) banner.style.display = (levelTestPending(p) && !missedIso) ? 'block' : 'none';
+  // Quien se saltó el test (era nuevo corriendo): a las 6 semanas se le ofrece, una vez, con un "Ahora no" que lo guarda
+  { const offer = document.getElementById('home-test-offer');
+    if(offer){
+      const lt = p.levelTest, created = Date.parse((p.createdAt || '') + 'T12:00:00');
+      const weeks = Number.isFinite(created) ? (Date.now() - created) / (7 * 86400000) : 0;
+      offer.style.display = (lt && lt.optional && !lt.done && !lt.offerDismissed && weeks >= 6 && (state.runs || []).length >= 3) ? 'block' : 'none';
+    } }
   renderFirstSteps();   // si la guía de primeros pasos está a la vista, el test figura ahí y el cartel de arriba no se repite
   limitHomeAlerts(2);
   const txt = document.getElementById('perfil-ltest-text');
@@ -17573,7 +17591,7 @@ function obCollectDraft(){
   const val = id => (document.getElementById(id) || {}).value || '';
   const choice = sel => (document.querySelector(sel + ' .choice.active') || {dataset:{}}).dataset.v || null;
   const pills = sel => [...document.querySelectorAll(sel + ' .day-pill.active')].map(e => e.dataset.v);
-  return { v:2, step: obCurrentStep, name: val('ob-name'), runnertype: choice('#ob-runnertype'), currentkm: val('ob-currentkm'), returning: choice('#ob-returning'),
+  return { v:2, step: obCurrentStep, name: val('ob-name'), runnertype: choice('#ob-runnertype'), run10: choice('#ob-run10'), currentkm: val('ob-currentkm'), returning: choice('#ob-returning'),
     refDist: val('ob-refrace-dist'), refMin: val('ob-refrace-min'), sports: obSelectedSports.slice(), sportDays: pills('#ob-sport-days'), terrain: choice('#ob-terrain'), trainby: choice('#ob-trainby'),
     days: pills('#ob-days'), availmin: val('ob-availmin'), goal: val('ob-goal'), racedate: val('ob-racedate'), gender: choice('#ob-gender'),
     birth: val('ob-birth'), weight: val('ob-weight'), height: val('ob-height'), referral: choice('#ob-referral') };   // sin embarazo/posparto ni molestias/lesiones: son datos de salud sensibles y no se dejan en sessionStorage
@@ -17596,9 +17614,10 @@ function obRestoreDraft(){
   setVal('ob-name', d.name); setVal('ob-currentkm', d.currentkm); setVal('ob-refrace-dist', d.refDist); setVal('ob-refrace-min', d.refMin);
   setVal('ob-availmin', d.availmin); setVal('ob-goal', d.goal); setVal('ob-racedate', d.racedate); setVal('ob-birth', d.birth);
   setVal('ob-weight', d.weight); setVal('ob-height', d.height);
-  setChoice('#ob-runnertype', d.runnertype); setChoice('#ob-returning', d.returning); setChoice('#ob-terrain', d.terrain); setChoice('#ob-trainby', d.trainby);
+  setChoice('#ob-runnertype', d.runnertype); setChoice('#ob-run10', d.run10); setChoice('#ob-returning', d.returning); setChoice('#ob-terrain', d.terrain); setChoice('#ob-trainby', d.trainby);
   setChoice('#ob-gender', d.gender); setChoice('#ob-referral', d.referral);
   const note = document.getElementById('ob-newrunner-note'); if(note) note.style.display = d.runnertype === 'active' ? 'none' : 'block';
+  { const w10 = document.getElementById('ob-run10-wrap'); if(w10) w10.style.display = d.runnertype === 'active' ? 'none' : 'block'; }
   const preg = document.getElementById('ob-pregnancy-wrap'); if(preg) preg.style.display = d.gender === 'f' ? 'block' : 'none';
   setPills('#ob-days', d.days);
   // los deportes llegan como texto del almacenamiento: solo claves simples (se usan para armar HTML)
