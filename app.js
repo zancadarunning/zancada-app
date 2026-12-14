@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-13T22:00:00Z';
+const APP_VERSION = '2026-12-14T13:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -14541,6 +14541,7 @@ function saveEditShoe(id){
 }
 async function deleteShoe(id){
   if(!(await showConfirm(t('confirm_delete'), {danger:true, confirmText:t('delete_word')}))) return;
+  await collapseOutRow('deleteShoe(' + id + ')');
   state.shoes = state.shoes.filter(s=>s.id!==id);
   // Las carreras que tenían esta zapatilla asignada se quedaban con un shoeId colgado,
   // apuntando a una zapatilla que ya no existe -- el detalle de la carrera lo mostraba bien
@@ -20003,8 +20004,23 @@ function dismissedIdsFor(source){
   (state.dismissedRuns || []).forEach(d => { if(d && typeof d.k === 'string' && d.k.indexOf(prefix) === 0) out.push(d.k.slice(prefix.length)); });
   return out;
 }
+// Salida suave de una fila al borrarla (colapsa en 200 ms) en vez de desaparecer de golpe.
+// Devuelve una promesa que se resuelve cuando termina; con "reducir movimiento" o sin fila visible resuelve al instante.
+function collapseOutRow(fnCall){
+  try{
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+    const btn = document.querySelector('.swipe-action-delete[data-on-click="' + fnCall + '"]');
+    const row = btn && btn.closest('.swipe-item');
+    if(!row) return Promise.resolve();
+    row.style.maxHeight = row.offsetHeight + 'px';
+    void row.offsetHeight;
+    row.classList.add('row-out');
+    return new Promise(res => setTimeout(res, 210));
+  }catch(e){ return Promise.resolve(); }
+}
 async function deleteRun(runId){
   if(!(await showConfirm(t('hist_delete_confirm'), {danger:true, confirmText:t('delete_word')}))) return;
+  await collapseOutRow("deleteRun('" + runId + "')");
   const idx = state.runs.findIndex(r => String(r.id) === String(runId));
   if(idx<0) return;
   const run = state.runs[idx];
