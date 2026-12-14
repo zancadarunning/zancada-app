@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-14T13:00:00Z';
+const APP_VERSION = '2026-12-14T15:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -17012,10 +17012,20 @@ function computeDailyTrend(days){
 }
 // Rango del gráfico de Tendencias: 1 semana (7 barras diarias), 1 mes (30 barras diarias) o 6 meses (barras por mes calendario).
 let trendRange = '1m';
+// Al cambiar un filtro o el rango de Tendencias, la lista y los gráficos vuelven con un fundido corto (no cuando se escribe en el buscador).
+function refreshHistoryAnimated(){
+  renderHistory();
+  try{
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const hl = document.getElementById('history-list');
+    if(hl){ hl.classList.add('list-refresh'); setTimeout(() => { try{ hl.classList.remove('list-refresh'); }catch(e){} }, 500); }
+    document.querySelectorAll('#hist-trend-bars').forEach(el => { el.classList.add('chart-refresh'); setTimeout(() => { try{ el.classList.remove('chart-refresh'); }catch(e){} }, 400); });
+  }catch(e){}
+}
 function setTrendRange(r){
   if(r !== '1w' && r !== '1m' && r !== '6m') return;
   trendRange = r;
-  renderHistory();
+  refreshHistoryAnimated();
 }
 // Volumen del período elegido contra el período anterior de la misma longitud (14 días, 8 semanas o 6 meses calendario).
 function trendWindow(range){
@@ -17061,7 +17071,7 @@ function toggleHistFilter(kind, arg){
   if(kind === 'month') histFilterMonth = !histFilterMonth;
   else if(kind === 'long') histFilterLong = !histFilterLong;
   else if(kind === 'shoe') histFilterShoe = (String(histFilterShoe) === String(arg)) ? null : arg;
-  renderHistory();
+  refreshHistoryAnimated();
 }
 function histFiltersHtml(){
   const chip = (on, label, call) => '<button type="button" class="hist-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-on-click="' + call + '">' + escapeHtml(label) + '</button>';
@@ -20055,7 +20065,26 @@ function toggleFold(el, key){
   const open = !card.classList.contains('open');
   foldState[key] = open;
   card.classList.toggle('open', open);
-  card.querySelector('.pred-body').hidden = !open;
+  const body = card.querySelector('.pred-body');
+  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if(reduced || !body){ if(body) body.hidden = !open; }
+  else {
+    // La altura crece o se pliega de verdad (antes aparecía de golpe); al terminar se limpian los estilos.
+    body.classList.add('fold-anim');
+    if(open){
+      body.hidden = false;
+      const h = body.scrollHeight;
+      body.style.maxHeight = '0px'; body.style.opacity = '0';
+      void body.offsetHeight;
+      body.style.maxHeight = h + 'px'; body.style.opacity = '1';
+    } else {
+      body.style.maxHeight = body.scrollHeight + 'px';
+      void body.offsetHeight;
+      body.style.maxHeight = '0px'; body.style.opacity = '0';
+    }
+    clearTimeout(body._foldT);
+    body._foldT = setTimeout(() => { try{ body.style.maxHeight = ''; body.style.opacity = ''; body.classList.remove('fold-anim'); if(!open) body.hidden = true; }catch(e){} }, 320);
+  }
   card.querySelectorAll('[aria-expanded]').forEach(x => x.setAttribute('aria-expanded', String(open)));
 }
 // Instrucciones del plan ("Toca un día…") detrás del icono de información junto al título: se muestran abiertas la primera vez y plegadas después (las lista de días sube y se ve sin deslizar).
