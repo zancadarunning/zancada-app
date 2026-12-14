@@ -157,7 +157,7 @@ if (require.main === module) {
       if (!loose.length) { console.log('Sin archivos sensibles sueltos en la carpeta.'); return; }
       console.error('ARCHIVOS SENSIBLES SUELTOS (no están en git' + (inCloudFolder(root) ? ', pero esta carpeta se sincroniza con la nube' : '') + '):');
       for (const l of loose) console.error(' - ' + l.file + ' → ' + l.why);
-      console.error('\nGuardarlos fuera de esta carpeta (por ejemplo D:\\Llaves) y con copia fuera de la PC.');
+      console.error('\nGuardarlos fuera de esta carpeta (por ejemplo ~/Llaves) y con copia fuera de esta computadora.');
       process.exit(1);
     }
     const found = scanTracked(root);

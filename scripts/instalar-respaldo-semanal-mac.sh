@@ -1,7 +1,7 @@
 #!/bin/bash
 # Deja programado en la Mac el respaldo semanal de la base de Supabase (domingo 22:00; si la Mac estaba dormida, corre al despertar).
 # Te pide UNA vez la clave de servicio de Supabase (no se ve al pegar) y la guarda en el Llavero de macOS.
-# Antes hay que copiar a ~/.zancada-backup/backup-public.pem la clave PÚBLICA del PC (C:\Users\<vos>\.zancada-backup\backup-public.pem); sola no sirve para leer nada.
+# Antes hay que copiar a ~/.zancada-backup/backup-public.pem la clave PÚBLICA de respaldo (la copia guardada en el pendrive de llaves); sola no sirve para leer nada.
 set -e
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 CONF="$HOME/.zancada-backup"
@@ -9,7 +9,7 @@ SCRIPT="$REPO/scripts/respaldo-semanal.sh"
 PLIST="$HOME/Library/LaunchAgents/org.zancada.respaldo-semanal.plist"
 mkdir -p "$CONF" "$HOME/Backups/zancada" "$HOME/Library/LaunchAgents"; chmod 700 "$CONF"
 command -v node >/dev/null || { echo "No encuentro node. Instalalo con brew install node."; exit 1; }
-[ -f "$CONF/backup-public.pem" ] || { echo "Falta $CONF/backup-public.pem (cópialo desde el PC: C:\\Users\\<vos>\\.zancada-backup\\backup-public.pem)."; exit 1; }
+[ -f "$CONF/backup-public.pem" ] || { echo "Falta $CONF/backup-public.pem (cópialo desde la copia guardada en el pendrive de llaves)."; exit 1; }
 chmod +x "$SCRIPT"
 
 echo "Pegá la clave de servicio de Supabase (Project Settings > API Keys > service_role > Reveal). No se ve al pegar."
