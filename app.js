@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-15T12:00:00Z';
+const APP_VERSION = '2026-12-16T13:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -21927,7 +21927,15 @@ function buildContext(){
   if(pregnancyStillRecent(p)) ctx += ` El corredor indicó en el onboarding que está embarazada o dio a luz en los últimos 6 meses -- el plan ya se generó con volumen e intensidad reducidos por precaución. Si pregunta por esto, recuérdale que consulte con su médico/a antes de cualquier cambio de intensidad; no le des indicaciones médicas específicas tú.`;
   if(p.availableMinPerSession) ctx += ` Dispone de unos ${p.availableMinPerSession} minutos en promedio por sesión -- el plan ya limita las sesiones entre semana a ese tiempo (la tirada larga del fin de semana queda afuera de ese límite a propósito). Si igual pregunta por el tiempo de una sesión, ten esto en cuenta.`;
   const activePains = activePainEntries();
-  if(activePains.length) ctx += ` Molestias activas registradas por el corredor: ${activePains.map(pa=>`${t('pain_body_'+pa.bodyPart)} (desde ${pa.date}${pa.note?', nota: "'+pa.note+'"':''})`).join('; ')}. Tenelas en cuenta al sugerir ejercicios y pregunta cómo siguen si corresponde.`;
+  if(activePains.length) ctx += ` Molestias activas registradas por el corredor: ${activePains.map(pa=>`${t('pain_body_'+pa.bodyPart)} (desde ${pa.date}${pa.note?', nota: "'+pa.note+'"':''})`).join('; ')}. Tenlas en cuenta al sugerir ejercicios y pregunta cómo siguen si corresponde.`;
+  // Fuerza y movilidad (opcional): vive aparte del plan de carrera (no suma km ni cuenta en la adherencia), así que sin esta línea el coach decía que esos días eran de descanso total.
+  if(p.strengthOn){
+    try{
+      const sDays = w => { const wd = getWeekData(w); const idx = wd && wd.exists && wd.weekStart ? strengthDaysFor(wd) : []; return idx.map(i => t('day_' + DAY_KEYS[i])); };
+      const cur = sDays(0), nxt = sDays(1);
+      if(cur.length || nxt.length) ctx += ` Fuerza y movilidad (opcional, aparte del plan de carrera: no suma km ni cuenta como sesión planeada). Días elegidos esta semana: ${cur.length ? cur.join(', ') : 'ninguno'}; la semana que viene: ${nxt.length ? nxt.join(', ') : 'ninguno'}. Un día sin carrera pero con fuerza no es de descanso total: dilo así si te preguntan por esos días.`;
+    }catch(e){}
+  }
   const todayReadiness = todayReadinessEntry();
   if(todayReadiness) ctx += ` Check-in de hoy sobre cómo durmió/energía: ${todayReadiness.quality}.` + (todayReadiness.sleep !== undefined ? ` (detalle de 0 = mal a 2 = bien: sueño ${todayReadiness.sleep}, piernas ${todayReadiness.legs}, ánimo ${todayReadiness.mood}.)` : '');
   if(state.event) ctx += ` Carrera cargada en "Próximos eventos" (informativa, no es necesariamente la carrera objetivo del perfil): ${state.event.name} (${state.event.type}) el ${state.event.date}.`;
@@ -22008,7 +22016,7 @@ function buildContext(){
 const TOOLS = [
   {
     name:"modificar_sesion",
-    description:"Modifica UNA sesión puntual del plan semanal: tipo, distancia, zona de frecuencia cardíaca objetivo, terreno y descripción. Úsala cuando el corredor pida un cambio en un día específico, de esta semana o de la que sigue. No sirve para el día de una carrera (ni la objetivo ni una cargada en Próximos eventos): la herramienta lo rechaza. Para la semana que viene tampoco agrega sesiones en días que el corredor sacó con la tarjeta de días. Si semana es 'actual' y el día pedido ya pasó (o ya se corrió/salteó), la herramienta va a rechazar el cambio -- avísale al corredor que ese día ya cerró y ofrecele ajustar desde hoy en adelante, o la semana que viene. IMPORTANTE: incluí siempre distancia_km (o duracion_min) con un valor apropiado para el tipo de sesión NUEVA -- si lo omites, la sesión se queda con la distancia que tenía ese día ANTES del cambio, que casi nunca tiene sentido para un tipo distinto (ej. no dejes una sesión de 'series' con los 20km que tenía la tirada larga que reemplaza).",
+    description:"Modifica UNA sesión puntual del plan semanal: tipo, distancia, zona de frecuencia cardíaca objetivo, terreno y descripción. Úsala cuando el corredor pida un cambio en un día específico, de esta semana o de la que sigue. No sirve para el día de una carrera (ni la objetivo ni una cargada en Próximos eventos): la herramienta lo rechaza. Para la semana que viene tampoco agrega sesiones en días que el corredor sacó con la tarjeta de días. Si semana es 'actual' y el día pedido ya pasó (o ya se corrió/salteó), la herramienta va a rechazar el cambio -- avísale al corredor que ese día ya cerró y ofrécele ajustar desde hoy en adelante, o la semana que viene. IMPORTANTE: incluí siempre distancia_km (o duracion_min) con un valor apropiado para el tipo de sesión NUEVA -- si lo omites, la sesión se queda con la distancia que tenía ese día ANTES del cambio, que casi nunca tiene sentido para un tipo distinto (ej. no dejes una sesión de 'series' con los 20km que tenía la tirada larga que reemplaza).",
     input_schema:{type:"object", properties:{
       semana:{type:"string", enum:["actual","siguiente"], description:"Si el cambio es para la semana en curso o para la que sigue. Por defecto 'actual'. Ya tienes el plan de ambas semanas en el contexto."},
       dia:{type:"string", enum:DAY_KEYS, description:"Código del día: mon,tue,wed,thu,fri,sat,sun (siempre en estos códigos, sin importar el idioma de la charla)"},
