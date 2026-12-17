@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-17T23:30:00Z';
+const APP_VERSION = '2026-12-18T00:10:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -12966,8 +12966,15 @@ function renderPerfilGoalCard(){
     + '<div class="pg-sub">' + escapeHtml(dateLbl + ' · ' + t('perfil_goal_progress', {p: pct})) + '</div>';
   el.style.display = 'block';
 }
+// Tu progreso y Forma física (antes en Historial) viven en Perfil, en el grupo "Tu progreso"
+function renderPerfilProgressCards(){
+  const box = document.getElementById('perfil-progress-cards');
+  if(!box) return;
+  box.innerHTML = (state.runs && state.runs.length) ? renderProgressCard() + renderFitnessCard() : '';
+}
 function renderPerfil(){
   try{ tagPerfilBlocks(); }catch(e){}
+  try{ renderPerfilProgressCards(); }catch(e){}
   syncAiToggle();
   try{ checkAdminOnce(); }catch(e){}
   try{ renderCoachNotes(); }catch(e){}
@@ -18650,7 +18657,7 @@ function renderHistory(){
   { const hasRuns = !!(state.runs && state.runs.length);
     const s = document.getElementById('hist-search'); if(s) s.style.display = hasRuns ? '' : 'none';
     const fb = document.getElementById('hist-filters'); if(fb){ fb.style.display = hasRuns ? '' : 'none'; fb.innerHTML = hasRuns ? histFiltersHtml() : ''; } }
-  if(!state.runs || state.runs.length===0){ el.innerHTML = stravaSyncCard + `<div class="card empty-card"><div class="empty-track" aria-hidden="true"></div><h3 class="empty-title">${t('hist_empty_title')}</h3><p class="muted" style="margin:0 0 16px;">${t('hist_empty')}</p><button class="btn btn-primary" data-on-click="showView('correr')">${t('hist_empty_cta')}</button></div>`; return; }
+  if(!state.runs || state.runs.length===0){ el.innerHTML = stravaSyncCard + trendsCard.replace(/<button class="hist-share-btn"[\s\S]*?<\/button>/, '') + `<div class="card empty-card"><div class="empty-track" aria-hidden="true"></div><h3 class="empty-title">${t('hist_empty_title')}</h3><p class="muted" style="margin:0 0 16px;">${t('hist_empty')}</p><button class="btn btn-primary" data-on-click="showView('correr')">${t('hist_empty_cta')}</button></div>`; animateHistTrendBars(); return; }
   // Buscador simple + encabezados de mes -- con varios meses de historial cargado, una
   // lista plana se vuelve incómoda de recorrer. El buscador filtra por lo que se ve en
   // cada tarjeta (fecha, zapatilla, "manual"/Strava); los encabezados de mes se insertan
@@ -18676,8 +18683,7 @@ function renderHistory(){
   // km del mes que se muestra en cada encabezado (sumando solo lo que la lista deja ver con el filtro actual)
   const monthKmTotals = {};
   filteredRuns.forEach(r => { const k = new Date(r.date).toLocaleDateString(LOCALE_MAP[lang], {month:'long', year:'numeric'}); monthKmTotals[k] = (monthKmTotals[k] || 0) + (r.distanceKm || 0); });
-  // Las 3 carreras más recientes van primero y después las tarjetas de Tendencias, progreso y forma; así no hay que bajar una pantalla entera para ver las carreras.
-  const histCards = trendsCard + renderProgressCard() + renderFitnessCard();
+  // Tendencias va arriba del todo; Tu progreso y Forma física ahora viven en Perfil (renderPerfilProgressCards).
   const histRows = filteredRuns.map(r=>{
     const shoe = state.shoes.find(s=>String(s.id)===String(r.shoeId));
     const paceMin = r.distanceKm>0.02 ? (r.durationSec/60)/r.distanceKm : 0;
@@ -18706,8 +18712,7 @@ function renderHistory(){
       </div>
     </div>`;
   });
-  histRows.splice(Math.min(3, histRows.length), 0, histCards);
-  el.innerHTML = stravaSyncCard + histRows.join('');
+  el.innerHTML = stravaSyncCard + trendsCard + histRows.join('');
   countUpOnChange(el);   // los totales de Tendencias cuentan hacia arriba solo cuando cambian
   // Los mini-mapas de esta lista son <img> con loading="lazy" (ver buildHistMapStaticUrl()
   // más arriba) -- ya no hace falta crear/destruir mapas de Leaflet acá ni un
