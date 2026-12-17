@@ -10,7 +10,7 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json')
 const excluded = [...String(cfg.ignoreCommand || '').matchAll(/':\(exclude\)([^']+)'/g)].map((m) => m[1]);
 
 test('ignoreCommand existe y usa git diff contra el commit anterior', () => {
-  assert.match(cfg.ignoreCommand, /^git diff --quiet HEAD\^ HEAD -- \./);
+  assert.match(cfg.ignoreCommand, /git diff --quiet HEAD\^ HEAD -- \./);
   assert.ok(excluded.length >= 5);
 });
 
@@ -26,4 +26,12 @@ test('todo lo que excluye esta en .vercelignore o es documentacion', () => {
     if (e === '*.md') continue;
     assert.ok(ignore.includes(e), e + ' deberia estar tambien en .vercelignore');
   }
+});
+
+test('ignoreCommand salta toda rama que no sea main (sin builds de preview)', () => {
+  assert.match(cfg.ignoreCommand, /^\[ "\$VERCEL_GIT_COMMIT_REF" != "main" \] \|\| /);
+  const { spawnSync } = require('node:child_process');
+  const run = (ref) => spawnSync('sh', ['-c', cfg.ignoreCommand], { cwd: path.join(__dirname, '..'), env: { ...process.env, VERCEL_GIT_COMMIT_REF: ref } }).status;
+  assert.strictEqual(run('mejora/cualquier-cosa'), 0, 'una rama distinta de main se salta (exit 0)');
+  assert.strictEqual(run('dependabot/npm_and_yarn/x'), 0);
 });
