@@ -55,3 +55,12 @@ test('saca el modo "external-accessory" si el proyecto lo trae (Apple pide que c
   assert.ok(!out.includes('external-accessory'));
   assert.ok(out.includes('<string>location</string>') && out.includes('<string>audio</string>'));
 });
+
+test('declara la Live Activity de la carrera (NSSupportsLiveActivities) y es idempotente', () => {
+  const base = '<?xml version="1.0"?><plist version="1.0"><dict>\n\t<key>CFBundleName</key>\n\t<string>x</string>\n</dict></plist>';
+  const once = patchInfoPlist(base);
+  for (const k of ['NSSupportsLiveActivities', 'NSSupportsLiveActivitiesFrequentUpdates']) {
+    assert.ok(new RegExp('<key>' + k + '</key>\\s*<true/>').test(once), k);
+  }
+  assert.equal(patchInfoPlist(once), once, 'correrlo de nuevo no cambia nada');
+});

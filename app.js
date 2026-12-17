@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-17T22:30:00Z';
+const APP_VERSION = '2026-12-17T23:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -14793,10 +14793,11 @@ function updateRunMuteBtn(){
   btn.setAttribute('aria-label', t(muted ? 'run_unmute' : 'run_mute'));
   btn.classList.toggle('muted', muted);
 }
-// ---- Notificación de carrera en vivo (Android) ----
+// ---- Notificación de carrera en vivo (Android) y Live Activity (iPhone) ----
 // Mientras se graba, la notificación persistente del servicio de GPS muestra distancia, tiempo y
 // ritmo promedio (también en la pantalla bloqueada, estilo Nike Run Club) y un botón
-// Pausar/Reanudar. Ver mobile/android/.../ZancadaRunNotificationPlugin.kt. En la web y en iOS no hace nada.
+// Pausar/Reanudar. Ver mobile/android/.../ZancadaRunNotificationPlugin.kt. En el iPhone el mismo plugin dibuja una Live Activity (pantalla bloqueada, Dynamic Island
+// y centro de notificaciones; sin botón de pausa): ver mobile/ios-setup/live-activity/. En la web no hace nada.
 function runNotifPlugin(){
   if(typeof Capacitor === 'undefined' || !Capacitor.isNativePlatform || !Capacitor.isNativePlatform()) return null;
   return (Capacitor.Plugins && Capacitor.Plugins.ZancadaRunNotification) || null;
