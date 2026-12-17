@@ -29,7 +29,7 @@ end
 ext_dir = File.join(IOS, 'RunLiveActivity')
 FileUtils.mkdir_p(ext_dir)
 %w[ZancadaRunAttributes.swift RunLiveActivity.swift Info.plist].each { |f| FileUtils.cp(File.join(SRC, f), File.join(ext_dir, f)) }
-%w[ZancadaRunNotificationPlugin.swift ViewController.swift].each { |f| FileUtils.cp(File.join(SRC, f), File.join(IOS, 'App', f)) }
+%w[ZancadaRunNotificationPlugin.swift ZancadaCadencePlugin.swift ViewController.swift].each { |f| FileUtils.cp(File.join(SRC, f), File.join(IOS, 'App', f)) }
 
 # 2) el controlador principal propio (registra el plugin) en el storyboard
 sb = File.join(IOS, 'App', 'Base.lproj', 'Main.storyboard')
@@ -48,8 +48,9 @@ grp.new_file('Info.plist')
 ext.add_file_references([attrs, widget])
 app_grp = proj.main_group['App']
 plugin = app_grp.new_file('ZancadaRunNotificationPlugin.swift')
+cadence = app_grp.new_file('ZancadaCadencePlugin.swift')
 vc = app_grp.new_file('ViewController.swift')
-app.add_file_references([plugin, vc, attrs])   # ZancadaRunAttributes lo compilan los dos targets
+app.add_file_references([plugin, cadence, vc, attrs])   # ZancadaRunAttributes lo compilan los dos targets
 ext.add_system_framework('WidgetKit')
 ext.add_system_framework('SwiftUI')
 ext.build_configurations.each do |c|

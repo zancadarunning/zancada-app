@@ -2,3 +2,4 @@
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Zancada sigue tu ubicación con la pantalla apagada para no perder el recorrido de tu carrera mientras corres.";
 "NSPhotoLibraryAddUsageDescription" = "Zancada guarda en tus Fotos el video de tu recorrido cuando tocas Descargar.";
 "NSCameraUsageDescription" = "Zancada usa la cámara solo si eliges tomar una foto para tu perfil.";
+"NSMotionUsageDescription" = "Zancada usa el sensor de movimiento para contar tus pasos y mostrar la cadencia mientras corres.";

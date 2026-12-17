@@ -51,3 +51,6 @@ Copia las fuentes (`ios-setup/live-activity/*.swift`), crea el target `RunLiveAc
 Para instalarla en un iPhone real: Xcode → target RunLiveActivity → Signing → el mismo equipo que la app (la firma automática crea el identificador `org.zancada.app.RunLiveActivity`). En cada subida la versión y el número de compilación de la extensión deben ser iguales a los de la app. Para probar: empezar una carrera con la app abierta y bloquear el teléfono. Si no aparece, revisar Ajustes → Zancada → Actividades en vivo.
 
 Verificado el 2026-12-17: compila para simulador (app + extensión, `BUILD SUCCEEDED`) y la extensión queda embebida con `NSSupportsLiveActivities`. NO se vio en pantalla (el simulador de esa Mac estaba desactualizado) ni en un iPhone real.
+
+### Cadencia en el iPhone
+`live-activity/ZancadaCadencePlugin.swift` (lo agrega el mismo script) cuenta los pasos con el podómetro del sistema (`CMPedometer`, sin cuenta de pago) y manda el evento `cadence` como en Android. Pide el permiso de Movimiento (`NSMotionUsageDescription`, ya en `aplicar-info-plist.js` y en los 6 idiomas). Si el proyecto ya tenía el target, agrega a mano `ZancadaCadencePlugin.swift` al target App y copia `ViewController.swift`.

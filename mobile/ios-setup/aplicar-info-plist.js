@@ -14,6 +14,8 @@ const STRINGS = {
   NSLocationAlwaysAndWhenInUseUsageDescription: 'Zancada sigue tu ubicación con la pantalla apagada para no perder el recorrido de tu carrera mientras corres.',
   NSPhotoLibraryAddUsageDescription: 'Zancada guarda en tus Fotos el video de tu recorrido cuando tocas Descargar.',
   // La foto de perfil usa un selector de archivos (<input type=file accept=image/*>) que en iPhone ofrece "Tomar foto": sin este texto, tocar esa opcion cierra la app de golpe.
+  // Cadencia en vivo (CMPedometer): ver ios-setup/live-activity/ZancadaCadencePlugin.swift
+  NSMotionUsageDescription: 'Zancada usa el sensor de movimiento para contar tus pasos y mostrar la cadencia mientras corres.',
   NSCameraUsageDescription: 'Zancada usa la cámara solo si eliges tomar una foto para tu perfil.'
 };
 // La app esta pensada para ir en vertical (la barra de abajo tapa media pantalla en horizontal). Solo iPhone: el iPad conserva todas las orientaciones (Apple lo exige si no es pantalla completa).
