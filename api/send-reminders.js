@@ -151,6 +151,7 @@ module.exports = withCron('send-reminders', '*/30 * * * *', async (req, res) => 
 
     let sent = 0, skipped = 0, failed = 0;
     const due = [];
+    const stales = [];   // a quién le toca el aviso "empezó una semana nueva, abre la app" (plan guardado de una semana anterior: ver isPlanStale)
     const nudges = [];   // a quién le toca el aviso de la noche "hoy tenías salida y todavía no aparece cargada" (20:00 hora local)
     const weekly = [];   // a quién le toca el resumen semanal (domingo, en el turno fijo de cada uno entre las 19:00 y las 23:30, hora local; con sesión planeada el domingo, al final de la noche)
     for (const row of (states || [])) {
@@ -175,6 +176,13 @@ module.exports = withCron('send-reminders', '*/30 * * * *', async (req, res) => 
       }
       const plan = row.plan;
       if (!plan || !plan.length) { skipped++; continue; }
+      // Plan viejo (no abrió la app esta semana): el "Hoy toca" no puede salir (no sabemos qué toca), así que una vez por semana, a la hora de su recordatorio, se le avisa que empezó la semana.
+      {
+        const stz = row.tz || DEFAULT_TZ, sc = localClock(stz), chosenS = parseInt(row.rh, 10);
+        const wantS = Number.isInteger(chosenS) && chosenS >= 0 && chosenS <= 23 ? chosenS : REMINDER_HOUR;
+        const monS = nudge.mondayOf(Date.now(), stz, sc.dayIdx);
+        if (sc.hour === wantS && sc.minute < 30 && nudge.isPlanStale(row.weekStart, monS)) stales.push({ row, subRow, period: monS });
+      }
 
       // El plan guardado se actualiza a la semana real desde el cliente (checkWeekRollover()
       // en app.js), no acá -- si alguien no abrió la app en mucho tiempo (o la dejó "viva" en
@@ -336,7 +344,25 @@ module.exports = withCron('send-reminders', '*/30 * * * *', async (req, res) => 
       }
     }));
 
-    res.status(200).json({ sent, skipped, failed, nudgeSent, weeklySent, weeklyRetried, weeklyPending, weeklyRegistry: registryOk });
+    // Aviso de plan viejo: un solo envío por persona por semana (registro de enviados). Sin registro disponible no se manda (se repetiría cada día).
+    let staleSent = 0;
+    async function sendStale({ row, subRow, period }) {
+      const c = await sentRegistry.claim(base, headers, row.user_id, 'stale_plan', period);
+      if (c !== true) return;                     // ya se le mandó esta semana, o el registro no está disponible
+      const msg = nudge.buildStalePlanNudge(ownKey(MSGS, row.lang, 'es'));
+      const r = await sendOne({ row, subRow, body: msg.body, title: msg.title });
+      if (r === 'sent') staleSent++;
+      else if (r === 'failed') await sentRegistry.release(base, headers, row.user_id, 'stale_plan', period);
+    }
+    const staleStart = Date.now();
+    let nextStale = 0;
+    await Promise.all(Array.from({ length: Math.min(8, stales.length) }, async () => {
+      while (nextStale < stales.length && Date.now() - staleStart < 4000) {
+        try { await sendStale(stales[nextStale++]); } catch (e) { failed++; console.error('send-reminders: aviso de plan viejo', e && e.message); }
+      }
+    }));
+
+    res.status(200).json({ sent, skipped, failed, nudgeSent, staleSent, weeklySent, weeklyRetried, weeklyPending, weeklyRegistry: registryOk });
   } catch (err) {
     console.error('send-reminders error', err);
     await reportError(err, { endpoint: 'send-reminders' });

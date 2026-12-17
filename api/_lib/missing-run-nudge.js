@@ -32,6 +32,30 @@ function sessionDueToday(plan, weekStart, mondayKey, dayIdx) {
   return today;
 }
 
+// Plan viejo: el servidor no puede armar la semana nueva (el plan lo genera la app al abrirse), así que quien no abrió la app desde la semana
+// pasada no recibía NINGÚN "Hoy toca" (sessionDueToday exige el plan de esta semana). En ese caso sale un solo aviso por semana, a la hora de su
+// recordatorio, que invita a abrir la app. Se detiene a las 3 semanas de atraso (quien dejó de usarla no recibe avisos para siempre).
+const STALE_MAX_WEEKS = 3;
+const STALE_TEXTS = {
+  es: { title: 'Zancada', body: 'Empezó una semana nueva. Abre Zancada para ver cuándo te toca correr.' },
+  en: { title: 'Zancada', body: 'A new week has started. Open Zancada to see when you run.' },
+  pt: { title: 'Zancada', body: 'Começou uma nova semana. Abra o Zancada para ver quando você corre.' },
+  fr: { title: 'Zancada', body: 'Une nouvelle semaine commence. Ouvre Zancada pour voir quand tu cours.' },
+  it: { title: 'Zancada', body: 'È iniziata una nuova settimana. Apri Zancada per vedere quando corri.' },
+  de: { title: 'Zancada', body: 'Eine neue Woche hat begonnen. Öffne Zancada, um zu sehen, wann du läufst.' }
+};
+// ¿El plan guardado es de una semana anterior (1 a 3 semanas de atraso)? weekStart y mondayKey son YYYY-MM-DD.
+function isPlanStale(weekStart, mondayKey) {
+  const ok = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k);
+  if (!ok(weekStart) || !ok(mondayKey)) return false;
+  const days = dayNum(mondayKey) - dayNum(weekStart);
+  return days >= 7 && days <= STALE_MAX_WEEKS * 7;
+}
+function buildStalePlanNudge(lang) {
+  const T = pick(STALE_TEXTS, lang, 'es');
+  return { title: T.title, body: T.body };
+}
+
 // Lunes (YYYY-MM-DD) de la semana en curso, en el huso de la persona, a partir del día de la semana local (0 = lunes ... 6 = domingo).
 // (mondayKeyFor de weekly-summary.js solo vale en domingo: acá el aviso sale cualquier día.)
 function mondayOf(now, tz, dayIdx) {
@@ -98,4 +122,4 @@ async function hasRunToday(base, headers, userId, win) {
   } catch (e) { return null; }
 }
 
-module.exports = { NUDGE_HOUR, mondayOf, isNudgeTime, sessionDueToday, describeSession, timePlanMinutes, buildNudge, localDayWindow, hasRunToday };
+module.exports = { STALE_MAX_WEEKS, isPlanStale, buildStalePlanNudge, NUDGE_HOUR, mondayOf, isNudgeTime, sessionDueToday, describeSession, timePlanMinutes, buildNudge, localDayWindow, hasRunToday };

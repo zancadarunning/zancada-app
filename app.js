@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-16T13:00:00Z';
+const APP_VERSION = '2026-12-17T22:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -906,7 +906,7 @@ function showConfirm(message, opts){
     const pwField = !!opts.passwordField;
     const codeField = !!opts.codeField;
     const codeHtml = codeField ? `<div class="field" style="margin:14px 0 16px;"><label for="confirm-code">${escapeHtml(t('reauth_code_label'))}</label><input type="text" id="confirm-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></div>` : '';
-    const pwHtml = pwField ? `<div class="field" style="margin:14px 0 16px;"><label for="confirm-pw">${escapeHtml(t('reauth_password_label'))}</label><input type="password" id="confirm-pw" autocomplete="current-password" maxlength="200"></div><div class="captcha-box" id="captcha-reauth"></div>` : '';
+    const pwHtml = pwField ? `<div class="field" style="margin:14px 0 16px;"><label for="confirm-pw">${escapeHtml(t('reauth_password_label'))}</label><input type="password" id="confirm-pw" autocomplete="current-password" maxlength="200"></div><div class="captcha-box" id="captcha-reauth"></div><button type="button" class="small-link" id="confirm-forgot-btn" style="display:block; margin:-4px 0 14px;">${escapeHtml(t('login_forgot'))}</button>` : '';
     backdrop.innerHTML = `<div class="confirm-card"><p>${escapeHtml(message)}</p>${pwHtml}${codeHtml}<div class="confirm-actions">
       <button class="btn btn-outline" id="confirm-cancel-btn">${escapeHtml(cancelText)}</button>
       <button class="btn ${danger?'btn-danger':'btn-primary'}" id="confirm-ok-btn">${escapeHtml(confirmText)}</button>
@@ -941,6 +941,14 @@ function showConfirm(message, opts){
       pwInput.addEventListener('focus', ()=>prefetchCaptcha('captcha-reauth'));
       pwInput.addEventListener('keydown', e=>{ if(e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && pwInput.value) okBtn.click(); });
       setTimeout(()=>{ try{ pwInput.focus(); }catch(e){} }, 60);
+      // "¿Olvidaste tu contraseña?" dentro del diálogo: antes no había salida (sin la contraseña no se podía borrar nada). Resuelve con { forgot:true } y quien llama manda el código al correo de la cuenta.
+      const forgotBtn = document.getElementById('confirm-forgot-btn');
+      if(forgotBtn) forgotBtn.onclick = async ()=>{
+        haptic(10);
+        forgotBtn.disabled = true; okBtn.disabled = true;
+        const captchaToken = await getCaptchaToken('captcha-reauth');
+        cleanup({ forgot:true, captchaToken });
+      };
       okBtn.onclick = async ()=>{
         if(!pwInput.value || okBtn.disabled) return;
         haptic(20);
@@ -6369,6 +6377,16 @@ async function confirmDestructiveWithPassword(message, confirmOpts){
   }
   const answer = await showConfirm(message, Object.assign({}, confirmOpts, { passwordField: true }));
   if(!answer) return null;
+  if(answer.forgot){
+    // Olvidó la contraseña: se le manda el código de recuperación al correo de la cuenta (el mismo flujo del inicio de sesión). Al terminar vuelve a iniciar sesión con la nueva y ya puede borrar.
+    const accEmail = session.user && session.user.email;
+    try{
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(accEmail, withCaptcha(answer.captchaToken, { redirectTo: window.location.href.split('#')[0] }));
+      if(error){ showToast(translateAuthError(error), 'error'); return null; }
+      showRecoveryCodeScreen(accEmail);
+    }catch(e){ showToast(t('reauth_code_send_error'), 'error'); }
+    return null;
+  }
   const email = session.user && session.user.email;
   const { data, error } = await supabaseClient.auth.signInWithPassword(Object.assign({ email, password: answer.password }, answer.captchaToken ? { options: { captchaToken: answer.captchaToken } } : {}));
   if(error || !data || !data.session){

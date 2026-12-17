@@ -8,6 +8,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+        <!-- Avisos de Firebase (Hoy toca, resumen semanal, carrera cargada): sin esto Android usaba el ícono de la app y lo pintaba como un círculo gris. Mismo ícono y color que la notificación de carrera. -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_run" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/zc_notif_accent" />
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
