@@ -25,5 +25,5 @@ test('COROS: el FIT solo se baja por https y tiene tope de tamaño', () => {
 });
 
 test('borrado de cuenta: un proveedor nulo ya no se saltea el código por mail', () => {
-  assert.match(read('api/delete-account.js'), /const oauthNeedsCode = auth\.provider !== 'email' && !verifyUser\.isRecentAuth/);
+  assert.match(read('api/delete-account.js'), /const needsCode = !verifyUser\.isRecentAuth\(auth, 600\)/);
 });

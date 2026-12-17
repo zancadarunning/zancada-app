@@ -130,11 +130,21 @@ test('Google/Apple sin ingreso reciente: borrar exige el código que llega por m
   } finally { h.restore(); }
 });
 
-test('cuentas con contraseña no usan el código (siguen con la contraseña reciente) y el código solo se pide a Google/Apple', async () => {
+test('cuentas con contraseña: sin ingreso reciente se borra con el código del correo ("olvidé mi contraseña"), una sola vez y solo al mail de la cuenta', async () => {
   const h = mkDeleteHarness('email');
   try {
-    const r = await h.call({ action: 'send-code' });
-    assert.equal(r.code, 403); assert.equal(r.body.error, 'recent_login_required', 'con contraseña sigue mandando la regla de siempre'); assert.equal(h.sentMails.length, 0, 'nunca se manda un código a una cuenta con contraseña');
+    let r = await h.call({ mode: 'data' });
+    assert.equal(r.code, 403); assert.equal(r.body.error, 'code_required'); assert.equal(h.wiped.n, 0, 'sin contraseña reciente ni código no se borra nada');
+    r = await h.call({ action: 'send-code', lang: 'es' });
+    assert.equal(r.code, 200); assert.equal(r.body.needed, true);
+    assert.equal(h.sentMails.length, 1); assert.deepEqual(h.sentMails[0].to, ['a@b.com']);
+    const code = (h.sentMails[0].text.match(/[0-9]{6}/) || [])[0];
+    r = await h.call({ mode: 'data', code: code === '000000' ? '000001' : '000000' });
+    assert.equal(r.code, 403, 'código equivocado'); assert.equal(h.wiped.n, 0);
+    r = await h.call({ mode: 'data', code });
+    assert.equal(r.code, 200, JSON.stringify(r.body)); assert.ok(h.wiped.n > 0);
+    r = await h.call({ mode: 'data', code });
+    assert.equal(r.code, 403, 'el código ya se gastó');
   } finally { h.restore(); }
 });
 

@@ -945,9 +945,7 @@ function showConfirm(message, opts){
       const forgotBtn = document.getElementById('confirm-forgot-btn');
       if(forgotBtn) forgotBtn.onclick = async ()=>{
         haptic(10);
-        forgotBtn.disabled = true; okBtn.disabled = true;
-        const captchaToken = await getCaptchaToken('captcha-reauth');
-        cleanup({ forgot:true, captchaToken });
+        cleanup({ forgot:true });
       };
       okBtn.onclick = async ()=>{
         if(!pwInput.value || okBtn.disabled) return;
@@ -6355,37 +6353,39 @@ async function logout(){
 // inicia sesión otra vez para que el servidor vea un ingreso reciente. Las cuentas de Google/Apple solo confirman (las protege su proveedor).
 // Devuelve el token de sesión para llamar al servidor, o null si se canceló o la contraseña no sirvió (ya se avisó).
 let destructiveCode = null;   // código de 6 dígitos que confirmó la persona (cuentas de Google/Apple); lo manda quien llama a /api/delete-account
+// Confirmación con un código de 6 dígitos que llega al correo verificado de la cuenta (cuentas de Google/Apple, y de contraseña cuando la olvidó). El servidor decide si hace falta:
+// con un ingreso reciente no se pide. Deja el código en destructiveCode. Devuelve true si se puede seguir, false si se canceló o falló (ya se avisó).
+async function confirmWithEmailCode(session){
+  try{
+    const r = await fetch(apiUrl('/api/delete-account'), { method:'POST', headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`}, body: JSON.stringify({ action:'send-code', lang }) });
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok){ showToast(t('reauth_code_send_error'), 'error'); return false; }
+    if(d && d.needed){
+      const ans = await showConfirm(t('reauth_code_text', {email: session.user.email || ''}), { codeField:true, danger:true, confirmText:t('reauth_code_confirm') });
+      if(!ans || !ans.code) return false;
+      destructiveCode = ans.code;
+    }
+    return true;
+  }catch(e){ showToast(t('reauth_code_send_error'), 'error'); return false; }
+}
 async function confirmDestructiveWithPassword(message, confirmOpts){
+  destructiveCode = null;   // nunca queda un código viejo de un intento anterior
   const { data: { session } } = await supabaseClient.auth.getSession();
   if(!session) return null;
   const provider = session.user && session.user.app_metadata && session.user.app_metadata.provider;
   if(provider && provider !== 'email'){
     destructiveCode = null;
     if(!(await showConfirm(message, confirmOpts))) return null;
-    // El servidor decide si hace falta un código: si el ingreso es reciente no se pide; si no, se manda al mail verificado de la cuenta.
-    try{
-      const r = await fetch(apiUrl('/api/delete-account'), { method:'POST', headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`}, body: JSON.stringify({ action:'send-code', lang }) });
-      const d = await r.json().catch(()=>({}));
-      if(!r.ok){ showToast(t('reauth_code_send_error'), 'error'); return null; }
-      if(d && d.needed){
-        const ans = await showConfirm(t('reauth_code_text', {email: session.user.email || ''}), { codeField:true, danger:true, confirmText:t('reauth_code_confirm') });
-        if(!ans || !ans.code) return null;
-        destructiveCode = ans.code;
-      }
-    }catch(e){ showToast(t('reauth_code_send_error'), 'error'); return null; }
+    if(!(await confirmWithEmailCode(session))) return null;
     return session.access_token;
   }
   const answer = await showConfirm(message, Object.assign({}, confirmOpts, { passwordField: true }));
   if(!answer) return null;
   if(answer.forgot){
-    // Olvidó la contraseña: se le manda el código de recuperación al correo de la cuenta (el mismo flujo del inicio de sesión). Al terminar vuelve a iniciar sesión con la nueva y ya puede borrar.
-    const accEmail = session.user && session.user.email;
-    try{
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(accEmail, withCaptcha(answer.captchaToken, { redirectTo: window.location.href.split('#')[0] }));
-      if(error){ showToast(translateAuthError(error), 'error'); return null; }
-      showRecoveryCodeScreen(accEmail);
-    }catch(e){ showToast(t('reauth_code_send_error'), 'error'); }
-    return null;
+    // Olvidó la contraseña: se confirma con el código que llega al correo de la cuenta, sin cambiar la contraseña ni volver a iniciar sesión.
+    destructiveCode = null;
+    if(!(await confirmWithEmailCode(session))) return null;
+    return session.access_token;
   }
   const email = session.user && session.user.email;
   const { data, error } = await supabaseClient.auth.signInWithPassword(Object.assign({ email, password: answer.password }, answer.captchaToken ? { options: { captchaToken: answer.captchaToken } } : {}));

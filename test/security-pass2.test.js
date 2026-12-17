@@ -58,7 +58,7 @@ test('delete-account: una cuenta con contraseña y sesión vieja recibe 403 y NO
   for (const body of [{}, { mode: 'data' }]) {
     const r = await callDelete(jwt([{ method: 'password', timestamp: nowSec() - 7200 }]), body);
     assert.equal(r.code, 403);
-    assert.equal(r.body.error, 'recent_login_required');
+    assert.equal(r.body.error, 'code_required', 'sin ingreso reciente hace falta la contraseña de nuevo o el código que llega al correo');
   }
   assert.equal(log.deleted, 0);
   assert.equal(log.authDeleted, false);

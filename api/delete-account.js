@@ -51,20 +51,20 @@ module.exports = withSentry(async (req, res) => {
   const auth = await verifyUser(req);
   if (!auth.ok) { res.status(auth.status).json({ error: auth.error }); return; }
   const userId = auth.userId;
-  // Acción sin vuelta atrás: quien tiene cuenta con contraseña tiene que haberla escrito hace poco (la app la vuelve a pedir); una sesión robada no alcanza.
-  if (!verifyUser.isRecentLogin(auth, 600)) { res.status(403).json({ error: 'recent_login_required' }); return; }
   // mode 'data' = "Borrar mis datos" (Perfil): borra TODO lo de la persona pero conserva la cuenta de acceso. Sin mode = borrar la cuenta entera.
   const wipeDataOnly = !!(req.body && req.body.mode === 'data');
 
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
 
-  // Cuentas de Google/Apple (sin contraseña): si el ingreso no es reciente, hace falta un código de 6 dígitos que se manda al mail verificado (ver api/_lib/delete-code.js).
-  // Una sesión robada o vieja ya no alcanza para borrar todo. action:'send-code' pide el código; al borrar se manda como "code".
-  const oauthNeedsCode = auth.provider !== 'email' && !verifyUser.isRecentAuth(auth, 600);   // proveedor nulo o desconocido también exige el código (antes se saltaba la reautenticación)
+  // Acción sin vuelta atrás: hace falta un ingreso reciente (la app vuelve a pedir la contraseña, o el inicio de sesión con Google/Apple) O un código de 6 dígitos que se manda al mail
+  // verificado de la cuenta (ver api/_lib/delete-code.js). El código sirve a todos: a Google/Apple (no tienen contraseña) y a quien tiene contraseña pero la olvidó ("¿Olvidaste tu contraseña?"
+  // en el diálogo de borrar). Quien controla el mail ya podría restablecer la contraseña, así que no es una puerta más débil; una sesión robada o vieja sin acceso al mail no alcanza.
+  // action:'send-code' pide el código; al borrar se manda como "code". Proveedor nulo o desconocido también lo exige.
+  const needsCode = !verifyUser.isRecentAuth(auth, 600);
   const codeHeaders = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
   if (req.body && req.body.action === 'send-code') {
-    if (!oauthNeedsCode) { res.status(200).json({ needed: false }); return; }
+    if (!needsCode) { res.status(200).json({ needed: false }); return; }
     if (!auth.email || !auth.emailConfirmed) { res.status(403).json({ error: 'email_not_confirmed' }); return; }
     if (!(await checkSyncCooldown(base, codeHeaders, userId, 'delete-code', 60000, { failClosed: true })) || !(await withinDailyCap(base, codeHeaders, 'delete-code-send', userId, 5, { failClosed: true }))) { res.status(429).json({ error: 'Too many requests' }); return; }
     const sent = await issueDeleteCode(base, codeHeaders, userId, auth.email, req.body.lang);
@@ -72,7 +72,7 @@ module.exports = withSentry(async (req, res) => {
     res.status(200).json({ needed: true, sent: true });
     return;
   }
-  if (oauthNeedsCode && !(await consumeDeleteCode(base, codeHeaders, userId, req.body && req.body.code))) { res.status(403).json({ error: 'code_required' }); return; }
+  if (needsCode && !(await consumeDeleteCode(base, codeHeaders, userId, req.body && req.body.code))) { res.status(403).json({ error: 'code_required' }); return; }
 
   try {
     const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
