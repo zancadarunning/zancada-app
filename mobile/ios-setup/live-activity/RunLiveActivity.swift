@@ -25,11 +25,8 @@ struct RunLiveActivityWidget: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 12) {
-                        HeaderView(state: context.state)
-                        StatsRow(state: context.state, size: 28)
-                    }
-                    .padding(.top, 4)
+                    RunCardContent(state: context.state, timeSize: 38, statSize: 28)
+                        .padding(.top, 4)
                 }
             } compactLeading: {
                 StatusMark(running: context.state.running)
@@ -123,64 +120,127 @@ struct HeaderView: View {
     }
 }
 
-@available(iOS 16.2, *)
-struct StatCell<Content: View>: View {
-    let label: String
-    let content: Content
-
-    init(label: String, @ViewBuilder content: () -> Content) {
-        self.label = label
-        self.content = content()
+// Palabra "Distancia" en el idioma del teléfono (la app solo manda "KM"/"MI")
+private func distanceWord() -> String {
+    let lang = Locale.current.language.languageCode?.identifier ?? "es"
+    switch lang {
+    case "en": return "Distance"
+    case "pt": return "Distância"
+    case "fr": return "Distance"
+    case "de": return "Strecke"
+    case "it": return "Distanza"
+    default: return "Distancia"
     }
+}
+
+// Círculo lima: pausa mientras corre, reanudar si está en pausa. En iOS 17 o más funciona sin abrir la app; antes es solo indicador.
+@available(iOS 16.2, *)
+struct PauseButton: View {
+    let running: Bool
 
     var body: some View {
-        VStack(spacing: 6) {
-            content
-                .frame(maxWidth: .infinity)
-                .multilineTextAlignment(.center)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+        ZStack {
+            Circle().fill(lime).frame(width: 52, height: 52)
+            if running {
+                HStack(spacing: 5) {
+                    RoundedRectangle(cornerRadius: 2).fill(Color.black).frame(width: 6, height: 20)
+                    RoundedRectangle(cornerRadius: 2).fill(Color.black).frame(width: 6, height: 20)
+                }
+            } else {
+                Image(systemName: "play.fill").font(.system(size: 22, weight: .bold)).foregroundColor(.black).offset(x: 2)
+            }
+        }
+    }
+}
+
+@available(iOS 16.2, *)
+struct PauseControl: View {
+    let running: Bool
+
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            Button(intent: TogglePauseIntent()) { PauseButton(running: running) }
+                .buttonStyle(.plain)
+        } else {
+            PauseButton(running: running)
+        }
+    }
+}
+
+// Caja con una cifra, su unidad y qué significa
+@available(iOS 16.2, *)
+struct StatBox: View {
+    let value: String
+    let unit: String
+    let label: String
+    let size: CGFloat
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value)
+                    .font(.system(size: size, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundColor(color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(unit)
+                    .font(.system(size: max(12, size * 0.44), weight: .medium))
+                    .foregroundColor(mist)
+                    .lineLimit(1)
+            }
             Text(label.uppercased())
                 .font(.system(size: 10, weight: .semibold))
                 .tracking(1.0)
                 .foregroundColor(mist)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Color.white.opacity(0.08))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 }
 
-// Tres cifras del mismo tamaño en columnas parejas: distancia, tiempo y ritmo
+// ZANCADA arriba; debajo el tiempo con su etiqueta y el botón de pausa; abajo distancia y ritmo, cada uno con lo que significa
 @available(iOS 16.2, *)
-struct StatsRow: View {
+struct RunCardContent: View {
     let state: ZancadaRunAttributes.ContentState
-    let size: CGFloat
+    let timeSize: CGFloat
+    let statSize: CGFloat
 
     private var color: Color { state.running ? lime : pausedGray }
+    private var unit: String { state.distUnit.lowercased() }
     private var pace: String {
         let p = state.pace.trimmingCharacters(in: .whitespaces)
         return (p.isEmpty || p.hasPrefix("-")) ? "--:--" : p
     }
+    private var paceWord: String {
+        // "RITMO /KM" -> "RITMO"
+        state.paceLabel.components(separatedBy: " /").first ?? state.paceLabel
+    }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            StatCell(label: state.distUnit) {
-                Text(state.dist)
-                    .font(.system(size: size, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(color)
+        VStack(spacing: 12) {
+            HeaderView(state: state)
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    ElapsedView(state: state)
+                        .font(.system(size: timeSize, weight: .semibold, design: .rounded))
+                        .foregroundColor(state.running ? .white : pausedGray)
+                    Text(state.timeLabel.uppercased())
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(1.2)
+                        .foregroundColor(mist)
+                }
+                Spacer(minLength: 8)
+                PauseControl(running: state.running)
             }
-            StatCell(label: state.timeLabel) {
-                ElapsedView(state: state)
-                    .font(.system(size: size, weight: .semibold, design: .rounded))
-                    .foregroundColor(color)
-            }
-            StatCell(label: state.paceLabel) {
-                Text(pace)
-                    .font(.system(size: size, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(color)
+            HStack(spacing: 10) {
+                StatBox(value: state.dist, unit: unit, label: distanceWord(), size: statSize, color: color)
+                StatBox(value: pace, unit: "/" + unit, label: paceWord, size: statSize, color: color)
             }
         }
     }
@@ -191,12 +251,9 @@ struct LockScreenRunView: View {
     let state: ZancadaRunAttributes.ContentState
 
     var body: some View {
-        VStack(spacing: 14) {
-            HeaderView(state: state)
-            StatsRow(state: state, size: 32)
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 14)
-        .padding(.bottom, 16)
+        RunCardContent(state: state, timeSize: 44, statSize: 34)
+            .padding(.horizontal, 18)
+            .padding(.top, 14)
+            .padding(.bottom, 16)
     }
 }
