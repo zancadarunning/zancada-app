@@ -40,6 +40,15 @@ test('el script agrega la extensión, la incrusta en la app y comparte ZancadaRu
   assert.match(rb, /new_target\(:app_extension, 'RunLiveActivity'/);
   assert.match(rb, /org\.zancada\.app\.RunLiveActivity/);
   assert.match(rb, /plug_ins/);
-  assert.match(rb, /app\.add_file_references\(\[plugin, cadence, vc, attrs\]\)/);
-  assert.match(rb, /ext\.add_file_references\(\[attrs, widget\]\)/);
+  assert.match(rb, /app\.add_file_references\(\[plugin, cadence, vc, attrs, intent\]\)/);
+  assert.match(rb, /ext\.add_file_references\(\[attrs, intent, widget\]\)/);
+});
+
+test('el botón de pausa de la carrera en vivo avisa al plugin, que manda "toggle" a app.js', () => {
+  const intent = read('TogglePauseIntent.swift');
+  assert.match(intent, /struct TogglePauseIntent: LiveActivityIntent/);
+  assert.match(intent, /zancadaTogglePause/);
+  assert.match(read('ZancadaRunNotificationPlugin.swift'), /notifyListeners\("toggle"/);
+  assert.match(read('RunLiveActivity.swift'), /Button\(intent: TogglePauseIntent\(\)\)/);
+  assert.match(app, /addListener\('toggle'/);
 });
