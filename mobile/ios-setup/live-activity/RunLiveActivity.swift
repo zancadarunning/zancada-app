@@ -134,22 +134,40 @@ private func distanceWord() -> String {
 }
 
 // Círculo lima: pausa mientras corre, reanudar si está en pausa. En iOS 17 o más funciona sin abrir la app; antes es solo indicador.
+// Triángulo de "reanudar" dibujado a mano: el símbolo del sistema trae margen propio y queda corrido a un lado
+struct PlayTriangle: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+// Círculo lima: pausa mientras corre, reanudar si está en pausa. Los dos íconos miden lo mismo (22 de alto) y quedan centrados en el círculo.
+// En iOS 17 o más funciona sin abrir la app; antes es solo indicador.
 @available(iOS 16.2, *)
 struct PauseButton: View {
     let running: Bool
 
     var body: some View {
         ZStack {
-            Circle().fill(lime).frame(width: 52, height: 52)
+            Circle().fill(lime)
             if running {
-                HStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 2).fill(Color.black).frame(width: 6, height: 20)
-                    RoundedRectangle(cornerRadius: 2).fill(Color.black).frame(width: 6, height: 20)
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 2).fill(Color.black).frame(width: 6, height: 22)
+                    RoundedRectangle(cornerRadius: 2).fill(Color.black).frame(width: 6, height: 22)
                 }
             } else {
-                Image(systemName: "play.fill").font(.system(size: 22, weight: .bold)).foregroundColor(.black).offset(x: 2)
+                PlayTriangle()
+                    .fill(Color.black)
+                    .frame(width: 19, height: 22)
+                    .offset(x: 1.5)   // ajuste óptico: un triángulo centrado por su caja se ve corrido a la izquierda
             }
         }
+        .frame(width: 52, height: 52)
     }
 }
 
