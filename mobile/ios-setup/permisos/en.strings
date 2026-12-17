@@ -2,3 +2,4 @@
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Zancada keeps tracking your location with the screen off so your run route isn't lost while you run.";
 "NSPhotoLibraryAddUsageDescription" = "Zancada saves the video of your route to your Photos when you tap Download.";
 "NSCameraUsageDescription" = "Zancada uses the camera only if you choose to take a photo for your profile.";
+"NSMotionUsageDescription" = "Zancada uses the motion sensor to count your steps and show your cadence while you run.";

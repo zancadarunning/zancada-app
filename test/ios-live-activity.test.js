@@ -40,6 +40,6 @@ test('el script agrega la extensión, la incrusta en la app y comparte ZancadaRu
   assert.match(rb, /new_target\(:app_extension, 'RunLiveActivity'/);
   assert.match(rb, /org\.zancada\.app\.RunLiveActivity/);
   assert.match(rb, /plug_ins/);
-  assert.match(rb, /app\.add_file_references\(\[plugin, vc, attrs\]\)/);
+  assert.match(rb, /app\.add_file_references\(\[plugin, cadence, vc, attrs\]\)/);
   assert.match(rb, /ext\.add_file_references\(\[attrs, widget\]\)/);
 });
