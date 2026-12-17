@@ -189,3 +189,32 @@ test('planFor: la sesión incluye entrada en calor y vuelta a la calma (rodaje 1
   // sin typeKey (plan viejo) se compara solo con la parte principal, como antes
   assert.equal(planFor(runT, [{}, { dist: 5, durMin: 25 }, {}, {}, {}, {}, {}], '2026-10-12', 'UTC', true).planned, 25);
 });
+
+test('plan viejo: aviso solo si el plan guardado es de 1 a 3 semanas atrás', () => {
+  assert.equal(nudge.isPlanStale('2026-12-07', '2026-12-14'), true, 'una semana de atraso');
+  assert.equal(nudge.isPlanStale('2026-11-30', '2026-12-14'), true, 'dos semanas');
+  assert.equal(nudge.isPlanStale('2026-11-23', '2026-12-14'), true, 'tres semanas (el límite)');
+  assert.equal(nudge.isPlanStale('2026-11-16', '2026-12-14'), false, 'cuatro semanas: dejó de usar la app, no se insiste');
+  assert.equal(nudge.isPlanStale('2026-12-14', '2026-12-14'), false, 'plan de esta semana: sale el "Hoy toca" normal');
+  assert.equal(nudge.isPlanStale('2026-12-21', '2026-12-14'), false, 'plan del futuro');
+  for (const bad of [null, undefined, '', 'x', 20261207, '2026-12-07T00:00:00Z']) assert.equal(nudge.isPlanStale(bad, '2026-12-14'), false);
+  assert.equal(nudge.isPlanStale('2026-12-07', null), false);
+});
+
+test('plan viejo: texto en los 6 idiomas, sin voseo en español, y el idioma desconocido cae a español', () => {
+  for (const lang of ['es', 'en', 'pt', 'fr', 'it', 'de']) {
+    const m = nudge.buildStalePlanNudge(lang);
+    assert.equal(m.title, 'Zancada');
+    assert.ok(m.body.length > 10 && m.body.length < 120, lang);
+  }
+  assert.match(nudge.buildStalePlanNudge('es').body, /Abre Zancada/);
+  assert.doesNotMatch(nudge.buildStalePlanNudge('es').body, /\bAbrí\b|\bvos\b/);
+  assert.equal(nudge.buildStalePlanNudge('xx').body, nudge.buildStalePlanNudge('es').body);
+});
+
+test('send-reminders manda el aviso de plan viejo una vez por semana y solo con el registro disponible', () => {
+  const src = require('node:fs').readFileSync(path.join(__dirname, '..', 'api', 'send-reminders.js'), 'utf8');
+  assert.match(src, /nudge\.isPlanStale\(row\.weekStart, monS\)/);
+  assert.match(src, /claim\(base, headers, row\.user_id, 'stale_plan', period\)/);
+  assert.match(src, /if \(c !== true\) return;/, 'sin registro no se manda (se repetiría cada día)');
+});
