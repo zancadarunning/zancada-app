@@ -49,6 +49,7 @@ Costo fijo mensual estimado al lanzar: **Vercel 20 + Supabase 25 + Resend 20 = 6
 - Dónde: https://platform.claude.com/settings/spend-limits (tope de gasto) y https://platform.claude.com/usage (uso). Alertas por correo: no verificado.
 - Precio de Haiku 5.5: 0,10 USD (entrada) y 0,50 USD (salida) por millón de tokens (según la página de precios de Anthropic al 2026-11-18; confirmarlo en la consola). **Zonda sigue con Haiku 4.5** (1 USD y 5 USD por millón): el 2026-11-18 se probó Haiku 5.5 y en el chat real devolvió respuestas vacías, así que se volvió atrás. Antes de volver a probarlo, correr `evals/coach` (ahora falla si hay una respuesta vacía) y probar el chat real a mano.
 - Zancada ya limita los mensajes por persona (60 por día) y en total (2.000 por día).
+- **Cuánto se gastó:** cada respuesta de Claude se anota en la tabla `zonda_costs` (modelo, tokens y costo estimado en USD; sin datos de la persona). Las consultas para sumar el gasto desde una fecha y sacar el promedio por mensaje están al principio de `sql/zonda_costs.sql`. Es una estimación con los precios de `api/_lib/chat-cost.js`: la cifra real está en https://platform.claude.com/usage.
 
 ## Mapbox (https://www.mapbox.com/pricing)
 | Producto | Gratis por mes | Después (por cada 1.000) |

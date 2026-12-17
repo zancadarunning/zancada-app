@@ -6,6 +6,7 @@ const { fetchWithTimeout } = require('./_lib/fetch-with-timeout');
 const { pick } = require('./_lib/own');
 const { sanitizeChatRequest, scrubModelOutput } = require('./_lib/chat-guard');
 const { pickModel } = require('./_lib/chat-model');
+const { recordChatCost } = require('./_lib/chat-cost');
 const { aiAllowed } = require('./_lib/ai-consent');
 
 const AI_OFF_MSG = {
@@ -272,6 +273,10 @@ module.exports = withSentry(async (req, res) => {
     // La respuesta de Anthropic ya trae content: [{type:'text',...}, {type:'tool_use',...}]
     // en el mismo formato que app.js espera y vuelve a mandar como parte del historial en
     // el próximo mensaje -- no hace falta reconstruir nada acá, a diferencia de Gemini.
+    // Anota cuánto costó esta respuesta (modelo, tokens y USD estimados) en zonda_costs, para seguir el saldo de Claude.
+    // No guarda quién habló ni qué dijo. Si falla, el chat responde igual (recordChatCost nunca tira).
+    await recordChatCost({ base: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_KEY, model, kind: checked.kind, usage: data.usage });
+
     res.status(200).json({ content: scrubModelOutput(data.content || []) });
   } catch (err) {
     console.error('chat: excepción no manejada —', err);
