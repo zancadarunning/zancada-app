@@ -37,6 +37,13 @@ s = File.read(sb)
 s = s.sub('customClass="CAPBridgeViewController" customModule="Capacitor"', 'customClass="ViewController" customModule="App" customModuleProvider="target"')
 File.write(sb, s)
 
+# 2b) con el SceneDelegate de Capacitor 8 el controlador se crea en codigo (el storyboard no se usa): se cambia ahi tambien
+sd = File.join(IOS, 'App', 'SceneDelegate.swift')
+if File.exist?(sd)
+  t = File.read(sd)
+  File.write(sd, t.sub('window?.rootViewController = CAPBridgeViewController()', 'window?.rootViewController = ViewController()'))
+end
+
 # 3) target de la extension
 app = proj.targets.find { |t| t.name == 'App' }
 team = app.build_configurations.first.build_settings['DEVELOPMENT_TEAM']
