@@ -18,8 +18,9 @@ const TABLES = [
   'chat_usage', 'sent_notifications', 'sync_cooldowns'
 ];
 const TOKEN_TABLES = ['strava_connections', 'polar_connections', 'wahoo_connections', 'coros_connections', 'huawei_connections', 'suunto_connections', 'garmin_connections'];
-// No se copian a propósito: usage_alert_state solo recuerda qué avisos de consumo ya se mandaron (no tiene datos de personas).
-const EXCLUDED_TABLES = ['usage_alert_state'];
+// No se copian a propósito: usage_alert_state solo recuerda qué avisos de consumo ya se mandaron, y zonda_costs es el registro de
+// cuánto costó cada respuesta de Claude (ninguna de las dos tiene datos de personas; perderlas solo pierde ese historial).
+const EXCLUDED_TABLES = ['usage_alert_state', 'zonda_costs'];
 const PAGE = 1000;
 // Tablas sin las cuales el respaldo no sirve: si no existen (404) es un error de configuración, no "tabla opcional" -- antes se anotaba "no existe" y el respaldo salía "exitoso" sin los datos de los corredores.
 const ESSENTIAL_TABLES = ['app_state', 'run_tracks'];   // run_tracks tiene el recorrido GPS y las series de cada carrera

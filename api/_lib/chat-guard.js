@@ -142,7 +142,7 @@ function sanitizeMessages(messages) {
   return { ok: true, value: out };
 }
 
-// Devuelve { ok:true, value:{system, tools, messages} } o { ok:false, reason }.
+// Devuelve { ok:true, value:{system, tools, messages}, kind } o { ok:false, reason }. kind dice qué pantalla habló ('coach', 'translate', ...): sirve para anotar el costo aparte.
 function sanitizeChatRequest(body) {
   const b = isPlainObject(body) ? body : {};
   const s = sanitizeSystem(b.system); if (!s.ok) return s;
@@ -151,7 +151,7 @@ function sanitizeChatRequest(body) {
   const m = s.kind === 'translate' ? sanitizeTranslateInput(b.messages) : sanitizeMessages(b.messages); if (!m.ok) return m;
   const value = { system: s.value, tools: t.value, messages: m.value };
   if (jsonLen(value) > LIMITS.total) return reject('pedido demasiado grande');
-  return { ok: true, value };
+  return { ok: true, value, kind: s.kind };
 }
 
 // Filtro de salida: si el modelo llegara a repetir las reglas fijas del servidor (alguien lo convenció de "mostrarlas"), ese texto no llega a la persona.
