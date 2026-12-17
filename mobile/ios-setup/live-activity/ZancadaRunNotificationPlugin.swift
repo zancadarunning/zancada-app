@@ -14,6 +14,13 @@ public class ZancadaRunNotificationPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise)
     ]
 
+    // El botón de pausa de la carrera en vivo (TogglePauseIntent) avisa por NotificationCenter; acá se reenvía a JS como el evento "toggle" (igual que Android).
+    public override func load() {
+        NotificationCenter.default.addObserver(forName: .zancadaTogglePause, object: nil, queue: .main) { [weak self] _ in
+            self?.notifyListeners("toggle", data: [:])
+        }
+    }
+
     @objc func update(_ call: CAPPluginCall) {
         if #available(iOS 16.2, *) {
             let title = call.getString("title") ?? "Zancada"
@@ -25,7 +32,9 @@ public class ZancadaRunNotificationPlugin: CAPPlugin, CAPBridgedPlugin {
                 timeLabel: call.getString("timeLabel") ?? "",
                 elapsedSec: call.getInt("elapsedSec") ?? 0,
                 running: call.getBool("running") ?? true,
-                updatedAt: Date()
+                updatedAt: Date(),
+                statusText: call.getString("status"),
+                distanceText: call.getString("distanceName")
             )
             RunActivityController.shared.update(title: title, state: state)
         }

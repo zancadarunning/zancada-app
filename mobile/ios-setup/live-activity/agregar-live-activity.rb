@@ -28,7 +28,7 @@ end
 # 1) fuentes al proyecto
 ext_dir = File.join(IOS, 'RunLiveActivity')
 FileUtils.mkdir_p(ext_dir)
-%w[ZancadaRunAttributes.swift RunLiveActivity.swift Info.plist].each { |f| FileUtils.cp(File.join(SRC, f), File.join(ext_dir, f)) }
+%w[ZancadaRunAttributes.swift TogglePauseIntent.swift RunLiveActivity.swift Info.plist].each { |f| FileUtils.cp(File.join(SRC, f), File.join(ext_dir, f)) }
 %w[ZancadaRunNotificationPlugin.swift ZancadaCadencePlugin.swift ViewController.swift].each { |f| FileUtils.cp(File.join(SRC, f), File.join(IOS, 'App', f)) }
 
 # 2) el controlador principal propio (registra el plugin) en el storyboard
@@ -37,20 +37,28 @@ s = File.read(sb)
 s = s.sub('customClass="CAPBridgeViewController" customModule="Capacitor"', 'customClass="ViewController" customModule="App" customModuleProvider="target"')
 File.write(sb, s)
 
+# 2b) con el SceneDelegate de Capacitor 8 el controlador se crea en codigo (el storyboard no se usa): se cambia ahi tambien
+sd = File.join(IOS, 'App', 'SceneDelegate.swift')
+if File.exist?(sd)
+  t = File.read(sd)
+  File.write(sd, t.sub('window?.rootViewController = CAPBridgeViewController()', 'window?.rootViewController = ViewController()'))
+end
+
 # 3) target de la extension
 app = proj.targets.find { |t| t.name == 'App' }
 team = app.build_configurations.first.build_settings['DEVELOPMENT_TEAM']
 ext = proj.new_target(:app_extension, 'RunLiveActivity', :ios, '16.2')
 grp = proj.main_group.new_group('RunLiveActivity', 'RunLiveActivity')
 attrs = grp.new_file('ZancadaRunAttributes.swift')
+intent = grp.new_file('TogglePauseIntent.swift')
 widget = grp.new_file('RunLiveActivity.swift')
 grp.new_file('Info.plist')
-ext.add_file_references([attrs, widget])
+ext.add_file_references([attrs, intent, widget])
 app_grp = proj.main_group['App']
 plugin = app_grp.new_file('ZancadaRunNotificationPlugin.swift')
 cadence = app_grp.new_file('ZancadaCadencePlugin.swift')
 vc = app_grp.new_file('ViewController.swift')
-app.add_file_references([plugin, cadence, vc, attrs])   # ZancadaRunAttributes lo compilan los dos targets
+app.add_file_references([plugin, cadence, vc, attrs, intent])   # el intent del boton de pausa tambien: el sistema lo ejecuta dentro de la app   # ZancadaRunAttributes lo compilan los dos targets
 ext.add_system_framework('WidgetKit')
 ext.add_system_framework('SwiftUI')
 ext.build_configurations.each do |c|

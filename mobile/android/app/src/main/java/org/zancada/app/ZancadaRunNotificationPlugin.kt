@@ -63,13 +63,27 @@ class ZancadaRunNotificationPlugin : Plugin() {
         try {
             val elapsedSec = call.getInt("elapsedSec", 0) ?: 0
             val running = call.getBoolean("running", true) ?: true
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val togglePi = PendingIntent.getBroadcast(
+                context, 1, Intent(ACTION_TOGGLE).setPackage(context.packageName), flags
+            )
+            // paceLabel llega como "RITMO /KM": en la caja va solo la palabra, la unidad va junto a la cifra
+            val paceWord = (call.getString("paceLabel", "") ?: "").substringBefore(" /")
             val views = RemoteViews(context.packageName, R.layout.zc_notif_run)
+            views.setTextViewText(R.id.zr_status, call.getString("status", ""))
             views.setTextViewText(R.id.zr_dist, call.getString("dist", "0,00"))
-            views.setTextViewText(R.id.zr_dist_l, call.getString("distLabel", ""))
-            views.setTextViewText(R.id.zr_time_l, call.getString("timeLabel", ""))
-            views.setTextViewText(R.id.zr_pace, call.getString("pace", "-"))
-            views.setTextViewText(R.id.zr_pace_l, call.getString("paceLabel", ""))
+            views.setTextViewText(R.id.zr_dist_u, call.getString("distShort", ""))
+            views.setTextViewText(R.id.zr_dist_l, (call.getString("distanceName", "") ?: "").uppercase())
+            views.setTextViewText(R.id.zr_time_l, (call.getString("timeLabel", "") ?: "").uppercase())
+            // sin dato de ritmo (al empezar o en pausa) la caja muestra --:-- en vez de un guion suelto
+            val paceTxt = (call.getString("pace", "") ?: "").trim()
+            views.setTextViewText(R.id.zr_pace, if (paceTxt.isEmpty() || paceTxt.startsWith("-")) "--:--" else paceTxt)
+            views.setTextViewText(R.id.zr_pace_u, call.getString("paceShort", ""))
+            views.setTextViewText(R.id.zr_pace_l, paceWord.uppercase())
             views.setChronometer(R.id.zr_time, SystemClock.elapsedRealtime() - elapsedSec * 1000L, null, running)
+            // botón redondo: pausa mientras corre, reanudar si está en pausa; toca igual que la acción de abajo
+            views.setImageViewResource(R.id.zr_btn, if (running) R.drawable.zc_ic_pause else R.drawable.zc_ic_play)
+            views.setOnClickPendingIntent(R.id.zr_btn, togglePi)
 
             // versión compacta (panel colapsado): cada dato con su unidad al lado
             val small = RemoteViews(context.packageName, R.layout.zc_notif_run_small)
@@ -79,12 +93,8 @@ class ZancadaRunNotificationPlugin : Plugin() {
             small.setTextViewText(R.id.zs_pace_l, call.getString("paceShort", ""))
             small.setChronometer(R.id.zs_time, SystemClock.elapsedRealtime() - elapsedSec * 1000L, null, running)
 
-            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
             val contentPi = PendingIntent.getActivity(context, 0, launch, flags)
-            val togglePi = PendingIntent.getBroadcast(
-                context, 1, Intent(ACTION_TOGGLE).setPackage(context.packageName), flags
-            )
 
             val notif = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_run)
