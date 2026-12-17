@@ -7,10 +7,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
-const excluded = [...String(cfg.ignoreCommand || '').matchAll(/':\(exclude\)([^']+)'/g)].map((m) => m[1]);
+const script = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'vercel-ignore.sh'), 'utf8');
+const excluded = [...script.matchAll(/':\(exclude\)([^']+)'/g)].map((m) => m[1]);
 
 test('ignoreCommand existe y usa git diff contra el commit anterior', () => {
-  assert.match(cfg.ignoreCommand, /git diff --quiet HEAD\^ HEAD -- \./);
+  assert.strictEqual(cfg.ignoreCommand, 'sh scripts/vercel-ignore.sh');
+  assert.ok(cfg.ignoreCommand.length <= 256, 'Vercel rechaza ignoreCommand de mas de 256 caracteres');
+  assert.match(script, /git diff --quiet HEAD\^ HEAD -- \./);
   assert.ok(excluded.length >= 5);
 });
 
@@ -29,7 +32,7 @@ test('todo lo que excluye esta en .vercelignore o es documentacion', () => {
 });
 
 test('ignoreCommand salta toda rama que no sea main (sin builds de preview)', () => {
-  assert.match(cfg.ignoreCommand, /^\[ "\$VERCEL_GIT_COMMIT_REF" != "main" \] \|\| /);
+  assert.match(script, /\[ "\$VERCEL_GIT_COMMIT_REF" != "main" \] && exit 0/);
   const { spawnSync } = require('node:child_process');
   const run = (ref) => spawnSync('sh', ['-c', cfg.ignoreCommand], { cwd: path.join(__dirname, '..'), env: { ...process.env, VERCEL_GIT_COMMIT_REF: ref } }).status;
   assert.strictEqual(run('mejora/cualquier-cosa'), 0, 'una rama distinta de main se salta (exit 0)');
