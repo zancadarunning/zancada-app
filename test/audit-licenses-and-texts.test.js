@@ -41,7 +41,7 @@ test('los mensajes automáticos con tiempos de una carrera (calibración de carr
 test('las imágenes para compartir de una carrera (los cuatro estilos) y la de marca personal llevan la atribución de Garmin', () => {
   const style = SRC.slice(SRC.indexOf('function buildShareStyleBlob'), SRC.indexOf('function buildShareStyleBlob') + 1500);
   assert.ok(style.includes('drawShareAttribution(ctx, W, H, attribution)'));
-  assert.ok(SRC.includes('runShareDateText(r), garminAttribution(r))'));
+  assert.ok(SRC.includes('drawShareAttribution(ctx, W, H, garminAttribution(r))'), 'las plantillas de una carrera llevan la atribución');
   const pr = SRC.slice(SRC.indexOf('function buildPRShareImageBlob'), SRC.indexOf('function buildPRShareImageBlob') + 6000);
   assert.ok(pr.includes('drawShareAttribution(ctx, W, H, garminAttribution(src))'));
 });
