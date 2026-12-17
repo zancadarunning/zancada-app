@@ -37,3 +37,17 @@ Después de `node ios-setup/aplicar-info-plist.js`, corre (desde `mobile/`, con 
     GEM_HOME=/opt/homebrew/Cellar/cocoapods/<version>/libexec ruby ios-setup/localizar-permisos.rb
 
 Los textos viven en `ios-setup/permisos/<idioma>.strings`. Es idempotente.
+
+## 4. Carrera en vivo en el iPhone (Live Activity)
+
+Muestra distancia, tiempo y ritmo en la pantalla bloqueada, en la Dynamic Island (o el notch, en los que no la tienen) y en el centro de notificaciones, igual que el aviso de Android. Funciona con iOS 16.2 o más; en versiones anteriores la app anda igual pero sin este aviso. No tiene botón de pausar (eso pide iOS 17).
+
+Desde `mobile/`, después de `npx cap add ios`, `node ios-setup/aplicar-info-plist.js` y `npx cap sync ios`:
+
+    GEM_HOME=/opt/homebrew/Cellar/cocoapods/<version>/libexec ruby ios-setup/live-activity/agregar-live-activity.rb
+
+Copia las fuentes (`ios-setup/live-activity/*.swift`), crea el target `RunLiveActivity` y lo incrusta en la app. Es idempotente. El JS no cambia: usa el mismo plugin `ZancadaRunNotification` que Android (`pushRunNotification` / `clearRunNotification` en `app.js`).
+
+Para instalarla en un iPhone real: Xcode → target RunLiveActivity → Signing → el mismo equipo que la app (la firma automática crea el identificador `org.zancada.app.RunLiveActivity`). En cada subida la versión y el número de compilación de la extensión deben ser iguales a los de la app. Para probar: empezar una carrera con la app abierta y bloquear el teléfono. Si no aparece, revisar Ajustes → Zancada → Actividades en vivo.
+
+Verificado el 2026-12-17: compila para simulador (app + extensión, `BUILD SUCCEEDED`) y la extensión queda embebida con `NSSupportsLiveActivities`. NO se vio en pantalla (el simulador de esa Mac estaba desactualizado) ni en un iPhone real.

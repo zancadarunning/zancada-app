@@ -18,6 +18,8 @@ const STRINGS = {
 };
 // La app esta pensada para ir en vertical (la barra de abajo tapa media pantalla en horizontal). Solo iPhone: el iPad conserva todas las orientaciones (Apple lo exige si no es pantalla completa).
 const IPHONE_ORIENTATIONS = ['UIInterfaceOrientationPortrait'];
+// Live Activity de la carrera (pantalla bloqueada / Dynamic Island): ver ios-setup/live-activity/. FrequentUpdates deja actualizar distancia y ritmo cada pocos segundos.
+const LIVE_ACTIVITY_KEYS = ['NSSupportsLiveActivities', 'NSSupportsLiveActivitiesFrequentUpdates'];
 const BACKGROUND_MODES = ['location', 'audio'];   // location: el GPS sigue con la pantalla apagada; audio: la voz del entrenador durante la carrera
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -27,6 +29,9 @@ function patchInfoPlist(xml) {
   const add = [];
   for (const [key, value] of Object.entries(STRINGS)) {
     if (!out.includes('<key>' + key + '</key>')) add.push('\t<key>' + key + '</key>\n\t<string>' + esc(value) + '</string>');
+  }
+  for (const key of LIVE_ACTIVITY_KEYS) {
+    if (!out.includes('<key>' + key + '</key>')) add.push('\t<key>' + key + '</key>\n\t<true/>');
   }
   if (!out.includes('<key>UIBackgroundModes</key>')) {
     add.push('\t<key>UIBackgroundModes</key>\n\t<array>\n' + BACKGROUND_MODES.map(m => '\t\t<string>' + m + '</string>').join('\n') + '\n\t</array>');
@@ -54,7 +59,7 @@ function patchInfoPlist(xml) {
   return out.slice(0, i) + add.join('\n') + '\n' + out.slice(i);
 }
 
-module.exports = { patchInfoPlist, STRINGS, BACKGROUND_MODES, IPHONE_ORIENTATIONS };
+module.exports = { patchInfoPlist, STRINGS, BACKGROUND_MODES, IPHONE_ORIENTATIONS, LIVE_ACTIVITY_KEYS };
 
 if (require.main === module) {
   const file = process.argv[2] || path.join(__dirname, '..', 'ios', 'App', 'App', 'Info.plist');
