@@ -4,6 +4,7 @@ docs
 test
 scripts/*
 !scripts/build-minify.js
+!scripts/vercel-ignore.sh
 scratch
 privado-zancada
 CLAUDE-SECURITY-*
