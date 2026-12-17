@@ -1,6 +1,6 @@
 // api/_lib/delete-code.js
 //
-// Código de confirmación por mail para borrar la cuenta o los datos de quien entra con Google o Apple. Las cuentas con contraseña la escriben de nuevo; estas no tienen
+// Código de confirmación por mail para borrar la cuenta o los datos de quien entra con Google o Apple y de quien tiene contraseña pero la olvidó ("¿Olvidaste tu contraseña?" en el diálogo de borrar). Normalmente las cuentas con contraseña la escriben de nuevo; las de Google/Apple no tienen
 // contraseña, y antes bastaba un token de sesión (robado o viejo) para borrar todo sin vuelta atrás. Ahora, si el ingreso no es reciente, el servidor manda un código de 6 dígitos
 // al mail verificado de la cuenta y lo exige al borrar. Se guarda solo su hash (sent_notifications, kind 'delete_code', period "vencimiento|hash"), vence a los 10 minutos y sirve una sola vez.
 // Intentos: tope diario por cuenta (el espacio es de un millón de códigos).
