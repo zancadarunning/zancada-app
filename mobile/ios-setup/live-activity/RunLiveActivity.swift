@@ -24,9 +24,31 @@ struct RunLiveActivityWidget: Widget {
                 .activitySystemActionForegroundColor(lime)
         } dynamicIsland: { context in
             DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ElapsedView(state: context.state)
+                            .font(.system(size: 32, weight: .semibold, design: .rounded))
+                            .foregroundColor(context.state.running ? .white : pausedGray)
+                        Text(context.state.timeLabel.uppercased())
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(1.2)
+                            .foregroundColor(mist)
+                    }
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    PauseControl(running: context.state.running)
+                }
+                DynamicIslandExpandedRegion(.center) {
+                    HStack(spacing: 6) {
+                        StatusMark(running: context.state.running)
+                        Text("ZANCADA")
+                            .font(.system(size: 11, weight: .semibold))
+                            .tracking(1.6)
+                            .foregroundColor(mist)
+                    }
+                }
                 DynamicIslandExpandedRegion(.bottom) {
-                    RunCardContent(state: context.state, timeSize: 38, statSize: 28)
-                        .padding(.top, 4)
+                    IslandStats(state: context.state)
                 }
             } compactLeading: {
                 StatusMark(running: context.state.running)
@@ -88,16 +110,9 @@ struct ElapsedView: View {
     }
 }
 
-private func statusText(running: Bool) -> String {
-    let lang = Locale.current.language.languageCode?.identifier ?? "es"
-    switch lang {
-    case "en": return running ? "Recording" : "Paused"
-    case "pt": return running ? "Gravando" : "Em pausa"
-    case "fr": return running ? "Enregistrement" : "En pause"
-    case "de": return running ? "Aufzeichnung" : "Pausiert"
-    case "it": return running ? "Registrazione" : "In pausa"
-    default: return running ? "Registrando" : "En pausa"
-    }
+private func statusText(_ state: ZancadaRunAttributes.ContentState) -> String {
+    if let t = state.statusText, !t.isEmpty { return t }   // la app manda el texto en su idioma
+    return state.running ? "Recording" : "Paused"
 }
 
 // "ZANCADA" a la izquierda con el punto de estado; el estado en gris a la derecha
@@ -113,23 +128,10 @@ struct HeaderView: View {
                 .tracking(1.6)
                 .foregroundColor(mist)
             Spacer(minLength: 0)
-            Text(statusText(running: state.running))
+            Text(statusText(state))
                 .font(.system(size: 12, weight: .regular))
                 .foregroundColor(mist)
         }
-    }
-}
-
-// Palabra "Distancia" en el idioma del teléfono (la app solo manda "KM"/"MI")
-private func distanceWord() -> String {
-    let lang = Locale.current.language.languageCode?.identifier ?? "es"
-    switch lang {
-    case "en": return "Distance"
-    case "pt": return "Distância"
-    case "fr": return "Distance"
-    case "de": return "Strecke"
-    case "it": return "Distanza"
-    default: return "Distancia"
     }
 }
 
@@ -146,7 +148,7 @@ struct PlayTriangle: Shape {
     }
 }
 
-// Círculo lima: pausa mientras corre, reanudar si está en pausa. Los dos íconos miden lo mismo (22 de alto) y quedan centrados en el círculo.
+// Círculo lima: pausa mientras corre, reanudar si está en pausa. Los dos íconos miden lo mismo (18 de alto) y quedan centrados en el círculo.
 // En iOS 17 o más funciona sin abrir la app; antes es solo indicador.
 @available(iOS 16.2, *)
 struct PauseButton: View {
@@ -156,18 +158,18 @@ struct PauseButton: View {
         ZStack {
             Circle().fill(lime)
             if running {
-                HStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 2).fill(Color.black).frame(width: 6, height: 22)
-                    RoundedRectangle(cornerRadius: 2).fill(Color.black).frame(width: 6, height: 22)
+                HStack(spacing: 5) {
+                    RoundedRectangle(cornerRadius: 2).fill(Color.black).frame(width: 5, height: 18)
+                    RoundedRectangle(cornerRadius: 2).fill(Color.black).frame(width: 5, height: 18)
                 }
             } else {
                 PlayTriangle()
                     .fill(Color.black)
-                    .frame(width: 19, height: 22)
+                    .frame(width: 16, height: 18)
                     .offset(x: 1.5)   // ajuste óptico: un triángulo centrado por su caja se ve corrido a la izquierda
             }
         }
-        .frame(width: 52, height: 52)
+        .frame(width: 44, height: 44)
     }
 }
 
@@ -195,7 +197,7 @@ struct StatBox: View {
     let color: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
                     .font(.system(size: size, weight: .semibold, design: .rounded))
@@ -204,7 +206,7 @@ struct StatBox: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(unit)
-                    .font(.system(size: max(12, size * 0.44), weight: .medium))
+                    .font(.system(size: max(12, size * 0.45), weight: .medium))
                     .foregroundColor(mist)
                     .lineLimit(1)
             }
@@ -216,13 +218,32 @@ struct StatBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.vertical, 8)
         .background(Color.white.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 }
 
-// ZANCADA arriba; debajo el tiempo con su etiqueta y el botón de pausa; abajo distancia y ritmo, cada uno con lo que significa
+// ZANCADA arriba; debajo el tiempo con su etiqueta y el botón de pausa; abajo distancia y ritmo, cada uno con lo que significa.
+// La pantalla bloqueada recorta todo lo que pase de 160 pt de alto: este bloque mide ~150.
+// Distancia y ritmo para la parte baja de la Dynamic Island
+@available(iOS 16.2, *)
+struct IslandStats: View {
+    let state: ZancadaRunAttributes.ContentState
+    private var color: Color { state.running ? lime : pausedGray }
+    private var pace: String {
+        let p = state.pace.trimmingCharacters(in: .whitespaces)
+        return (p.isEmpty || p.hasPrefix("-")) ? "--:--" : p
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            StatBox(value: state.dist, unit: state.distUnit.lowercased(), label: (state.distanceText ?? "Distance"), size: 24, color: color)
+            StatBox(value: pace, unit: "/" + state.distUnit.lowercased(), label: state.paceLabel.components(separatedBy: " /").first ?? state.paceLabel, size: 24, color: color)
+        }
+    }
+}
+
 @available(iOS 16.2, *)
 struct RunCardContent: View {
     let state: ZancadaRunAttributes.ContentState
@@ -239,12 +260,16 @@ struct RunCardContent: View {
         // "RITMO /KM" -> "RITMO"
         state.paceLabel.components(separatedBy: " /").first ?? state.paceLabel
     }
+    private var distanceWord: String {
+        if let d = state.distanceText, !d.isEmpty { return d }
+        return "Distance"
+    }
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 6) {
             HeaderView(state: state)
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     ElapsedView(state: state)
                         .font(.system(size: timeSize, weight: .semibold, design: .rounded))
                         .foregroundColor(state.running ? .white : pausedGray)
@@ -257,7 +282,7 @@ struct RunCardContent: View {
                 PauseControl(running: state.running)
             }
             HStack(spacing: 10) {
-                StatBox(value: state.dist, unit: unit, label: distanceWord(), size: statSize, color: color)
+                StatBox(value: state.dist, unit: unit, label: distanceWord, size: statSize, color: color)
                 StatBox(value: pace, unit: "/" + unit, label: paceWord, size: statSize, color: color)
             }
         }
@@ -269,9 +294,9 @@ struct LockScreenRunView: View {
     let state: ZancadaRunAttributes.ContentState
 
     var body: some View {
-        RunCardContent(state: state, timeSize: 44, statSize: 34)
-            .padding(.horizontal, 18)
-            .padding(.top, 14)
-            .padding(.bottom, 16)
+        RunCardContent(state: state, timeSize: 36, statSize: 28)
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 10)
     }
 }

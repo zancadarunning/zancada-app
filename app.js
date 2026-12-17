@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-17T23:30:00Z';
+const APP_VERSION = '2026-12-18T01:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -14826,6 +14826,8 @@ function pushRunNotification(force){
     paceLabel: t('run_pace_word') + ' /' + distUnit(),
     elapsedSec: Math.max(0, Math.round(tracker.elapsedSec)),
     running: active,
+    status: t(active ? 'live_recording' : 'live_paused'),   // iPhone: textos de la Live Activity en el idioma de la app
+    distanceName: t('live_distance'),
     toggleText: t(tracker.running ? 'run_pause' : 'run_resume')
   }).catch(() => {});
 }

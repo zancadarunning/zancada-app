@@ -14,6 +14,8 @@ struct ZancadaRunAttributes: ActivityAttributes {
         var elapsedSec: Int     // segundos grabados hasta `updatedAt`
         var running: Bool       // false = en pausa
         var updatedAt: Date
+        var statusText: String? // "Registrando" / "En pausa" (ya traducido por la app)
+        var distanceText: String? // "Distancia" (ya traducido por la app)
     }
 
     var title: String           // "Zancada · Registrando tu carrera"

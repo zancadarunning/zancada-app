@@ -32,7 +32,9 @@ public class ZancadaRunNotificationPlugin: CAPPlugin, CAPBridgedPlugin {
                 timeLabel: call.getString("timeLabel") ?? "",
                 elapsedSec: call.getInt("elapsedSec") ?? 0,
                 running: call.getBool("running") ?? true,
-                updatedAt: Date()
+                updatedAt: Date(),
+                statusText: call.getString("status"),
+                distanceText: call.getString("distanceName")
             )
             RunActivityController.shared.update(title: title, state: state)
         }
