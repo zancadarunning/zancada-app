@@ -82,10 +82,11 @@ test('Health Connect: al cargar carreras nuevas muestra el cartel "Cargamos N en
   assert.ok(toasts.some(m => /2 entrenamientos nuevos desde Health Connect/.test(m)), JSON.stringify(toasts));
 });
 
-test('compartir actividad: los cuatro estilos transparentes (a, d, f, k), con o sin ruta', () => {
+test('compartir actividad: una carrera ofrece sticker, tarjeta, (ruta si la tiene) y franja; Tendencias los cuatro estilos a, d, f, k', () => {
   const app = loadApp();
-  assert.equal(JSON.stringify(app.shareTemplatesFor({ points: [] })), JSON.stringify(['a', 'd', 'f', 'k']));
-  assert.equal(JSON.stringify(app.shareTemplatesFor({ points: [{ lat: 1, lon: 1 }, { lat: 1.1, lon: 1.1 }] })), JSON.stringify(['a', 'd', 'f', 'k']));
+  assert.equal(JSON.stringify(app.shareTemplatesFor({ points: [] })), JSON.stringify(['sticker', 'card', 'strip']));
+  assert.equal(JSON.stringify(app.shareTemplatesFor({ points: [{ lat: 1, lon: 1 }, { lat: 1.1, lon: 1.1 }] })), JSON.stringify(['sticker', 'card', 'route', 'strip']));
+  assert.equal(JSON.stringify(app.shareTemplatesFor(null)), JSON.stringify(['a', 'd', 'f', 'k']));
 });
 
 test('Zonda: las notas no se repiten, caben 20 y una nota de salud no se pierde con unas pocas llamadas seguidas', () => {

@@ -7,7 +7,7 @@ const { loadApp } = require('./support/load-app');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').split(String.fromCharCode(13)).join('');
 const APP = read('app.js');
 
-test('la hoja ofrece los mismos cuatro estilos para una carrera y para Tendencias, y cada uno tiene nombre en los 6 idiomas', () => {
+test('Tendencias ofrece cuatro estilos y cada uno tiene nombre en los 6 idiomas', () => {
   assert.ok(APP.includes("const SHARE_STYLE_KEYS = ['a', 'd', 'f', 'k'];"));
   assert.ok(APP.includes('openShareSheet(null, {km: fmtDist(tot.km, tot.km < 100 ? 1 : 0), dateText: trendPeriodShareText(range)})'));
   assert.ok(APP.includes('? (k => buildShareStyleBlob(k, trend.km, distUnit().toUpperCase(), trend.dateText, \'\'))'));
@@ -74,5 +74,16 @@ test('el dibujo se ejecuta con un contexto de canvas falso y escribe la marca, l
     assert.ok(/ZANCADA/.test(todo), estilo + ' lleva la marca');
     assert.ok(/50,3|50/.test(todo), estilo + ' lleva los km');
     assert.ok(/6 NOV/.test(todo), estilo + ' lleva la fecha');
+  }
+});
+
+test('una carrera vuelve a usar las plantillas de siempre (sticker, tarjeta, ruta, franja) y Tendencias los cuatro estilos nuevos', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /\['sticker', 'card', 'route', 'strip'\]/);
+  assert.match(app, /if\(!r\) return SHARE_STYLE_KEYS\.slice\(\)/);
+  assert.match(app, /function buildShareImageBlob\(r\)/);
+  for (const k of ['sticker', 'card', 'route', 'strip']) {
+    for (const l of ['es', 'en', 'pt', 'fr', 'de', 'it']) assert.ok(fs.readFileSync(path.join(__dirname, '..', 'locales', l + '.js'), 'utf8').includes('share_tpl_' + k), l + ' ' + k);
   }
 });

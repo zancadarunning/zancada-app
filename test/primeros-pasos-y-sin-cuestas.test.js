@@ -196,9 +196,9 @@ test('carga más liviana: el ícono de iPhone es un archivo (no 31 KB incrustado
   }
 });
 
-test('imagen para compartir: ya no lleva el tiempo (solo ZANCADA, kilómetros y fecha)', () => {
-  assert.ok(!SRC.includes('function shareStatsOf(r){'));
-  assert.ok(!SRC.includes("[fmtTime(r.durationSec).replace(/^00:/, ''), t('run_time').toUpperCase()],"));
+test('imagen de Tendencias: los cuatro estilos nuevos no llevan tiempo (solo ZANCADA, kilómetros y fecha)', () => {
+  const st = SRC.slice(SRC.indexOf('function drawShareStyle'), SRC.indexOf('function drawShareStyle') + 3000);
+  assert.ok(!st.includes('durationSec') && !st.includes("t('run_time')"));
 });
 
 test('los textos nuevos existen en los 6 idiomas', () => {
