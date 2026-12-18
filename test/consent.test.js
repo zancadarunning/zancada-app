@@ -15,7 +15,7 @@ function setup() {
   app.document.getElementById = id => { if (!reg.has(id)) reg.set(id, realGet(id)); return reg.get(id); };
   return { app, el: id => app.document.getElementById(id) };
 }
-const FULL = { v: 2, at: '2026-11-02T00:00:00Z', age16: true, health: true, ai: true, terms: true };
+const FULL = { v: 3, at: '2026-11-02T00:00:00Z', age16: true, health: true, ai: true, terms: true };
 
 test('hasConsent: exige versión vigente, 16+, salud y Términos; la IA es opcional pero tiene que estar respondida', () => {
   const { app } = setup();
@@ -28,7 +28,8 @@ test('hasConsent: exige versión vigente, 16+, salud y Términos; la IA es opcio
     app.state.consent = Object.assign({}, FULL); delete app.state.consent[k]; assert.equal(app.hasConsent(), false, 'sin ' + k);
   }
   app.state.consent = Object.assign({}, FULL, { v: 1 }); assert.equal(app.hasConsent(), false, 'versión 1 (antes de separar IA y Términos): se vuelve a pedir');
-  app.state.consent = { v: 2, age16: 'true', health: 'true', ai: 'true', terms: 'true' }; assert.equal(app.hasConsent(), false, 'tiene que ser true de verdad');
+  app.state.consent = Object.assign({}, FULL, { v: 2 }); assert.equal(app.hasConsent(), false, 'versión 2 (antes de pedir la autorización de padres o tutores a menores de 18): se vuelve a pedir');
+  app.state.consent = { v: 3, age16: 'true', health: 'true', ai: 'true', terms: 'true' }; assert.equal(app.hasConsent(), false, 'tiene que ser true de verdad');
 });
 
 test('ensureConsent: si ya aceptó no muestra nada; si no, muestra la pantalla y espera; "Aceptar todo" tilda los cuatro', async () => {
@@ -62,7 +63,7 @@ test('ensureConsent: si ya aceptó no muestra nada; si no, muestra la pantalla y
   app.acceptConsent();
   assert.equal(await p, true);
   const c = app.state.consent;
-  assert.equal(c.v, 2); assert.equal(c.age16, true); assert.equal(c.health, true); assert.equal(c.ai, true); assert.equal(c.terms, true);
+  assert.equal(c.v, 3); assert.equal(c.age16, true); assert.equal(c.health, true); assert.equal(c.ai, true); assert.equal(c.terms, true);
   assert.ok(!Number.isNaN(Date.parse(c.at)));
   assert.equal(el('consent-modal').style.display, 'none');
   assert.equal(app.hasConsent(), true);
