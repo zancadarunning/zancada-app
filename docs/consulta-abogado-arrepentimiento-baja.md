@@ -42,3 +42,11 @@ Preparado el 2026-12-18/19. Lo marcado **[NORMA]** es texto que se leyó en una 
 - Mostramos antes de registrar los pasos por menú de cada tienda y la advertencia de las 48 h de Google y de las 24 h de Apple en prueba gratis.
 - El correo trae el código, la fecha, los pasos por menú y el enlace, el horario de atención y el correo.
 - Aviso al titular por cada pedido (con código, plataforma e idioma) para que haya constancia.
+
+## Decisiones tomadas (2026-12-19, el titular delegó: "toma lo mejor")
+
+1. **Reembolsos de Google pasadas las 48 h:** se atienden **a mano en Play Console, caso por caso**, cuando la persona escriba a info@zancada.org con su código dentro de los 10 días (el correo y la hoja ya lo dicen). No se construye la cancelación por API ahora: no hay cobro activo, exige una cuenta de servicio y no resuelve iPhone. Se revisa con el abogado (preguntas 1 y 2); si dice que la baja debe cortar el cobro, se construye para Android antes de cobrar.
+2. **Ubicación del botón:** no se toca Inicio (el titular ya rechazó reestructurarlo). Se queda en Ajustes, inicio de sesión y pantalla de pago hasta que el abogado responda la pregunta 5.
+3. **Enlace a Defensa del Consumidor:** se mantiene en Acerca de (barato y sin riesgo).
+4. **Conservación:** se conservan los pedidos y correos **5 años**, con lo mínimo (código, fecha, tipo, estado), salvo que el abogado indique otro plazo.
+5. **Antes de cobrar:** inscripción en ARCA y CUIT visible (paso del titular), y probar con una compra real el reembolso de Google y los correos.
