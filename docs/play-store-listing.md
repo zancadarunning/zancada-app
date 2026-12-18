@@ -26,7 +26,7 @@ Textos listos para pegar en Play Console → Presencia en la tienda. Escritos el
 | Sitio web | `https://www.zancada.org` |
 | Política de privacidad | `https://www.zancada.org/privacy.html` |
 | URL para borrar la cuenta | `https://www.zancada.org/eliminar-cuenta.html` |
-| Público objetivo | 16 años o más (no dirigida a menores de 16) |
+| Público objetivo | 16 años o más (no dirigida a menores de 16). De 16 a 17 años solo con autorización de padres o tutores legales (confirmado con el abogado el 2026-12-18) |
 | Anuncios | No contiene anuncios |
 
 ## Español (es-419, idioma principal)

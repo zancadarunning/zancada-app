@@ -9,7 +9,7 @@ Estado a 2026-10-21. Público: sin claves. Este archivo resume; el detalle está
 - Confirmar la contraseña antes de borrar la cuenta o los datos; sesión reciente exigida en el servidor.
 - Rechazo de cuentas sin correo confirmado para usar la IA.
 - Errores genéricos al cliente (sin detalles internos), sin enumeración de usuarios.
-- Edad mínima (16+) y consentimiento explícito para datos de salud, guardado con fecha y versión.
+- Edad mínima (16+), autorización de padres o tutores para menores de 18, y consentimiento explícito para datos de salud, guardado con fecha y versión.
 - Sin verificación en dos pasos de la app (se quitó el 2026-10-21). **Planeado para el lanzamiento:** ingreso con datos biométricos (huella / rostro) en el celular.
 
 **Servidor**
