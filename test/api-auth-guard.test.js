@@ -24,7 +24,8 @@ const PUBLIC = {
   'suunto-webhook.js': /signatureMatches/,        // avisos de Suunto: firma HMAC del cuerpo
   'revenuecat-webhook.js': /REVENUECAT_WEBHOOK_SECRET/,   // avisos de RevenueCat (el plan de pago): secreto en el header Authorization, tiempo constante
   'resend-webhook.js': /verifySignature/,         // avisos de Resend (rebotes): firma Svix del cuerpo con RESEND_WEBHOOK_SECRET
-  'health.js': /status: 'ok'/                      // chequeo de vida para el monitoreo: sin datos y sin tocar la base
+  'health.js': /status: 'ok'/,                     // chequeo de vida para el monitoreo: sin datos y sin tocar la base
+  'app-version.js': /const CONFIG = \{/            // versión mínima de la app nativa: público, sin datos de nadie ni base
 };
 const SESSION = /verifyUser\(/;
 const CRON = /requireCronSecret\(/;

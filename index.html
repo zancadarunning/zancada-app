@@ -377,6 +377,18 @@
     overflow-y:auto; display:none; padding:calc(28px + var(--safe-top)) 24px calc(28px + var(--safe-bottom));}
   /* Al bajar, el contenido de una hoja pasaba por debajo del reloj/batería del teléfono y se pisaba con ellos: una franja del color de la hoja, pegada arriba, lo tapa */
   .overlay{--ov-px:24px;}
+  .upd-backdrop{position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.6); display:none; align-items:flex-end; justify-content:center;}
+  .upd-panel{width:100%; max-width:480px; background:var(--asphalt-2); border-radius:24px 24px 0 0; padding:12px 24px calc(24px + var(--safe-bottom)); text-align:center; animation:updUp .3s var(--ease-out) backwards;}
+  .upd-grab{width:38px; height:4px; border-radius:2px; background:var(--asphalt-4); margin:0 auto 20px;}
+  .upd-icon{width:68px; height:68px; border-radius:18px; display:block; margin:0 auto 14px;}
+  .upd-title{margin:0; font-size:30px; line-height:1; color:var(--chalk); font-weight:400;}
+  .upd-ver{margin:6px 0 12px; font-size:12px; color:var(--mist);}
+  .upd-body{margin:0 0 20px; font-size:14px; line-height:1.5; color:var(--mist);}
+  .upd-cta{width:100%; min-height:52px; font-size:16px;}
+  .upd-later{display:block; width:100%; margin-top:6px; padding:14px 0 4px; background:none; border:0; color:var(--hivis-text); font-size:15px; font-weight:600; cursor:pointer;}
+  @keyframes updUp{from{transform:translateY(40px); opacity:0;} to{transform:none; opacity:1;}}
+  @media (prefers-reduced-motion:reduce){ .upd-panel{animation:none;} }
+
   .perfil-stats{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:0 0 16px;}
   .perfil-stat{background:var(--asphalt-2); border-radius:var(--radius-sm); padding:10px 6px; text-align:center;}
   .shoe-sum{grid-template-columns:1fr 1fr; margin:0 0 12px;} .shoe-sum .perfil-stat{background:var(--asphalt-3);} .shoe-sum .perfil-stat .n.txt{font-family:inherit; font-size:16px; font-weight:700; line-height:1.2; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -5532,6 +5544,17 @@ body{overflow-wrap:break-word;}
     <button class="btn btn-primary" style="width:100%; margin-top:28px;" data-on-click="closePainInfo()" data-i18n="hist_info_ok"></button>
   </div>
 
+  <div class="upd-backdrop" id="update-sheet" style="display:none" role="dialog" aria-modal="true" aria-labelledby="update-title">
+    <div class="upd-panel">
+      <div class="upd-grab" id="update-grab" aria-hidden="true"></div>
+      <img class="upd-icon" src="/icon-192.png" width="68" height="68" alt="">
+      <h2 class="upd-title display" id="update-title"></h2>
+      <p class="upd-ver" id="update-version"></p>
+      <p class="upd-body" id="update-body"></p>
+      <button type="button" class="btn btn-primary upd-cta" id="update-now-btn" data-on-click="updateNow()"></button>
+      <button type="button" class="upd-later" id="update-later-btn" data-on-click="updateLater()"></button>
+    </div>
+  </div>
   <div class="overlay" id="consent-modal" style="display:none; z-index:70; overflow-y:auto;" role="dialog" aria-modal="true" aria-labelledby="consent-title">
     <div class="cs-panel" id="consent-main">
       <div class="cs-head">
@@ -5892,6 +5915,7 @@ body{overflow-wrap:break-word;}
     <div class="card">
       <h3 data-i18n="perfil_about"></h3>
       <p class="muted mono" id="app-version-text" style="margin-top:6px; font-size:11px;"></p>
+      <button type="button" class="btn btn-gray btn-sm" id="update-check-btn" style="display:none; margin-top:10px; width:100%;" data-on-click="checkUpdateManually()" data-i18n="update_check_btn"></button>
       <p class="muted" style="margin-top:8px;" data-i18n="perfil_data_note"></p>
       <div class="set-list">
         <a class="set-row" href="/privacy.html" target="_blank" rel="noopener"><span data-i18n="legal_privacy_link"></span><span class="icon-sq set-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></a>
