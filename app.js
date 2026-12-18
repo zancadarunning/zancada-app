@@ -2100,6 +2100,180 @@ function fillConsentTerms(){
     }
   });
 }
+/* ===== Aviso de versión nueva (app nativa) =====
+   Hoja inferior que avisa que hay una versión en Google Play / la App Store.
+   - Opcional: tiene "Ahora no" (se vuelve a ofrecer a los 3 días, y como mucho una vez por día).
+   - Obligatoria: sin "Ahora no"; la decide api/app-version.js (versión mínima) o la prioridad que Google le ponga a la versión.
+   Reglas: nunca interrumpe una carrera, el consentimiento ni el alta; si la consulta falla, no muestra nada (nunca bloquea por un error).
+   El plugin es @capawesome/capacitor-app-update (en Android usa las actualizaciones dentro de la app de Google Play; en iPhone abre la App Store). */
+const UPDATE_SNOOZE_MS = 3 * 24 * 3600 * 1000, UPDATE_ONCE_PER_MS = 20 * 3600 * 1000;
+let updatePromptCtx = { kind: 'none', platform: '', info: null, appId: '' };
+let updateCfgCache = null, updateChecking = false, updateRetryLeft = 0, updateFlexListener = null;
+function compareVersions(a, b){
+  const pa = String(a == null ? '0' : a).split('.').map(n => parseInt(n, 10) || 0), pb = String(b == null ? '0' : b).split('.').map(n => parseInt(n, 10) || 0);
+  for(let i = 0; i < Math.max(pa.length, pb.length); i++){ const x = pa[i] || 0, y = pb[i] || 0; if(x !== y) return x < y ? -1 : 1; }
+  return 0;
+}
+/* Decide qué mostrar. o: {platform:'android'|'ios', info:AppUpdateInfo del plugin, cfg: respuesta de /api/app-version}. Devuelve {kind:'none'|'optional'|'mandatory', version}. */
+function decideUpdatePrompt(o){
+  const none = { kind: 'none', version: '' };
+  if(!o || !o.info) return none;
+  const info = o.info, cfg = (o.cfg && o.cfg[o.platform]) || {}, available = info.updateAvailability === 2;
+  if(o.platform === 'android'){
+    const build = Number(info.currentVersionCode); if(!isFinite(build) || build <= 0) return none;
+    const min = Number(cfg.min) || 0, prio = Number(info.updatePriority) || 0;
+    if((min && build < min) || (available && prio >= 5)) return { kind: 'mandatory', version: cfg.latestName || '' };
+    if(available) return { kind: 'optional', version: cfg.latestName || '' };
+    return none;
+  }
+  if(o.platform === 'ios'){
+    const name = info.currentVersionName; if(!name) return none;
+    if(cfg.min && String(cfg.min) !== '0' && compareVersions(name, cfg.min) < 0) return { kind: 'mandatory', version: info.availableVersionName || '' };
+    if(available) return { kind: 'optional', version: info.availableVersionName || '' };
+  }
+  return none;
+}
+function updateIsNative(){ return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
+function updatePlugin(){ return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AppUpdate) || null; }
+/* Nunca durante una carrera, ni sin sesión/alta terminada, ni con el consentimiento o el alta abiertos. */
+function canShowUpdatePrompt(){
+  try{
+    if(typeof tracker !== 'undefined' && tracker && tracker.running) return false;
+    if(document.body.classList.contains('exercising')) return false;
+    if(!state || !state.onboarded) return false;
+    if(typeof hasConsent === 'function' && !hasConsent()) return false;
+    const cm = document.getElementById('consent-modal'); if(cm && cm.style.display && cm.style.display !== 'none') return false;
+    const sheet = document.getElementById('update-sheet'); if(sheet && sheet.style.display !== 'none') return false;
+    return true;
+  }catch(e){ return false; }
+}
+function updateStore(k, v){ try{ if(v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){} return null; }
+async function fetchUpdateConfig(){
+  if(updateCfgCache && Date.now() - updateCfgCache.at < 30 * 60 * 1000) return updateCfgCache.cfg;
+  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const to = ctl ? setTimeout(() => ctl.abort(), 8000) : null;
+  try{
+    const r = await fetch(apiUrl('/api/app-version'), ctl ? { signal: ctl.signal } : undefined);
+    if(!r.ok) return null;
+    const cfg = await r.json(); updateCfgCache = { at: Date.now(), cfg }; return cfg;
+  }catch(e){ return null; }
+  finally{ if(to) clearTimeout(to); }
+}
+/* opts.manual: lo pidió la persona desde Perfil (ignora el "Ahora no" y el límite de una vez por día; avisa si está al día). */
+async function checkForAppUpdate(opts){
+  const manual = !!(opts && opts.manual);
+  if(!updateIsNative() || updateChecking) return;
+  const plugin = updatePlugin(); if(!plugin){ if(manual) showToast(t('update_uptodate'), 'success'); return; }
+  updateChecking = true;
+  try{
+    const platform = window.Capacitor.getPlatform();
+    const [cfg, info] = await Promise.all([fetchUpdateConfig(), plugin.getAppUpdateInfo().catch(() => null)]);
+    const d = decideUpdatePrompt({ platform, info, cfg });
+    if(d.kind === 'none'){ if(manual) showToast(t('update_uptodate'), 'success'); return; }
+    if(d.kind === 'optional' && !manual){
+      const snooze = (() => { try{ return JSON.parse(updateStore('zancada_upd_snooze') || 'null'); }catch(e){ return null; } })();
+      if(snooze && snooze.until > Date.now()) return;
+      const last = Number(updateStore('zancada_upd_last')) || 0;
+      if(Date.now() - last < UPDATE_ONCE_PER_MS) return;
+    }
+    if(!canShowUpdatePrompt()){
+      // ahora no es buen momento (carrera, alta, consentimiento): se reintenta en un rato, unas pocas veces
+      if(updateRetryLeft < 12){ updateRetryLeft++; setTimeout(() => checkForAppUpdate(opts), 60 * 1000); }
+      return;
+    }
+    updateRetryLeft = 0;
+    const cfgPlat = (cfg && cfg[platform]) || {};
+    updatePromptCtx = { kind: d.kind, platform, info, appId: cfgPlat.appId || '' };
+    if(d.kind === 'optional') updateStore('zancada_upd_last', String(Date.now()));
+    showUpdatePrompt({ version: d.version, mandatory: d.kind === 'mandatory' });
+  }catch(e){ /* sin aviso: ante cualquier error la app sigue como siempre */ }
+  finally{ updateChecking = false; }
+}
+function checkUpdateManually(){ checkForAppUpdate({ manual: true }); }
+function showUpdatePrompt(opts){
+  const o = opts || {};
+  const sheet = document.getElementById('update-sheet'); if(!sheet) return;
+  const must = !!o.mandatory;
+  updatePromptCtx.mandatory = must;
+  document.getElementById('update-title').textContent = t(must ? 'update_title_must' : 'update_title');
+  document.getElementById('update-body').textContent = t(must ? 'update_body_must' : 'update_body');
+  const verEl = document.getElementById('update-version');
+  verEl.textContent = o.version ? t('update_version', { v: o.version }) : ''; verEl.style.display = o.version ? '' : 'none';
+  const cta = document.getElementById('update-now-btn'); cta.textContent = t('update_cta'); cta.disabled = false; cta.dataset.mode = '';
+  const later = document.getElementById('update-later-btn');
+  later.textContent = t('update_later'); later.style.display = must ? 'none' : '';
+  sheet.style.display = 'flex';
+  try{ cta.focus(); }catch(e){}
+}
+function hideUpdatePrompt(){
+  const sheet = document.getElementById('update-sheet'); if(sheet) sheet.style.display = 'none';
+  if(updateFlexListener){ try{ updateFlexListener.remove(); }catch(e){} updateFlexListener = null; }
+}
+function updateLater(){
+  if(updatePromptCtx.mandatory) return;
+  updateStore('zancada_upd_snooze', JSON.stringify({ until: Date.now() + UPDATE_SNOOZE_MS }));
+  hideUpdatePrompt();
+}
+async function updateNow(){
+  const cta = document.getElementById('update-now-btn');
+  const plugin = updatePlugin(), ctx = updatePromptCtx || {};
+  const openStore = async () => {
+    try{
+      if(plugin && ctx.platform === 'ios' && ctx.appId) await plugin.openAppStore({ appId: ctx.appId });
+      else if(plugin) await plugin.openAppStore();
+    }catch(e){}
+  };
+  if(!plugin){ return; }
+  try{
+    if(cta && cta.dataset.mode === 'restart'){ await plugin.completeFlexibleUpdate(); return; }
+    if(ctx.platform === 'android'){
+      const info = ctx.info || {};
+      if(ctx.mandatory){
+        if(info.updateAvailability === 2 && info.immediateUpdateAllowed){ await plugin.performImmediateUpdate(); return; }
+        await openStore(); return;
+      }
+      if(info.updateAvailability === 2 && info.flexibleUpdateAllowed){
+        const r = await plugin.startFlexibleUpdate();
+        if(r && r.code === 0){
+          cta.disabled = true; cta.textContent = t('update_downloading');
+          updateFlexListener = await plugin.addListener('onFlexibleUpdateStateChange', st => {
+            if(st && st.installStatus === 11){ cta.disabled = false; cta.dataset.mode = 'restart'; cta.textContent = t('update_restart'); }
+            else if(st && (st.installStatus === 5 || st.installStatus === 6)){ cta.disabled = false; cta.dataset.mode = ''; cta.textContent = t('update_cta'); }
+          });
+        }
+        return;
+      }
+      await openStore(); return;
+    }
+    await openStore();
+    if(!ctx.mandatory) hideUpdatePrompt();
+  }catch(e){
+    if(cta){ cta.disabled = false; cta.dataset.mode = ''; cta.textContent = t('update_cta'); }
+    await openStore();
+  }
+}
+(function wireUpdatePrompt(){
+  try{
+    const sheet = document.getElementById('update-sheet');
+    if(sheet){
+      sheet.addEventListener('keydown', ev => {
+        if(ev.key === 'Escape' && !updatePromptCtx.mandatory){ ev.preventDefault(); updateLater(); return; }
+        if(ev.key !== 'Tab') return;
+        const btns = Array.from(sheet.querySelectorAll('button')).filter(b => b.style.display !== 'none' && !b.disabled);
+        if(!btns.length) return;
+        const first = btns[0], last = btns[btns.length - 1];
+        if(ev.shiftKey && document.activeElement === first){ ev.preventDefault(); last.focus(); }
+        else if(!ev.shiftKey && document.activeElement === last){ ev.preventDefault(); first.focus(); }
+      });
+    }
+    if(updateIsNative()){
+      const btn = document.getElementById('update-check-btn'); if(btn) btn.style.display = '';
+      setTimeout(() => checkForAppUpdate(), 6000);
+      const AppPlugin = window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+      if(AppPlugin && AppPlugin.addListener) AppPlugin.addListener('appStateChange', st => { if(st && st.isActive) setTimeout(() => checkForAppUpdate(), 1500); });
+    }
+  }catch(e){}
+})();
 function showConsentInfo(show){
   const main = document.getElementById('consent-main'), info = document.getElementById('consent-info');
   if(main) main.style.display = show ? 'none' : 'flex';
@@ -3150,6 +3324,8 @@ async function finishPendingProviderLink(){
       // Botón atrás de Android: en pleno ejercicio NO cierra la app (se perdería la carrera en curso, y con la barra de abajo escondida es lo primero que se toca para "salir"): la manda a segundo plano y la carrera sigue.
       // Fuera de un ejercicio hace lo mismo que Capacitor por defecto: volver en el historial (cierra overlays, ver popstate más arriba) o cerrar la app.
       AppPlugin.addListener('backButton', ev => {
+        const updSheet = document.getElementById('update-sheet');
+        if(updSheet && updSheet.style.display !== 'none'){ if(!updatePromptCtx.mandatory) updateLater(); return; }   // aviso de versión nueva: Atrás lo cierra si es opcional y no hace nada si es obligatoria
         let exercising = false;
         try{ exercising = document.body.classList.contains('exercising'); }catch(e){}
         if(exercising){ if(typeof AppPlugin.minimizeApp === 'function') AppPlugin.minimizeApp(); return; }
@@ -13622,6 +13798,7 @@ function updateCredits(){
   // diagnosticando bugs ya arreglados en una versión que el celular no había tomado.
   const versionEl = document.getElementById('app-version-text');
   if(versionEl) versionEl.textContent = appVersionLabel();
+  if(versionEl && updateIsNative() && updatePlugin()){ updatePlugin().getAppUpdateInfo().then(i => { if(i && i.currentVersionName) versionEl.textContent = i.currentVersionName + ' · ' + appVersionLabel(); }).catch(() => {}); }   // versión de la tienda (1.0.34) además de la del código
   // En la app instalada se muestra SOLO el número de versión de la tienda (p. ej. v1.0.4), que es el que se cita al hablar de "la versión" (decisión del dueño, 2026-11-20: sin fecha ni paréntesis). En la web se sigue mostrando la fecha y hora del build, que sirve para saber qué código tiene cargado alguien.
   try{
     const AppPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
