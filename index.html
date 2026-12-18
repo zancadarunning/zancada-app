@@ -5545,6 +5545,24 @@ body{overflow-wrap:break-word;}
     <button class="btn btn-primary" style="width:100%; margin-top:28px;" data-on-click="closePainInfo()" data-i18n="hist_info_ok"></button>
   </div>
 
+  <div class="upd-backdrop" id="withdraw-sheet" style="display:none; z-index:95;" role="dialog" aria-modal="true" aria-labelledby="withdraw-title">
+    <div class="upd-panel" tabindex="-1">
+      <div class="upd-grab" aria-hidden="true"></div>
+      <h2 class="upd-title display" id="withdraw-title"></h2>
+      <p class="upd-body" id="withdraw-body" style="margin-top:12px;"></p>
+      <div id="withdraw-result" style="display:none;">
+        <p class="upd-ver" id="withdraw-code-label" style="margin:0;"></p>
+        <p class="display" id="withdraw-code" style="margin:4px 0 8px; font-size:34px; letter-spacing:.06em; color:var(--chalk); user-select:all;"></p>
+        <p class="upd-body" id="withdraw-sent" style="margin-bottom:14px;"></p>
+        <a class="btn btn-gray" id="withdraw-store-btn" style="display:none; width:100%; text-align:center; margin-bottom:8px;" target="_blank" rel="noopener"></a>
+        <a class="btn btn-gray" id="withdraw-apple-btn" style="display:none; width:100%; text-align:center;" href="https://reportaproblem.apple.com" target="_blank" rel="noopener"></a>
+      </div>
+      <p class="upd-ver" id="withdraw-error" role="alert" style="display:none; color:var(--danger);"></p>
+      <button type="button" class="btn btn-primary upd-cta" id="withdraw-go-btn" data-on-click="submitWithdrawal()"></button>
+      <button type="button" class="upd-later" id="withdraw-close-btn" data-on-click="closeWithdrawal()"></button>
+      <p class="upd-ver" id="withdraw-hours" style="margin-top:10px;"></p>
+    </div>
+  </div>
   <div class="upd-backdrop" id="update-sheet" style="display:none" role="dialog" aria-modal="true" aria-labelledby="update-title">
     <div class="upd-panel" tabindex="-1">
       <div class="upd-grab" id="update-grab" aria-hidden="true"></div>
@@ -5921,7 +5939,8 @@ body{overflow-wrap:break-word;}
       <div class="set-list">
         <a class="set-row" href="/privacy.html" target="_blank" rel="noopener"><span data-i18n="legal_privacy_link"></span><span class="icon-sq set-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></a>
         <a class="set-row" href="/terms.html" target="_blank" rel="noopener"><span data-i18n="legal_terms_link"></span><span class="icon-sq set-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></a>
-        <a class="set-row" href="/arrepentimiento.html" target="_blank" rel="noopener"><span data-i18n="legal_withdraw_link"></span><span class="icon-sq set-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></a>
+        <button type="button" class="set-row" data-on-click="openWithdrawal('arrepentimiento')"><span data-i18n="legal_withdraw_link"></span><span class="icon-sq set-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></button>
+        <button type="button" class="set-row" data-on-click="openWithdrawal('baja')"><span data-i18n="withdraw_baja_link"></span><span class="icon-sq set-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></button>
         <a class="set-row" href="https://autogestion.produccion.gob.ar/consumidores" target="_blank" rel="noopener"><span data-i18n="legal_consumer_link"></span><span class="icon-sq set-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></a>
         <a class="set-row" href="mailto:info@zancada.org"><span data-i18n="perfil_support_link"></span><span class="icon-sq set-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></a>
         <button type="button" class="set-row" data-on-click="startTour()"><span data-i18n="tour_replay"></span><span class="icon-sq set-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></button>

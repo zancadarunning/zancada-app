@@ -15,7 +15,7 @@ const os = require('os');
 // Toda tabla nueva tiene que quedar en una de estas tres listas (lo controla test/respaldo-tablas.test.js): si no, se pierde sin que nadie se entere.
 const TABLES = [
   'app_state', 'run_tracks', 'entitlements', 'push_subscriptions', 'known_devices',
-  'chat_usage', 'sent_notifications', 'sync_cooldowns'
+  'chat_usage', 'sent_notifications', 'sync_cooldowns', 'withdrawal_requests'
 ];
 const TOKEN_TABLES = ['strava_connections', 'polar_connections', 'wahoo_connections', 'coros_connections', 'huawei_connections', 'suunto_connections', 'garmin_connections'];
 // No se copian a propósito: usage_alert_state solo recuerda qué avisos de consumo ya se mandaron, y zonda_costs es el registro de
@@ -27,7 +27,7 @@ const ESSENTIAL_TABLES = ['app_state', 'run_tracks'];   // run_tracks tiene el r
 // Orden para paginar: la clave primaria completa. Ordenando solo por user_id, con más de una página las filas de una misma persona podrían repetirse o faltar.
 const ORDER = {
   run_tracks: 'user_id,run_id', known_devices: 'user_id,device_hash', push_subscriptions: 'user_id,device_id',
-  chat_usage: 'user_id,usage_date', sent_notifications: 'user_id,kind,period', sync_cooldowns: 'user_id,provider'
+  chat_usage: 'user_id,usage_date', sent_notifications: 'user_id,kind,period', sync_cooldowns: 'user_id,provider', withdrawal_requests: 'code'
 };
 
 function loadDotEnv() {

@@ -30,6 +30,9 @@
   a{color:var(--ink); text-decoration:underline; text-underline-offset:2px;}
   .box{border:1px solid var(--ink); padding:16px 20px; margin:18px 0;}
   .box p{margin:0; color:var(--ink);}
+  .wform{margin:16px 0 10px;} .wform label{display:block; font-size:14px; color:var(--ink-soft); margin-bottom:12px;}
+  .wform input{display:block; width:100%; margin-top:6px; padding:12px 14px; font:inherit; font-size:16px; color:var(--ink); background:var(--paper); border:1px solid var(--ink); border-radius:0;}
+  .wbtns{display:flex; flex-wrap:wrap; gap:10px;} .wbtns button{flex:1 1 220px; padding:13px 16px; font:inherit; font-size:15px; font-weight:600; color:var(--paper); background:var(--ink); border:1px solid var(--ink); border-radius:0; cursor:pointer;}
 </style>
 </head>
 <body>
@@ -42,11 +45,13 @@
     <h1>Botón de arrepentimiento</h1>
     <p>Si contrataste una suscripción de Zancada, puedes arrepentirte y revocarla dentro de los 10 días corridos desde la contratación, cuando la ley argentina de defensa del consumidor (Ley 24.240 y arts. 1110 y siguientes del Código Civil y Comercial) te reconozca ese derecho. No necesitas registrarte ni dar explicaciones.</p>
     <h2>Cómo pedirlo</h2>
-    <ol>
-      <li>Escribe a <a href="mailto:info@zancada.org?subject=Arrepentimiento">info@zancada.org</a> desde el correo de tu cuenta, con el asunto “Arrepentimiento”.</li>
-      <li>Indica el plan (mensual o anual) y la fecha en que lo contrataste.</li>
-      <li>Te respondemos y te confirmamos por correo en un máximo de <strong>5 días hábiles</strong>.</li>
-    </ol>
+    <p>Escribe tu correo y toca el botón. No necesitas registrarte ni dar explicaciones: te damos un código en el acto y también lo recibes por correo.</p>
+    <form method="post" action="/api/withdrawal" class="wform">
+      <input type="hidden" name="lang" value="es">
+      <label>Tu correo<input type="email" name="email" required autocomplete="email" maxlength="254" inputmode="email"></label>
+      <div class="wbtns"><button type="submit" name="kind" value="arrepentimiento">Registrar arrepentimiento</button><button type="submit" name="kind" value="baja">Registrar baja de la suscripción</button></div>
+    </form>
+    <p>También puedes escribir a <a href="mailto:info@zancada.org?subject=Arrepentimiento">info@zancada.org</a>, con el asunto “Arrepentimiento”. Hacemos efectiva la devolución o la baja y te lo confirmamos por correo en un máximo de <strong>5 días hábiles</strong>. Atención al usuario: lunes a viernes de 9 a 17 (hora de Argentina).</p>
     <h2>Cómo se devuelve el dinero</h2>
     <p>Los pagos se procesan por Apple o Google, así que la devolución la gestiona la tienda en la que contrataste. También puedes pedirla tú directamente: <a href="https://reportaproblem.apple.com">Apple (reportaproblem.apple.com)</a> o <a href="https://support.google.com/googleplay/answer/2479637">Google Play (ayuda para reembolsos)</a>.</p>
     <h2>Cancelar la renovación</h2>
@@ -59,11 +64,13 @@
     <h1>Right of withdrawal</h1>
     <p>If you subscribed to Zancada, you can withdraw within 10 calendar days of purchase when Argentine consumer protection law (Law 24,240 and arts. 1110 ff. of the Civil and Commercial Code) grants you that right. No registration or explanation is needed.</p>
     <h2>How to request it</h2>
-    <ol>
-      <li>Email <a href="mailto:info@zancada.org?subject=Withdrawal">info@zancada.org</a> from your account email, with the subject “Withdrawal”.</li>
-      <li>Tell us the plan (monthly or yearly) and the date you subscribed.</li>
-      <li>We reply and confirm by email within <strong>5 business days</strong>.</li>
-    </ol>
+    <p>Enter your email and tap the button. No registration or explanations needed: you get a code right away and by email.</p>
+    <form method="post" action="/api/withdrawal" class="wform">
+      <input type="hidden" name="lang" value="en">
+      <label>Your email<input type="email" name="email" required autocomplete="email" maxlength="254" inputmode="email"></label>
+      <div class="wbtns"><button type="submit" name="kind" value="arrepentimiento">Register withdrawal</button><button type="submit" name="kind" value="baja">Register subscription cancellation</button></div>
+    </form>
+    <p>You can also email <a href="mailto:info@zancada.org?subject=Withdrawal">info@zancada.org</a> with the subject “Withdrawal”. We complete the refund or cancellation and confirm by email within <strong>5 business days</strong>. User support: Monday to Friday, 9:00 to 17:00 (Argentina time).</p>
     <h2>How you get your money back</h2>
     <p>Payments are processed by Apple or Google, so the refund is handled by the store where you subscribed. You can also request it directly: <a href="https://reportaproblem.apple.com">Apple (reportaproblem.apple.com)</a> or <a href="https://support.google.com/googleplay/answer/2479637">Google Play (refund help)</a>.</p>
     <h2>Cancelling renewal</h2>
@@ -76,11 +83,13 @@
     <h1>Botão de arrependimento</h1>
     <p>Se você contratou uma assinatura do Zancada, pode se arrepender e revogá-la dentro de 10 dias corridos da contratação, quando a lei argentina de defesa do consumidor (Lei 24.240 e arts. 1110 e seguintes do Código Civil e Comercial) reconhecer esse direito. Não é preciso se cadastrar nem dar explicações.</p>
     <h2>Como solicitar</h2>
-    <ol>
-      <li>Escreva para <a href="mailto:info@zancada.org?subject=Arrependimento">info@zancada.org</a> a partir do e-mail da sua conta, com o assunto “Arrependimento”.</li>
-      <li>Informe o plano (mensal ou anual) e a data da contratação.</li>
-      <li>Respondemos e confirmamos por e-mail em até <strong>5 dias úteis</strong>.</li>
-    </ol>
+    <p>Digite seu e-mail e toque no botão. Não precisa se cadastrar nem dar explicações: você recebe um código na hora e também por e-mail.</p>
+    <form method="post" action="/api/withdrawal" class="wform">
+      <input type="hidden" name="lang" value="pt">
+      <label>Seu e-mail<input type="email" name="email" required autocomplete="email" maxlength="254" inputmode="email"></label>
+      <div class="wbtns"><button type="submit" name="kind" value="arrepentimiento">Registrar arrependimento</button><button type="submit" name="kind" value="baja">Registrar cancelamento da assinatura</button></div>
+    </form>
+    <p>Você também pode escrever para <a href="mailto:info@zancada.org?subject=Arrependimento">info@zancada.org</a>, com o assunto “Arrependimento”. Concluímos a devolução ou o cancelamento e confirmamos por e-mail em até <strong>5 dias úteis</strong>. Atendimento ao usuário: de segunda a sexta, das 9h às 17h (horário da Argentina).</p>
     <h2>Como o dinheiro é devolvido</h2>
     <p>Os pagamentos são processados pela Apple ou pelo Google, então o reembolso é feito pela loja onde você contratou. Você também pode solicitá-lo diretamente: <a href="https://reportaproblem.apple.com">Apple (reportaproblem.apple.com)</a> ou <a href="https://support.google.com/googleplay/answer/2479637">Google Play (ajuda com reembolsos)</a>.</p>
     <h2>Cancelar a renovação</h2>
@@ -93,11 +102,13 @@
     <h1>Droit de rétractation</h1>
     <p>Si vous vous êtes abonné à Zancada, vous pouvez vous rétracter dans les 10 jours calendaires suivant la souscription lorsque la loi argentine sur la protection des consommateurs (loi 24.240 et art. 1110 et suivants du Code civil et commercial) vous reconnaît ce droit. Aucune inscription ni justification n'est nécessaire.</p>
     <h2>Comment le demander</h2>
-    <ol>
-      <li>Écrivez à <a href="mailto:info@zancada.org?subject=R%C3%A9tractation">info@zancada.org</a> depuis l'e-mail de votre compte, avec l'objet « Rétractation ».</li>
-      <li>Indiquez le forfait (mensuel ou annuel) et la date de souscription.</li>
-      <li>Nous répondons et confirmons par e-mail sous <strong>5 jours ouvrés</strong>.</li>
-    </ol>
+    <p>Saisissez votre e-mail et appuyez sur le bouton. Aucune inscription ni justification : vous recevez un code tout de suite et par e-mail.</p>
+    <form method="post" action="/api/withdrawal" class="wform">
+      <input type="hidden" name="lang" value="fr">
+      <label>Votre e-mail<input type="email" name="email" required autocomplete="email" maxlength="254" inputmode="email"></label>
+      <div class="wbtns"><button type="submit" name="kind" value="arrepentimiento">Enregistrer la rétractation</button><button type="submit" name="kind" value="baja">Enregistrer la résiliation de l’abonnement</button></div>
+    </form>
+    <p>Vous pouvez aussi écrire à <a href="mailto:info@zancada.org?subject=Retractation">info@zancada.org</a>, avec l’objet « Rétractation ». Nous effectuons le remboursement ou la résiliation et vous le confirmons par e-mail sous <strong>5 jours ouvrés</strong>. Assistance : du lundi au vendredi, de 9 h à 17 h (heure d’Argentine).</p>
     <h2>Comment vous êtes remboursé</h2>
     <p>Les paiements sont traités par Apple ou Google ; le remboursement est donc géré par la boutique où vous vous êtes abonné. Vous pouvez aussi le demander directement : <a href="https://reportaproblem.apple.com">Apple (reportaproblem.apple.com)</a> ou <a href="https://support.google.com/googleplay/answer/2479637">Google Play (aide au remboursement)</a>.</p>
     <h2>Annuler le renouvellement</h2>
@@ -110,11 +121,13 @@
     <h1>Diritto di recesso</h1>
     <p>Se hai sottoscritto un abbonamento a Zancada, puoi recedere entro 10 giorni di calendario dalla sottoscrizione quando la legge argentina sulla tutela dei consumatori (Legge 24.240 e artt. 1110 e seguenti del Codice civile e commerciale) ti riconosce questo diritto. Non servono registrazione né spiegazioni.</p>
     <h2>Come richiederlo</h2>
-    <ol>
-      <li>Scrivi a <a href="mailto:info@zancada.org?subject=Recesso">info@zancada.org</a> dall'e-mail del tuo account, con l'oggetto «Recesso».</li>
-      <li>Indica il piano (mensile o annuale) e la data di sottoscrizione.</li>
-      <li>Rispondiamo e confermiamo via e-mail entro <strong>5 giorni lavorativi</strong>.</li>
-    </ol>
+    <p>Inserisci la tua e-mail e tocca il pulsante. Nessuna registrazione né spiegazioni: ricevi subito un codice e anche via e-mail.</p>
+    <form method="post" action="/api/withdrawal" class="wform">
+      <input type="hidden" name="lang" value="it">
+      <label>La tua e-mail<input type="email" name="email" required autocomplete="email" maxlength="254" inputmode="email"></label>
+      <div class="wbtns"><button type="submit" name="kind" value="arrepentimiento">Registra il recesso</button><button type="submit" name="kind" value="baja">Registra la disdetta dell’abbonamento</button></div>
+    </form>
+    <p>Puoi anche scrivere a <a href="mailto:info@zancada.org?subject=Recesso">info@zancada.org</a>, con oggetto “Recesso”. Eseguiamo il rimborso o la disdetta e lo confermiamo via e-mail entro <strong>5 giorni lavorativi</strong>. Assistenza: dal lunedì al venerdì, dalle 9 alle 17 (ora argentina).</p>
     <h2>Come ricevi il rimborso</h2>
     <p>I pagamenti sono elaborati da Apple o Google, quindi il rimborso è gestito dallo store in cui ti sei abbonato. Puoi anche richiederlo direttamente: <a href="https://reportaproblem.apple.com">Apple (reportaproblem.apple.com)</a> o <a href="https://support.google.com/googleplay/answer/2479637">Google Play (aiuto per i rimborsi)</a>.</p>
     <h2>Annullare il rinnovo</h2>
@@ -127,11 +140,13 @@
     <h1>Widerrufsrecht</h1>
     <p>Wenn du Zancada abonniert hast, kannst du innerhalb von 10 Kalendertagen nach Vertragsschluss widerrufen, sofern dir das argentinische Verbraucherschutzrecht (Gesetz 24.240 und Art. 1110 ff. des Zivil- und Handelsgesetzbuchs) dieses Recht einräumt. Eine Registrierung oder Begründung ist nicht nötig.</p>
     <h2>So beantragst du es</h2>
-    <ol>
-      <li>Schreibe von der E-Mail-Adresse deines Kontos an <a href="mailto:info@zancada.org?subject=Widerruf">info@zancada.org</a> mit dem Betreff „Widerruf“.</li>
-      <li>Nenne den Tarif (monatlich oder jährlich) und das Abschlussdatum.</li>
-      <li>Wir antworten und bestätigen per E-Mail innerhalb von <strong>5 Werktagen</strong>.</li>
-    </ol>
+    <p>Gib deine E-Mail ein und tippe auf die Schaltfläche. Keine Registrierung, keine Begründung: Du erhältst sofort einen Code und ebenfalls per E-Mail.</p>
+    <form method="post" action="/api/withdrawal" class="wform">
+      <input type="hidden" name="lang" value="de">
+      <label>Deine E-Mail<input type="email" name="email" required autocomplete="email" maxlength="254" inputmode="email"></label>
+      <div class="wbtns"><button type="submit" name="kind" value="arrepentimiento">Widerruf registrieren</button><button type="submit" name="kind" value="baja">Kündigung des Abos registrieren</button></div>
+    </form>
+    <p>Du kannst auch an <a href="mailto:info@zancada.org?subject=Widerruf">info@zancada.org</a> schreiben, Betreff „Widerruf“. Wir führen die Erstattung oder Kündigung durch und bestätigen dies per E-Mail innerhalb von <strong>5 Werktagen</strong>. Support: Montag bis Freitag, 9 bis 17 Uhr (argentinische Zeit).</p>
     <h2>So bekommst du dein Geld zurück</h2>
     <p>Zahlungen laufen über Apple oder Google, daher wickelt der Store, in dem du abonniert hast, die Erstattung ab. Du kannst sie auch direkt beantragen: <a href="https://reportaproblem.apple.com">Apple (reportaproblem.apple.com)</a> oder <a href="https://support.google.com/googleplay/answer/2479637">Google Play (Hilfe zu Erstattungen)</a>.</p>
     <h2>Verlängerung beenden</h2>
