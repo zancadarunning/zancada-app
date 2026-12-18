@@ -42,3 +42,23 @@ Preparado el 2026-12-18/19. Lo marcado **[NORMA]** es texto que se leyó en una 
 - Mostramos antes de registrar los pasos por menú de cada tienda y la advertencia de las 48 h de Google y de las 24 h de Apple en prueba gratis.
 - El correo trae el código, la fecha, los pasos por menú y el enlace, el horario de atención y el correo.
 - Aviso al titular por cada pedido (con código, plataforma e idioma) para que haya constancia.
+
+## Decisiones tomadas (2026-12-19, el titular delegó: "toma lo mejor")
+
+1. **Reembolsos de Google pasadas las 48 h:** se atienden **a mano en Play Console, caso por caso**, cuando la persona escriba a info@zancada.org con su código dentro de los 10 días (el correo y la hoja ya lo dicen). No se construye la cancelación por API ahora: no hay cobro activo, exige una cuenta de servicio y no resuelve iPhone. Se revisa con el abogado (preguntas 1 y 2); si dice que la baja debe cortar el cobro, se construye para Android antes de cobrar.
+2. **Ubicación del botón:** no se toca Inicio (el titular ya rechazó reestructurarlo). Se queda en Ajustes, inicio de sesión y pantalla de pago hasta que el abogado responda la pregunta 5.
+3. **Enlace a Defensa del Consumidor:** se mantiene en Acerca de (barato y sin riesgo).
+4. **Conservación:** se conservan los pedidos y correos **5 años**, con lo mínimo (código, fecha, tipo, estado), salvo que el abogado indique otro plazo.
+5. **Antes de cobrar:** inscripción en ARCA y CUIT visible (paso del titular), y probar con una compra real el reembolso de Google y los correos.
+
+## Búsqueda adicional (2026-12-19): qué se encontró y qué no
+
+Se buscó criterio de la autoridad o jurisprudencia sobre suscripciones cobradas por Apple/Google Play. **No se encontró ninguno**: ni de la Dirección Nacional de Defensa del Consumidor ni de tribunales. Lo hallado:
+
+- **[NORMA] Ley 24.240 art. 10 ter:** si el servicio se contrató por medios electrónicos, puede rescindirse "mediante el mismo medio utilizado en la contratación", a elección del consumidor. **[INTERPRETACIÓN]** como el contrato se celebra dentro de la tienda, el flujo de cancelación de la tienda sería ese "mismo medio" (apoya nuestro enfoque), pero ninguna fuente lo confirma para tiendas. El art. 10 quater prohíbe cobrar preaviso o mes adelantado por pedir la baja. Los blogs jurídicos citan plazos distintos para devolver cobros indebidos: verificar en el texto consolidado.
+- **[NORMA] Disp. 954/2025 y 3/2026:** el alcance es "todos los proveedores que comercializan bienes y servicios a distancia (webs, aplicaciones o canales digitales)", sin distinguir rubro. El botón no puede exigir trámites adicionales, salvo pasos razonables de validación de identidad (Disp. 3/2026). Ninguna fuente trata el caso de las tiendas.
+- **Res. 104/2005** (incorpora la Res. MERCOSUR 21/2004): según una nota de Diario Judicial, el proveedor debe informar en su sitio la dirección electrónica del organismo nacional de defensa del consumidor. No se encontró norma posterior que la derogue, pero tampoco el texto vigente en Infoleg: **conviene mantener el enlace** y confirmarlo.
+- **Contrato de distribución de Google Play (Argentina):** el desarrollador indemniza a Google frente a reclamos de terceros y debe reembolsar a usuarios cuando Google lo solicita en ciertos casos. El riesgo contractual recae en el desarrollador.
+- **Ley 24.240 art. 40:** la responsabilidad en la cadena es solidaria, pero ninguna fuente lo aplica a tiendas de apps; sería una extrapolación.
+
+**Conclusión práctica:** la pregunta de fondo ("¿alcanza con guiar a la tienda?") no tiene respuesta publicada. Antes de que decida un abogado, se puede **consultar por escrito a la Dirección Nacional de Defensa del Consumidor** (consultas@consumidor.gob.ar, dirección que figura en un comunicado oficial) y guardar la respuesta como respaldo. Texto sugerido: "Soy desarrollador de una app cuya suscripción se cobra solo por Google Play y App Store. Implementé botones de arrepentimiento y baja que registran el pedido y guían al usuario a cancelar y pedir el reembolso en su tienda, porque no puedo cancelar ni reembolsar desde mi sistema en iPhone. ¿Cumple la Disposición 954/2025?".
