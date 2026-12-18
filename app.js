@@ -2203,7 +2203,7 @@ function showUpdatePrompt(opts){
   const later = document.getElementById('update-later-btn');
   later.textContent = t('update_later'); later.style.display = must ? 'none' : '';
   sheet.style.display = 'flex';
-  try{ cta.focus(); }catch(e){}
+  try{ const panel = sheet.querySelector('.upd-panel'); if(panel) panel.focus({ preventScroll: true }); }catch(e){}   // el foco va al panel (lectores de pantalla), no al botón: así no aparece un aro de teclado sobre "Actualizar"
 }
 function hideUpdatePrompt(){
   const sheet = document.getElementById('update-sheet'); if(sheet) sheet.style.display = 'none';
