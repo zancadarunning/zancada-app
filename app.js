@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-18T22:00:00Z';
+const APP_VERSION = '2026-12-18T23:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -13212,9 +13212,6 @@ function openProgressOverlay(){ renderPerfilProgressCards(); openOverlaySheetEl(
 function closeProgressOverlay(){ document.getElementById('progress-overlay').classList.remove('overlay-open'); }
 function openFitnessOverlay(){ renderPerfilProgressCards(); openOverlaySheetEl(document.getElementById('fitness-overlay')); }
 function closeFitnessOverlay(){ document.getElementById('fitness-overlay').classList.remove('overlay-open'); }
-// "Tu suscripción" (Ajustes > Acerca de): el estado del plan, administrar en la tienda y los botones de arrepentimiento y de baja.
-function openSubscriptionOverlay(){ openOverlaySheetEl(document.getElementById('subscription-overlay')); }
-function closeSubscriptionOverlay(){ document.getElementById('subscription-overlay').classList.remove('overlay-open'); }
 function renderPerfil(){
   try{ tagPerfilBlocks(); }catch(e){}
   try{ renderPerfilProgressCards(); }catch(e){}
