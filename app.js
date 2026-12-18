@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-19T02:00:00Z';
+const APP_VERSION = '2026-12-19T03:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -2106,7 +2106,7 @@ function fillConsentTerms(){
 let withdrawKind = 'arrepentimiento', withdrawBusy = false;
 function withdrawPlatform(){ try{ const p = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform(); return (p === 'android' || p === 'ios') ? p : 'web'; }catch(e){ return 'web'; } }
 function withdrawRefundLink(platform){
-  return platform === 'ios' ? 'https://reportaproblem.apple.com' : 'https://play.google.com/store/account/orderhistory';
+  return platform === 'ios' ? 'https://reportaproblem.apple.com' : 'https://support.google.com/googleplay/answer/15574897';
 }
 // Enlaces a la tienda (cancelar la renovación y, en el arrepentimiento, pedir el reembolso): se muestran ANTES de registrar el pedido, para que la persona sepa que el cobro se frena en su tienda.
 function showWithdrawLinks(){
