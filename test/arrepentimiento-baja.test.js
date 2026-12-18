@@ -36,7 +36,8 @@ test('el correo a la persona lleva el código, el horario y los pasos de la tien
 
 test('el aviso para quien atiende trae código, correo, plataforma y qué hacer; un idioma raro cae en español', () => {
   const o = W.ownerMail({ code: 'BAJA-2026-ABC234', kind: 'baja', email: 'a@b.com', accountId: 'u1', platform: 'ios', lang: 'xx' });
-  assert.match(o.subject, /BAJA-2026-ABC234/); assert.match(o.text, /a@b\.com/); assert.match(o.text, /reportaproblem\.apple\.com/); assert.match(o.text, /withdrawal_requests/);
+  assert.match(o.subject, /BAJA-2026-ABC234/); assert.match(o.text, /a@b\.com/); assert.match(o.text, /Apple: no hay nada que hacer/); assert.match(o.text, /withdrawal_requests/);
+  assert.match(W.ownerMail({ code: 'ARR-2026-ABC234', kind: 'arrepentimiento', email: 'a@b.com', platform: 'android', lang: 'es' }).text, /Google Play: no hay nada que hacer/);
   assert.match(W.userMail({ code: 'C', kind: 'baja', platform: 'web', lang: 'xx' }).subject, /Tu pedido de baja/);
 });
 
@@ -124,7 +125,7 @@ test('app: la hoja registra con el servidor, no pide datos y ofrece la tienda; l
   assert.doesNotMatch(sheet, /<input/i, 'sin campos: un toque registra el pedido'); assert.doesNotMatch(sheet, /\sonclick=/i); assert.match(sheet, /role="dialog"/);
   for (const l of ['es', 'en', 'pt', 'fr', 'it', 'de']) {
     const s = read('locales/' + l + '.js');
-    for (const k of ['withdraw_baja_link', 'withdraw_title_arr', 'withdraw_title_baja', 'withdraw_body_arr', 'withdraw_body_baja', 'withdraw_btn_arr', 'withdraw_btn_baja', 'withdraw_close', 'withdraw_busy', 'withdraw_done_title', 'withdraw_code', 'withdraw_sent', 'withdraw_not_sent', 'withdraw_store_android', 'withdraw_store_ios', 'withdraw_apple_refund', 'withdraw_error', 'withdraw_limit', 'withdraw_hours']) assert.match(s, new RegExp(k + ':"'), l + ' ' + k);
+    for (const k of ['withdraw_baja_link', 'withdraw_title_arr', 'withdraw_title_baja', 'withdraw_body_arr', 'withdraw_body_baja', 'withdraw_body_arr_android', 'withdraw_body_arr_ios', 'withdraw_body_baja_android', 'withdraw_body_baja_ios', 'withdraw_google_refund', 'withdraw_btn_arr', 'withdraw_btn_baja', 'withdraw_close', 'withdraw_busy', 'withdraw_done_title', 'withdraw_code', 'withdraw_sent', 'withdraw_not_sent', 'withdraw_store_android', 'withdraw_store_ios', 'withdraw_apple_refund', 'withdraw_error', 'withdraw_limit', 'withdraw_hours']) assert.match(s, new RegExp(k + ':"'), l + ' ' + k);
   }
 });
 

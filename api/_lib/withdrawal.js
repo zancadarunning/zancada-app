@@ -13,6 +13,7 @@ const pickPlatform = p => (PLATFORMS.includes(p) ? p : 'web');
 
 const PLAY_URL = 'https://play.google.com/store/account/subscriptions?package=org.zancada.app';
 const APPLE_SUBS_URL = 'https://apps.apple.com/account/subscriptions';
+const PLAY_ORDERS_URL = 'https://play.google.com/store/account/orderhistory';
 const APPLE_REFUND_URL = 'https://reportaproblem.apple.com';
 
 // Sin letras que se confunden (0/O, 1/I): el código se lee o se dicta por teléfono.
@@ -36,7 +37,7 @@ const T = {
     hi: { arrepentimiento: 'Recibimos tu pedido de arrepentimiento.', baja: 'Recibimos tu pedido de baja del servicio.' },
     code: 'Código del pedido', date: 'Fecha',
     next: 'Qué pasa ahora',
-    arrAndroid: 'Si pagaste con Google Play, revisamos tu pedido y, si corresponde, gestionamos la devolución con Google. Te respondemos por este correo.',
+    arrAndroid: 'Si pagaste con Google Play, el reembolso lo gestiona Google: pídelo en {orders} indicando este código.',
     arrIos: 'Si pagaste con la App Store, el reembolso lo procesa Apple: pídelo en {refund} indicando este código.',
     bajaAndroid: 'Cancela la renovación en Google Play: {play}. Conservas el acceso hasta el final del período ya pagado.',
     bajaIos: 'Cancela la renovación en los ajustes de suscripciones de Apple: {apple}. Conservas el acceso hasta el final del período ya pagado.',
@@ -48,7 +49,7 @@ const T = {
     hi: { arrepentimiento: 'We received your withdrawal request.', baja: 'We received your request to cancel the service.' },
     code: 'Request code', date: 'Date',
     next: 'What happens now',
-    arrAndroid: 'If you paid with Google Play, we review your request and, where it applies, handle the refund with Google. We will reply to this email.',
+    arrAndroid: 'If you paid with Google Play, Google handles the refund: request it at {orders} quoting this code.',
     arrIos: 'If you paid with the App Store, Apple processes the refund: request it at {refund} quoting this code.',
     bajaAndroid: 'Cancel the renewal in Google Play: {play}. You keep access until the end of the period already paid.',
     bajaIos: 'Cancel the renewal in your Apple subscription settings: {apple}. You keep access until the end of the period already paid.',
@@ -60,7 +61,7 @@ const T = {
     hi: { arrepentimiento: 'Recebemos seu pedido de arrependimento.', baja: 'Recebemos seu pedido de cancelamento do serviço.' },
     code: 'Código do pedido', date: 'Data',
     next: 'O que acontece agora',
-    arrAndroid: 'Se você pagou pelo Google Play, analisamos seu pedido e, se couber, tratamos o reembolso com o Google. Respondemos neste e-mail.',
+    arrAndroid: 'Se você pagou pelo Google Play, o reembolso é tratado pelo Google: peça em {orders} informando este código.',
     arrIos: 'Se você pagou pela App Store, o reembolso é processado pela Apple: peça em {refund} informando este código.',
     bajaAndroid: 'Cancele a renovação no Google Play: {play}. Você mantém o acesso até o fim do período já pago.',
     bajaIos: 'Cancele a renovação nos ajustes de assinaturas da Apple: {apple}. Você mantém o acesso até o fim do período já pago.',
@@ -72,7 +73,7 @@ const T = {
     hi: { arrepentimiento: 'Nous avons reçu votre demande de rétractation.', baja: 'Nous avons reçu votre demande de résiliation du service.' },
     code: 'Code de la demande', date: 'Date',
     next: 'Et maintenant',
-    arrAndroid: 'Si vous avez payé via Google Play, nous examinons votre demande et, le cas échéant, gérons le remboursement avec Google. Nous vous répondrons par ce courriel.',
+    arrAndroid: 'Si vous avez payé via Google Play, le remboursement est géré par Google : demandez-le sur {orders} en indiquant ce code.',
     arrIos: 'Si vous avez payé via l’App Store, c’est Apple qui traite le remboursement : demandez-le sur {refund} en indiquant ce code.',
     bajaAndroid: 'Annulez le renouvellement dans Google Play : {play}. Vous gardez l’accès jusqu’à la fin de la période déjà payée.',
     bajaIos: 'Annulez le renouvellement dans les réglages d’abonnements Apple : {apple}. Vous gardez l’accès jusqu’à la fin de la période déjà payée.',
@@ -84,7 +85,7 @@ const T = {
     hi: { arrepentimiento: 'Abbiamo ricevuto la tua richiesta di recesso.', baja: 'Abbiamo ricevuto la tua richiesta di disdetta del servizio.' },
     code: 'Codice della richiesta', date: 'Data',
     next: 'Cosa succede ora',
-    arrAndroid: 'Se hai pagato con Google Play, esaminiamo la richiesta e, se spetta, gestiamo il rimborso con Google. Ti rispondiamo a questa e-mail.',
+    arrAndroid: 'Se hai pagato con Google Play, il rimborso lo gestisce Google: richiedilo su {orders} indicando questo codice.',
     arrIos: 'Se hai pagato con l’App Store, il rimborso lo elabora Apple: richiedilo su {refund} indicando questo codice.',
     bajaAndroid: 'Annulla il rinnovo su Google Play: {play}. Mantieni l’accesso fino alla fine del periodo già pagato.',
     bajaIos: 'Annulla il rinnovo nelle impostazioni degli abbonamenti Apple: {apple}. Mantieni l’accesso fino alla fine del periodo già pagato.',
@@ -96,7 +97,7 @@ const T = {
     hi: { arrepentimiento: 'Wir haben deinen Widerrufsantrag erhalten.', baja: 'Wir haben deine Kündigung des Dienstes erhalten.' },
     code: 'Antragscode', date: 'Datum',
     next: 'Wie es weitergeht',
-    arrAndroid: 'Wenn du über Google Play bezahlt hast, prüfen wir deinen Antrag und wickeln die Erstattung, soweit sie dir zusteht, mit Google ab. Wir antworten auf diese E-Mail.',
+    arrAndroid: 'Wenn du über Google Play bezahlt hast, wickelt Google die Erstattung ab: Beantrage sie unter {orders} unter Angabe dieses Codes.',
     arrIos: 'Wenn du über den App Store bezahlt hast, bearbeitet Apple die Erstattung: Beantrage sie unter {refund} und nenne diesen Code.',
     bajaAndroid: 'Beende die Verlängerung in Google Play: {play}. Du behältst den Zugang bis zum Ende des bereits bezahlten Zeitraums.',
     bajaIos: 'Beende die Verlängerung in den Apple-Abo-Einstellungen: {apple}. Du behältst den Zugang bis zum Ende des bereits bezahlten Zeitraums.',
@@ -110,7 +111,7 @@ function userMail(o) {
   const m = T[pickLang(o.lang)];
   const kind = o.kind === 'baja' ? 'baja' : 'arrepentimiento';
   const platform = pickPlatform(o.platform);
-  const fill = s => s.replace('{play}', PLAY_URL).replace('{apple}', APPLE_SUBS_URL).replace('{refund}', APPLE_REFUND_URL);
+  const fill = s => s.replace('{play}', PLAY_URL).replace('{apple}', APPLE_SUBS_URL).replace('{refund}', APPLE_REFUND_URL).replace('{orders}', PLAY_ORDERS_URL);
   const steps = [];
   if (kind === 'arrepentimiento') {
     if (platform !== 'ios') steps.push(fill(m.arrAndroid));
@@ -144,10 +145,10 @@ function ownerMail(o) {
       'Cuenta: ' + (o.accountId || 'sin cuenta (formulario web)'),
       'Plataforma: ' + pickPlatform(o.platform),
       'Idioma: ' + pickLang(o.lang), '',
-      'Plazo de respuesta: el código ya se informó (en pantalla y por correo). Falta hacer efectiva la ' + (kind === 'baja' ? 'baja' : 'revocación') + ' dentro de lo razonable.',
+      'Plazo de respuesta: el código ya se informó (en pantalla y por correo). El cobro lo frena la persona en su tienda; esto es la constancia del pedido.',
       pickPlatform(o.platform) === 'ios'
-        ? 'Apple: no se puede reembolsar desde acá; la persona lo pide en reportaproblem.apple.com (ya tiene las instrucciones).'
-        : 'Google Play: consola > Administración de pedidos > buscar la compra > cancelar suscripción / reembolsar.',
+        ? 'Apple: no hay nada que hacer desde acá; la persona cancela la renovación y pide el reembolso en su tienda (ya tiene las instrucciones). Solo responder si escribe.'
+        : 'Google Play: no hay nada que hacer desde acá; la persona cancela la renovación y pide el reembolso a Google en su historial de pedidos (ya tiene las instrucciones). Solo responder si escribe.',
       '',
       'Cuando esté atendido, en Supabase: update public.withdrawal_requests set status = \'resuelto\', handled_at = now() where code = \'' + o.code + '\';'
     ].join('\n')
