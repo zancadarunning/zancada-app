@@ -49,5 +49,8 @@ test('arrepentimiento.html: en los 6 idiomas, con correo, plazo de 5 días hábi
   assert.doesNotMatch(s, /<script/i, 'sin scripts');
   assert.match(read('sitemap.xml'), /arrepentimiento\.html/);
   const idx = read('index.html');
-  assert.ok((idx.match(/href="\/arrepentimiento\.html"/g) || []).length >= 3, 'enlace en entrada, perfil y paywall');
+  assert.ok((idx.match(/href="\/arrepentimiento\.html"/g) || []).length >= 2, 'enlace en entrada y paywall');
+  assert.match(idx, /data-on-click="openWithdrawal\('arrepentimiento'\)"/, 'Perfil: botón de arrepentimiento que registra el pedido');
+  assert.match(idx, /data-on-click="openWithdrawal\('baja'\)"/, 'Perfil: botón de baja');
+  assert.equal((s.match(/<form method="post" action="\/api\/withdrawal"/g) || []).length, 6, 'formulario sin scripts en los 6 idiomas');
 });

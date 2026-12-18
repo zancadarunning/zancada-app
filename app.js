@@ -2100,6 +2100,64 @@ function fillConsentTerms(){
     }
   });
 }
+/* ===== Botón de arrepentimiento y botón de baja (Disposición 954/2025) =====
+   Una hoja inferior sin formularios: un toque registra el pedido en el servidor (api/withdrawal.js), que devuelve el código en el acto (se muestra acá) y lo manda por
+   correo. Para la baja, además se ofrece abrir la pantalla de suscripciones de la tienda (Google Play / Apple), que es donde se cancela la renovación. */
+let withdrawKind = 'arrepentimiento', withdrawBusy = false;
+function withdrawPlatform(){ try{ const p = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform(); return (p === 'android' || p === 'ios') ? p : 'web'; }catch(e){ return 'web'; } }
+function withdrawStoreLink(platform){
+  return platform === 'ios' ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions?package=org.zancada.app';
+}
+function openWithdrawal(kind){
+  const sheet = document.getElementById('withdraw-sheet'); if(!sheet) return;
+  withdrawKind = kind === 'baja' ? 'baja' : 'arrepentimiento';
+  const baja = withdrawKind === 'baja';
+  document.getElementById('withdraw-title').textContent = t(baja ? 'withdraw_title_baja' : 'withdraw_title_arr');
+  document.getElementById('withdraw-body').textContent = t(baja ? 'withdraw_body_baja' : 'withdraw_body_arr');
+  document.getElementById('withdraw-result').style.display = 'none';
+  const err = document.getElementById('withdraw-error'); err.style.display = 'none'; err.textContent = '';
+  const go = document.getElementById('withdraw-go-btn'); go.style.display = ''; go.disabled = false; go.textContent = t(baja ? 'withdraw_btn_baja' : 'withdraw_btn_arr');
+  document.getElementById('withdraw-close-btn').textContent = t('withdraw_close');
+  document.getElementById('withdraw-hours').textContent = t('withdraw_hours');
+  sheet.style.display = 'flex';
+  try{ const panel = sheet.querySelector('.upd-panel'); if(panel) panel.focus({ preventScroll: true }); }catch(e){}
+}
+function closeWithdrawal(){ const sheet = document.getElementById('withdraw-sheet'); if(sheet) sheet.style.display = 'none'; }
+async function submitWithdrawal(){
+  if(withdrawBusy) return;
+  const go = document.getElementById('withdraw-go-btn'), err = document.getElementById('withdraw-error');
+  withdrawBusy = true; go.disabled = true; go.textContent = t('withdraw_busy'); err.style.display = 'none';
+  try{
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if(!session){ throw new Error('no-session'); }
+    const platform = withdrawPlatform();
+    const res = await fetch(apiUrl('/api/withdrawal'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
+      body: JSON.stringify({ kind: withdrawKind, lang, platform })
+    });
+    const data = await res.json().catch(() => null);
+    if(res.status === 429){ err.textContent = t('withdraw_limit'); err.style.display = ''; go.disabled = false; go.textContent = t(withdrawKind === 'baja' ? 'withdraw_btn_baja' : 'withdraw_btn_arr'); return; }
+    if(!res.ok || !data || !data.code) throw new Error('withdrawal ' + res.status);
+    document.getElementById('withdraw-title').textContent = t('withdraw_done_title');
+    document.getElementById('withdraw-body').textContent = '';
+    document.getElementById('withdraw-code-label').textContent = t('withdraw_code');
+    document.getElementById('withdraw-code').textContent = data.code;
+    document.getElementById('withdraw-sent').textContent = data.emailed ? t('withdraw_sent', { email: session.user && session.user.email || '' }) : t('withdraw_not_sent');
+    const store = document.getElementById('withdraw-store-btn'), apple = document.getElementById('withdraw-apple-btn');
+    store.style.display = 'none'; apple.style.display = 'none';
+    if(platform !== 'web' || withdrawKind === 'baja'){
+      const p = platform === 'web' ? 'android' : platform;
+      store.href = withdrawStoreLink(p); store.textContent = t(p === 'ios' ? 'withdraw_store_ios' : 'withdraw_store_android'); store.style.display = '';
+    }
+    if(platform === 'ios' && withdrawKind === 'arrepentimiento'){ apple.textContent = t('withdraw_apple_refund'); apple.style.display = ''; }
+    document.getElementById('withdraw-result').style.display = '';
+    go.style.display = 'none';
+  }catch(e){
+    err.textContent = t('withdraw_error'); err.style.display = '';
+    go.disabled = false; go.textContent = t(withdrawKind === 'baja' ? 'withdraw_btn_baja' : 'withdraw_btn_arr');
+  }finally{ withdrawBusy = false; }
+}
 /* ===== Aviso de versión nueva (app nativa) =====
    Hoja inferior que avisa que hay una versión en Google Play / la App Store.
    - Opcional: tiene "Ahora no" (se vuelve a ofrecer a los 3 días, y como mucho una vez por día).
