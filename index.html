@@ -379,6 +379,7 @@
   .overlay{--ov-px:24px;}
   .upd-backdrop{position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.6); display:none; align-items:flex-end; justify-content:center;}
   .upd-panel{width:100%; max-width:480px; background:var(--asphalt-2); border-radius:24px 24px 0 0; padding:12px 24px calc(24px + var(--safe-bottom)); text-align:center; animation:updUp .3s var(--ease-out) backwards;}
+  .upd-panel:focus{outline:none;}
   .upd-grab{width:38px; height:4px; border-radius:2px; background:var(--asphalt-4); margin:0 auto 20px;}
   .upd-icon{width:68px; height:68px; border-radius:18px; display:block; margin:0 auto 14px;}
   .upd-title{margin:0; font-size:30px; line-height:1; color:var(--chalk); font-weight:400;}
@@ -5545,7 +5546,7 @@ body{overflow-wrap:break-word;}
   </div>
 
   <div class="upd-backdrop" id="update-sheet" style="display:none" role="dialog" aria-modal="true" aria-labelledby="update-title">
-    <div class="upd-panel">
+    <div class="upd-panel" tabindex="-1">
       <div class="upd-grab" id="update-grab" aria-hidden="true"></div>
       <img class="upd-icon" src="/icon-192.png" width="68" height="68" alt="">
       <h2 class="upd-title display" id="update-title"></h2>
