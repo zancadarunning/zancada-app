@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-18T23:00:00Z';
+const APP_VERSION = '2026-12-19T01:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -2105,6 +2105,21 @@ function fillConsentTerms(){
    correo. Para la baja, además se ofrece abrir la pantalla de suscripciones de la tienda (Google Play / Apple), que es donde se cancela la renovación. */
 let withdrawKind = 'arrepentimiento', withdrawBusy = false;
 function withdrawPlatform(){ try{ const p = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform(); return (p === 'android' || p === 'ios') ? p : 'web'; }catch(e){ return 'web'; } }
+function withdrawRefundLink(platform){
+  return platform === 'ios' ? 'https://reportaproblem.apple.com' : 'https://play.google.com/store/account/orderhistory';
+}
+// Enlaces a la tienda (cancelar la renovación y, en el arrepentimiento, pedir el reembolso): se muestran ANTES de registrar el pedido, para que la persona sepa que el cobro se frena en su tienda.
+function showWithdrawLinks(){
+  const platform = withdrawPlatform(), store = document.getElementById('withdraw-store-btn'), refund = document.getElementById('withdraw-refund-btn');
+  store.style.display = 'none'; refund.style.display = 'none';
+  if(platform !== 'web' || withdrawKind === 'baja'){
+    const p = platform === 'web' ? 'android' : platform;
+    store.href = withdrawStoreLink(p); store.textContent = t(p === 'ios' ? 'withdraw_store_ios' : 'withdraw_store_android'); store.style.display = '';
+  }
+  if(platform !== 'web' && withdrawKind === 'arrepentimiento'){
+    refund.href = withdrawRefundLink(platform); refund.textContent = t(platform === 'ios' ? 'withdraw_apple_refund' : 'withdraw_google_refund'); refund.style.display = '';
+  }
+}
 function withdrawStoreLink(platform){
   return platform === 'ios' ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions?package=org.zancada.app';
 }
@@ -2113,7 +2128,9 @@ function openWithdrawal(kind){
   withdrawKind = kind === 'baja' ? 'baja' : 'arrepentimiento';
   const baja = withdrawKind === 'baja';
   document.getElementById('withdraw-title').textContent = t(baja ? 'withdraw_title_baja' : 'withdraw_title_arr');
-  document.getElementById('withdraw-body').textContent = t(baja ? 'withdraw_body_baja' : 'withdraw_body_arr');
+  const plat = withdrawPlatform();
+  document.getElementById('withdraw-body').textContent = t((baja ? 'withdraw_body_baja' : 'withdraw_body_arr') + (plat === 'web' ? '' : '_' + plat));
+  showWithdrawLinks();
   document.getElementById('withdraw-result').style.display = 'none';
   const err = document.getElementById('withdraw-error'); err.style.display = 'none'; err.textContent = '';
   const go = document.getElementById('withdraw-go-btn'); go.style.display = ''; go.disabled = false; go.textContent = t(baja ? 'withdraw_btn_baja' : 'withdraw_btn_arr');
@@ -2144,13 +2161,6 @@ async function submitWithdrawal(){
     document.getElementById('withdraw-code-label').textContent = t('withdraw_code');
     document.getElementById('withdraw-code').textContent = data.code;
     document.getElementById('withdraw-sent').textContent = data.emailed ? t('withdraw_sent', { email: session.user && session.user.email || '' }) : t('withdraw_not_sent');
-    const store = document.getElementById('withdraw-store-btn'), apple = document.getElementById('withdraw-apple-btn');
-    store.style.display = 'none'; apple.style.display = 'none';
-    if(platform !== 'web' || withdrawKind === 'baja'){
-      const p = platform === 'web' ? 'android' : platform;
-      store.href = withdrawStoreLink(p); store.textContent = t(p === 'ios' ? 'withdraw_store_ios' : 'withdraw_store_android'); store.style.display = '';
-    }
-    if(platform === 'ios' && withdrawKind === 'arrepentimiento'){ apple.textContent = t('withdraw_apple_refund'); apple.style.display = ''; }
     document.getElementById('withdraw-result').style.display = '';
     go.style.display = 'none';
   }catch(e){

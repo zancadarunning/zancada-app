@@ -13,10 +13,12 @@ Hecho el 2026-12-18. La Disposición 954/2025 (Boletín Oficial, 4-sep-2025) der
 
 ## Cómo se atiende un pedido
 
-1. Llega el correo "[Zancada] Arrepentimiento/Baja <código> (plataforma)".
-2. **Google Play:** consola > Administración de pedidos > buscar la compra > cancelar la suscripción / reembolsar. (La API de Google también permite hacerlo desde el servidor: `purchases.subscriptionsv2.revoke` con `fullRefund`; no se automatizó.)
-3. **Apple:** el desarrollador no puede reembolsar. La persona lo pide en reportaproblem.apple.com (ya recibió las instrucciones y el enlace para cancelar la renovación).
-4. Marcarlo como atendido en Supabase: `update public.withdrawal_requests set status = 'resuelto', handled_at = now() where code = 'ARR-2026-XXXXXX';`
+Decisión del dueño (2026-12-18): Zancada no cancela ni reembolsa nada; la persona lo hace sola en su tienda y la app y el correo se lo explican paso a paso antes y después de registrar el pedido.
+
+1. Llega el correo "[Zancada] Arrepentimiento/Baja <código> (plataforma)": es la constancia del pedido.
+2. **Google Play:** la persona cancela en Play Store (Pagos y suscripciones > Suscripciones > Zancada) y pide el reembolso a Google en el historial de pedidos.
+3. **Apple:** la persona cancela en Ajustes > su nombre > Suscripciones y pide el reembolso en reportaproblem.apple.com.
+4. Solo hay que responder (desde info@zancada.org, en el horario publicado) si la persona escribe. Opcional, para la constancia: `update public.withdrawal_requests set status = 'resuelto', handled_at = now() where code = 'ARR-2026-XXXXXX';`
 
 ## Datos
 
