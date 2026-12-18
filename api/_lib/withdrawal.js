@@ -13,7 +13,7 @@ const pickPlatform = p => (PLATFORMS.includes(p) ? p : 'web');
 
 const PLAY_URL = 'https://play.google.com/store/account/subscriptions?package=org.zancada.app';
 const APPLE_SUBS_URL = 'https://apps.apple.com/account/subscriptions';
-const PLAY_ORDERS_URL = 'https://play.google.com/store/account/orderhistory';
+const PLAY_ORDERS_URL = 'https://support.google.com/googleplay/answer/15574897';   // guía oficial de Google para pedir un reembolso
 const APPLE_REFUND_URL = 'https://reportaproblem.apple.com';
 
 // Sin letras que se confunden (0/O, 1/I): el código se lee o se dicta por teléfono.
@@ -37,11 +37,11 @@ const T = {
     hi: { arrepentimiento: 'Recibimos tu pedido de arrepentimiento.', baja: 'Recibimos tu pedido de baja del servicio.' },
     code: 'Código del pedido', date: 'Fecha',
     next: 'Qué pasa ahora',
-    arrAndroid: 'Si pagaste con Google Play, el reembolso lo gestiona Google: pídelo en {orders} indicando este código.',
+    arrAndroid: 'Si pagaste con Google Play: dentro de las 48 horas de la compra, pide el reembolso a Google (Play Store → Pagos y suscripciones → Presupuesto e historial de pedidos → Informar de un problema; guía: {orders}). Pasado ese plazo Google lo deriva al desarrollador: escríbenos a info@zancada.org indicando este código.',
     arrIos: 'Si pagaste con la App Store, el reembolso lo procesa Apple: pídelo en {refund} indicando este código.',
     bajaAndroid: 'Cancela la renovación en Google Play (Pagos y suscripciones → Suscripciones → Zancada → Cancelar) o desde este enlace: {play}. Conservas el acceso hasta el final del período ya pagado.',
-    bajaIos: 'Cancela la renovación en tu iPhone (Ajustes → tu nombre → Suscripciones → Zancada → Cancelar) o desde este enlace: {apple}. Conservas el acceso hasta el final del período ya pagado.',
-    foot: 'Guarda este código. Atención al usuario: lunes a viernes de 9 a 17 (hora de Argentina), respondiendo este correo o en info@zancada.org.',
+    bajaIos: 'Cancela la renovación en tu iPhone (Ajustes → tu nombre → Suscripciones → Zancada → Cancelar) o desde este enlace: {apple}. Conservas el acceso hasta el final del período ya pagado. Si estás en la prueba gratis, cancela al menos 24 horas antes de que termine.',
+    foot: 'Guarda este código. Área de Atención al usuario: lunes a viernes de 9 a 17 (hora de Argentina), respondiendo este correo o en info@zancada.org.',
     ownerLine: 'Nuevo pedido'
   },
   en: {
@@ -49,10 +49,10 @@ const T = {
     hi: { arrepentimiento: 'We received your withdrawal request.', baja: 'We received your request to cancel the service.' },
     code: 'Request code', date: 'Date',
     next: 'What happens now',
-    arrAndroid: 'If you paid with Google Play, Google handles the refund: request it at {orders} quoting this code.',
+    arrAndroid: 'If you paid with Google Play: within 48 hours of the purchase, request the refund from Google (Play Store → Payments & subscriptions → Budget & order history → Report a problem; guide: {orders}). After that, Google refers it to the developer: write to us at info@zancada.org quoting this code.',
     arrIos: 'If you paid with the App Store, Apple processes the refund: request it at {refund} quoting this code.',
     bajaAndroid: 'Cancel the renewal in Google Play (Payments & subscriptions → Subscriptions → Zancada → Cancel) or from this link: {play}. You keep access until the end of the period already paid.',
-    bajaIos: 'Cancel the renewal on your iPhone (Settings → your name → Subscriptions → Zancada → Cancel) or from this link: {apple}. You keep access until the end of the period already paid.',
+    bajaIos: 'Cancel the renewal on your iPhone (Settings → your name → Subscriptions → Zancada → Cancel) or from this link: {apple}. You keep access until the end of the period already paid. If you are on the free trial, cancel at least 24 hours before it ends.',
     foot: 'Keep this code. User support: Monday to Friday, 9:00 to 17:00 (Argentina time), by replying to this email or at info@zancada.org.',
     ownerLine: 'New request'
   },
@@ -61,10 +61,10 @@ const T = {
     hi: { arrepentimiento: 'Recebemos seu pedido de arrependimento.', baja: 'Recebemos seu pedido de cancelamento do serviço.' },
     code: 'Código do pedido', date: 'Data',
     next: 'O que acontece agora',
-    arrAndroid: 'Se você pagou pelo Google Play, o reembolso é tratado pelo Google: peça em {orders} informando este código.',
+    arrAndroid: 'Se você pagou pelo Google Play: dentro de 48 horas da compra, peça o reembolso ao Google (Play Store → Pagamentos e assinaturas → Orçamento e histórico de pedidos → Informar um problema; guia: {orders}). Depois desse prazo o Google encaminha ao desenvolvedor: escreva para info@zancada.org informando este código.',
     arrIos: 'Se você pagou pela App Store, o reembolso é processado pela Apple: peça em {refund} informando este código.',
     bajaAndroid: 'Cancele a renovação no Google Play (Pagamentos e assinaturas → Assinaturas → Zancada → Cancelar) ou por este link: {play}. Você mantém o acesso até o fim do período já pago.',
-    bajaIos: 'Cancele a renovação no seu iPhone (Ajustes → seu nome → Assinaturas → Zancada → Cancelar) ou por este link: {apple}. Você mantém o acesso até o fim do período já pago.',
+    bajaIos: 'Cancele a renovação no seu iPhone (Ajustes → seu nome → Assinaturas → Zancada → Cancelar) ou por este link: {apple}. Você mantém o acesso até o fim do período já pago. Se estiver na avaliação gratuita, cancele pelo menos 24 horas antes de ela terminar.',
     foot: 'Guarde este código. Atendimento ao usuário: de segunda a sexta, das 9h às 17h (horário da Argentina), respondendo este e-mail ou em info@zancada.org.',
     ownerLine: 'Novo pedido'
   },
@@ -73,10 +73,10 @@ const T = {
     hi: { arrepentimiento: 'Nous avons reçu votre demande de rétractation.', baja: 'Nous avons reçu votre demande de résiliation du service.' },
     code: 'Code de la demande', date: 'Date',
     next: 'Et maintenant',
-    arrAndroid: 'Si vous avez payé via Google Play, le remboursement est géré par Google : demandez-le sur {orders} en indiquant ce code.',
+    arrAndroid: 'Si vous avez payé via Google Play : dans les 48 heures suivant l’achat, demandez le remboursement à Google (Play Store → Paiements et abonnements → Budget et historique des commandes → Signaler un problème ; guide : {orders}). Passé ce délai, Google le renvoie au développeur : écrivez-nous à info@zancada.org en indiquant ce code.',
     arrIos: 'Si vous avez payé via l’App Store, c’est Apple qui traite le remboursement : demandez-le sur {refund} en indiquant ce code.',
     bajaAndroid: 'Annulez le renouvellement dans Google Play (Paiements et abonnements → Abonnements → Zancada → Annuler) ou via ce lien : {play}. Vous gardez l’accès jusqu’à la fin de la période déjà payée.',
-    bajaIos: 'Annulez le renouvellement sur votre iPhone (Réglages → votre nom → Abonnements → Zancada → Annuler) ou via ce lien : {apple}. Vous gardez l’accès jusqu’à la fin de la période déjà payée.',
+    bajaIos: 'Annulez le renouvellement sur votre iPhone (Réglages → votre nom → Abonnements → Zancada → Annuler) ou via ce lien : {apple}. Vous gardez l’accès jusqu’à la fin de la période déjà payée. Si vous êtes en essai gratuit, annulez au moins 24 heures avant sa fin.',
     foot: 'Conservez ce code. Assistance : du lundi au vendredi, de 9 h à 17 h (heure d’Argentine), en répondant à ce courriel ou à info@zancada.org.',
     ownerLine: 'Nouvelle demande'
   },
@@ -85,10 +85,10 @@ const T = {
     hi: { arrepentimiento: 'Abbiamo ricevuto la tua richiesta di recesso.', baja: 'Abbiamo ricevuto la tua richiesta di disdetta del servizio.' },
     code: 'Codice della richiesta', date: 'Data',
     next: 'Cosa succede ora',
-    arrAndroid: 'Se hai pagato con Google Play, il rimborso lo gestisce Google: richiedilo su {orders} indicando questo codice.',
+    arrAndroid: 'Se hai pagato con Google Play: entro 48 ore dall’acquisto, chiedi il rimborso a Google (Play Store → Pagamenti e abbonamenti → Budget e cronologia ordini → Segnala un problema; guida: {orders}). Dopo questo termine Google lo inoltra allo sviluppatore: scrivici a info@zancada.org indicando questo codice.',
     arrIos: 'Se hai pagato con l’App Store, il rimborso lo elabora Apple: richiedilo su {refund} indicando questo codice.',
     bajaAndroid: 'Annulla il rinnovo su Google Play (Pagamenti e abbonamenti → Abbonamenti → Zancada → Annulla) o da questo link: {play}. Mantieni l’accesso fino alla fine del periodo già pagato.',
-    bajaIos: 'Annulla il rinnovo sul tuo iPhone (Impostazioni → il tuo nome → Abbonamenti → Zancada → Annulla) o da questo link: {apple}. Mantieni l’accesso fino alla fine del periodo già pagato.',
+    bajaIos: 'Annulla il rinnovo sul tuo iPhone (Impostazioni → il tuo nome → Abbonamenti → Zancada → Annulla) o da questo link: {apple}. Mantieni l’accesso fino alla fine del periodo già pagato. Se sei nella prova gratuita, annulla almeno 24 ore prima che finisca.',
     foot: 'Conserva questo codice. Assistenza: dal lunedì al venerdì, dalle 9 alle 17 (ora argentina), rispondendo a questa e-mail o a info@zancada.org.',
     ownerLine: 'Nuova richiesta'
   },
@@ -97,10 +97,10 @@ const T = {
     hi: { arrepentimiento: 'Wir haben deinen Widerrufsantrag erhalten.', baja: 'Wir haben deine Kündigung des Dienstes erhalten.' },
     code: 'Antragscode', date: 'Datum',
     next: 'Wie es weitergeht',
-    arrAndroid: 'Wenn du über Google Play bezahlt hast, wickelt Google die Erstattung ab: Beantrage sie unter {orders} unter Angabe dieses Codes.',
+    arrAndroid: 'Wenn du über Google Play bezahlt hast: Beantrage die Erstattung innerhalb von 48 Stunden nach dem Kauf bei Google (Play Store → Zahlungen und Abos → Budget und Bestellverlauf → Problem melden; Anleitung: {orders}). Danach leitet Google sie an den Entwickler weiter: Schreibe uns an info@zancada.org unter Angabe dieses Codes.',
     arrIos: 'Wenn du über den App Store bezahlt hast, bearbeitet Apple die Erstattung: Beantrage sie unter {refund} und nenne diesen Code.',
     bajaAndroid: 'Beende die Verlängerung in Google Play (Zahlungen und Abos → Abos → Zancada → Kündigen) oder über diesen Link: {play}. Du behältst den Zugang bis zum Ende des bereits bezahlten Zeitraums.',
-    bajaIos: 'Beende die Verlängerung auf deinem iPhone (Einstellungen → dein Name → Abonnements → Zancada → Kündigen) oder über diesen Link: {apple}. Du behältst den Zugang bis zum Ende des bereits bezahlten Zeitraums.',
+    bajaIos: 'Beende die Verlängerung auf deinem iPhone (Einstellungen → dein Name → Abonnements → Zancada → Kündigen) oder über diesen Link: {apple}. Du behältst den Zugang bis zum Ende des bereits bezahlten Zeitraums. Wenn du im kostenlosen Testzeitraum bist, kündige mindestens 24 Stunden vor dessen Ende.',
     foot: 'Bewahre diesen Code auf. Support: Montag bis Freitag, 9 bis 17 Uhr (argentinische Zeit), durch Antwort auf diese E-Mail oder unter info@zancada.org.',
     ownerLine: 'Neue Anfrage'
   }
