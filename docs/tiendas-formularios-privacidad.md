@@ -10,7 +10,7 @@ Respuestas redactadas a partir de `docs/privacidad-inventario-de-datos.md` y del
 | Forma de borrar la cuenta **dentro de la app** | Hecho: Perfil → "Borrar cuenta" (pide la contraseña) |
 | URL web para pedir el borrado (Google Play lo exige) | **Hecho**: `https://www.zancada.org/eliminar-cuenta.html` (6 idiomas; por correo a `info@zancada.org`, respuesta en 5 días hábiles, según la política de privacidad). Falta que esté publicada (mergeada) y cargarla en Play Console |
 | Declaración de permisos sensibles (ubicación, Health Connect) | Ver más abajo, justificaciones listas |
-| Edad / público objetivo | La app exige 16+ al entrar (pantalla de consentimiento). Declarar "no dirigida a menores de 16" |
+| Edad / público objetivo | La app exige 16+ al entrar y, si la persona es menor de 18, la autorización de sus padres o tutores legales (casilla de la pantalla de consentimiento, versión 3). Declarar "no dirigida a menores de 16" |
 | Funciones de IA | Zonda envía contexto a un proveedor de IA: está dicho en el consentimiento y en la política |
 | Reportar contenido de IA (política de contenido generado por IA de Google Play) | **Hecho (2026-11-20)**: botón "Reportar" bajo cada respuesta de Zonda; manda la respuesta y el mensaje anterior por `api/send-feedback` (`kind:'report'`). En el formulario de contenido de IA, declarar que hay reporte dentro de la app |
 

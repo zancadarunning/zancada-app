@@ -27,7 +27,7 @@ Hecho contra las [Guías de revisión de Apple](https://developer.apple.com/app-
 > Zancada is a running-coach app. It records runs with GPS (including with the screen off, which is why the Location and Audio background modes are declared: GPS tracking and spoken coaching cues during a run), builds a personalised training plan, and imports workouts from the user's watch brand accounts (Garmin, Suunto, Wahoo, Polar, COROS).
 > Zonda is an optional AI coach. It is off until the user turns it on and agrees to send training and health data to Anthropic (USA); it can be turned off any time in Profile.
 > Account deletion: Profile > Eliminar mi cuenta. Sign in with Apple is offered next to Google.
-> The app is for ages 16+; users aged 16–17 declare parental authorization in the Terms to subscribe.
+> The app is for ages 16+. Users aged 16–17 may use it, and subscribe, only with the authorization of their parents or legal guardians, who accept the Terms and Privacy Policy on their behalf; the consent screen asks for this and the Terms (section 3) and Privacy Policy (section 13) say so.
 > Demo account: <usuario> / <contraseña> (completed level test, sample runs). To test GPS without running, use Run > Start and move the simulator location.
 > Subscriptions (if enabled): handled by RevenueCat in-app purchase; "Restore purchases" is on the paywall.
 

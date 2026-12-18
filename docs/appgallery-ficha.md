@@ -11,7 +11,7 @@ Escrito el 2026-11-17. Público: sin claves. Los límites de caracteres de AppGa
 | Paquete | `org.zancada.app` |
 | Categoría | Salud y fitness (alternativa: Deportes) |
 | Precio | Gratis |
-| Edad | 16+ |
+| Edad | 16+ (de 16 a 17 años, con autorización de padres o tutores legales) |
 | Política de privacidad | `https://www.zancada.org/privacy.html` |
 | Borrar la cuenta | `https://www.zancada.org/eliminar-cuenta.html` |
 | Contacto | `info@zancada.org` |

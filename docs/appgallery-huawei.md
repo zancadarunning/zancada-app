@@ -37,7 +37,7 @@ Para que una persona física pueda abrir los datos de **Huawei Health Service Ki
 - **Capturas:** mínimo 3 de teléfono (pendiente: se sacan con una cuenta de prueba con datos ficticios).
 - **Textos:** usar los de `docs/play-store-listing.md`, **quitando** la mención a Health Connect y a "plan de pago / suscripción" (por ahora gratis).
 - **Política de privacidad:** `https://www.zancada.org/privacy.html`. **Borrar cuenta:** `https://www.zancada.org/eliminar-cuenta.html`. **Contacto:** `info@zancada.org`.
-- **Edad:** 16+. Categoría: Salud y fitness / Deportes.
+- **Edad:** 16+ (de 16 a 17 años, con autorización de padres o tutores legales). Categoría: Salud y fitness / Deportes.
 - Cuestionario de contenido y de datos: usar `docs/tiendas-formularios-privacidad.md`.
 
 ## Entrenamientos al reloj Huawei (consulta del 2026-11-17)
