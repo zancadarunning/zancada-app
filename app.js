@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-18T16:00:00Z';
+const APP_VERSION = '2026-12-18T22:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -13200,12 +13200,21 @@ function renderPerfilGoalCard(){
     + '<div class="pg-sub">' + escapeHtml(dateLbl + ' · ' + t('perfil_goal_progress', {p: pct})) + '</div>';
   el.style.display = 'block';
 }
-// Tu progreso y Forma física (antes en Historial) viven en Perfil, en el grupo "Tu progreso"
+// Tu progreso y Forma física (antes en Historial) viven en Perfil, en el grupo "Tu progreso": cada uno es una fila que abre su propia hoja (igual que Logros).
 function renderPerfilProgressCards(){
-  const box = document.getElementById('perfil-progress-cards');
-  if(!box) return;
-  box.innerHTML = (state.runs && state.runs.length) ? renderProgressCard() + renderFitnessCard() : '';
+  const empty = '<div class="card"><p class="muted" style="margin:0;">' + escapeHtml(t('prog_empty')) + '</p></div>';
+  const has = !!(state.runs && state.runs.length);
+  const p = document.getElementById('progress-overlay-body'), f = document.getElementById('fitness-overlay-body');
+  if(p) p.innerHTML = has ? renderProgressCard(true) : empty;
+  if(f) f.innerHTML = has ? renderFitnessCard(true) : empty;
 }
+function openProgressOverlay(){ renderPerfilProgressCards(); openOverlaySheetEl(document.getElementById('progress-overlay')); }
+function closeProgressOverlay(){ document.getElementById('progress-overlay').classList.remove('overlay-open'); }
+function openFitnessOverlay(){ renderPerfilProgressCards(); openOverlaySheetEl(document.getElementById('fitness-overlay')); }
+function closeFitnessOverlay(){ document.getElementById('fitness-overlay').classList.remove('overlay-open'); }
+// "Tu suscripción" (Ajustes > Acerca de): el estado del plan, administrar en la tienda y los botones de arrepentimiento y de baja.
+function openSubscriptionOverlay(){ openOverlaySheetEl(document.getElementById('subscription-overlay')); }
+function closeSubscriptionOverlay(){ document.getElementById('subscription-overlay').classList.remove('overlay-open'); }
 function renderPerfil(){
   try{ tagPerfilBlocks(); }catch(e){}
   try{ renderPerfilProgressCards(); }catch(e){}
@@ -18633,11 +18642,11 @@ function computeFitnessTrend(weeks){
   if(lt && lt.done && lt.vdot && lt.date) bump(getMondayISO(new Date(lt.date + 'T12:00:00')), lt.vdot);
   return out;
 }
-function renderFitnessCard(){
+function renderFitnessCard(plain){
   const weeks = computeFitnessTrend(12);
   const withV = weeks.map((w, i) => ({i, v: w.v})).filter(x => x.v !== null);
   if(withV.length < 3){
-    return (state.runs || []).length ? '<div class="card fold-card' + (foldState.fit ? ' open' : '') + '">' + foldHead('fit', t('fit_title'), 'openFitInfo', t('fit_info_title')) + foldBodyOpen('fit') + '<p class="muted" style="margin:0; font-size:13px; line-height:1.5;">' + t('fit_empty') + '</p></div></div>' : '';
+    return (state.runs || []).length ? (plain ? '<div class="card"><div class="pred-body">' : '<div class="card fold-card' + (foldState.fit ? ' open' : '') + '">' + foldHead('fit', t('fit_title'), 'openFitInfo', t('fit_info_title')) + foldBodyOpen('fit')) + '<p class="muted" style="margin:0; font-size:13px; line-height:1.5;">' + t('fit_empty') + '</p></div></div>' : '';
   }
   const W = 300, H = 84, slot = W / weeks.length;
   const vs = withV.map(x => x.v), minV = Math.min(...vs), maxV = Math.max(...vs), range = (maxV - minV) || 1;
@@ -18651,9 +18660,9 @@ function renderFitnessCard(){
     '<text class="pg-val cur" x="' + pts[pts.length - 1].x + '" y="' + (pts[pts.length - 1].y - 10) + '" text-anchor="middle">' + last.v.toFixed(1) + '</text>';
   const diff = last.v - first.v, nWeeks = last.i - first.i;
   const delta = Math.abs(diff) < 0.2 || nWeeks < 2 ? '' : '<p class="pg-delta ' + (diff > 0 ? 'good' : 'bad') + '">' + t(diff > 0 ? 'fit_up' : 'fit_down', {d: Math.abs(diff).toFixed(1), n: nWeeks}) + '</p>';
-  return '<div class="card pg-card fold-card' + (foldState.fit ? ' open' : '') + '">' + foldHead('fit', t('fit_title'), 'openFitInfo', t('fit_info_title')) + foldBodyOpen('fit') + '<svg class="pg-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + t('fit_title') + '"><path class="pg-line" d="' + path + '"/>' + dots + labels + '</svg>' + delta + '<p class="muted" style="margin:10px 0 0; font-size:12px; line-height:1.45;">' + t('fit_note') + '</p></div></div>';
+  return (plain ? '<div class="card pg-card"><div class="pred-body">' : '<div class="card pg-card fold-card' + (foldState.fit ? ' open' : '') + '">' + foldHead('fit', t('fit_title'), 'openFitInfo', t('fit_info_title')) + foldBodyOpen('fit')) + '<svg class="pg-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + t('fit_title') + '"><path class="pg-line" d="' + path + '"/>' + dots + labels + '</svg>' + delta + '<p class="muted" style="margin:10px 0 0; font-size:12px; line-height:1.45;">' + t('fit_note') + '</p></div></div>';
 }
-function renderProgressCard(){
+function renderProgressCard(plain){
   const weeks = computeWeeklyProgress(8);
   if(!(state.runs || []).length) return '';
   const W = 300, kmH = 92;
@@ -18697,7 +18706,7 @@ function renderProgressCard(){
     const legend = [1, 2, 3, 4, 5].filter(z => zt.secs[z] > 0).map(z => '<span class="pg-leg"><i class="pg-dotz z' + z + '"></i>' + t('zone_word') + ' ' + z + ' <b>' + Math.round(zt.secs[z] / zt.total * 100) + '%</b></span>').join('');
     zoneBlock = '<h4 class="pg-h">' + t('prog_zones') + '</h4><div class="pg-zbar">' + segs + '</div><div class="pg-legend">' + legend + '</div>';
   }
-  return '<div class="card pg-card fold-card' + (foldState.prog ? ' open' : '') + '">' + foldHead('prog', t('prog_title'), 'openProgressInfo', t('info_aria')) + foldBodyOpen('prog') + '<h4 class="pg-h first">' + t('prog_km') + '</h4>' + kmSvg + paceBlock + zoneBlock + '</div></div>';
+  return (plain ? '<div class="card pg-card"><div class="pred-body">' : '<div class="card pg-card fold-card' + (foldState.prog ? ' open' : '') + '">' + foldHead('prog', t('prog_title'), 'openProgressInfo', t('info_aria')) + foldBodyOpen('prog')) + '<h4 class="pg-h first">' + t('prog_km') + '</h4>' + kmSvg + paceBlock + zoneBlock + '</div></div>';
 }
 /* ---- Mapa de calor: todas las carreras con GPS superpuestas en un mapa oscuro ----
    Cada carrera es un trazo verde fluor semitransparente: donde se repite el recorrido los trazos se suman y el tramo "brilla". */
