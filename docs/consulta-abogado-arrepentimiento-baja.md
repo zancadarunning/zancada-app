@@ -1,5 +1,20 @@
 # Consulta para el abogado: botón de arrepentimiento y botón de baja
 
+## Resumen para el especialista (leer primero)
+
+**Quién consulta:** desarrollador de Zancada (app de running, Argentina, persona física). La suscripción se cobrará **solo por Google Play y App Store**.
+**Qué hicimos:** botones de arrepentimiento y baja que registran el pedido, dan un código en pantalla y por correo (dentro de 24 h) y guían a la persona a cancelar y pedir el reembolso en su tienda. No podemos cancelar ni reembolsar en iPhone; en Android solo con la API de Google.
+**No hay criterio publicado** sobre tiendas de apps con la Disposición 954/2025 (ver "Búsqueda adicional" al final).
+
+**Las 3 preguntas que importan:**
+1. ¿Guiar a la persona a cancelar en la tienda cumple "efectivizar" la baja y el arrepentimiento (art. 5, Disp. 954/2025), o debemos cancelar/reembolsar nosotros? En particular: un arrepentimiento en Android entre el día 3 y el 10 ya no lo reembolsa Google por su cuenta (solo dentro de 48 h); ¿debemos reembolsarlo nosotros?
+2. ¿Los botones deben estar en la pantalla de inicio de la app o alcanza con Ajustes ("Tu suscripción"), inicio de sesión y pantalla de pago ("a simple vista… en el primer acceso")?
+3. ¿Cuánto tiempo conservar los pedidos y correos, y con qué tratamiento de datos (Ley 25.326)?
+
+Lo demás (preguntas 3 a 10, fuentes y decisiones tomadas) es anexo.
+
+---
+
 Preparado el 2026-12-18/19. Lo marcado **[NORMA]** es texto que se leyó en una fuente oficial o consolidada; **[INTERPRETACIÓN]** es lectura nuestra; **[NO CONFIRMADO]** es lo que no se pudo verificar. Las páginas se leyeron con una herramienta que resume: conviene releer los artículos en el original. No sustituye el consejo legal.
 
 ## Cómo funciona hoy (resumen)
