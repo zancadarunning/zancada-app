@@ -24,7 +24,7 @@ function setup(ai) {
   app.state.weekStart = app.getMondayISO(new Date());
   app.state.plan = app.generatePlan(app.state.profile, 3);
   app.state.runs = []; app.state.chat = []; app.state.painLog = []; app.state.shoes = [];
-  app.state.consent = ai === undefined ? undefined : { v: 2, at: '2026-11-02T00:00:00Z', age16: true, health: true, ai, terms: true };
+  app.state.consent = ai === undefined ? undefined : { v: 3, at: '2026-11-02T00:00:00Z', age16: true, health: true, ai, terms: true };
   return { app, el, calls };
 }
 

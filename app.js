@@ -2020,7 +2020,7 @@ if(typeof window !== 'undefined'){
    el análisis con IA (Zonda manda datos a un proveedor de IA) y tener 16 años o más. "Aceptar todo" tilda los cuatro y el ⓘ explica cada uno. Se guarda en el estado de la cuenta
    (state.consent) con la versión del texto y la fecha: si el texto cambia y se sube CONSENT_VERSION, se vuelve a pedir. Rechazar cierra la sesión.
    Versión 2 (2026-11-02): el consentimiento de IA y el de Términos pasan a ser propios (antes iban dentro del de salud), así que las cuentas con versión 1 lo vuelven a confirmar una vez. */
-const CONSENT_VERSION = 2;
+const CONSENT_VERSION = 3;
 const CONSENT_FIELDS = ['terms', 'health', 'ai', 'age'];
 // La IA es OPCIONAL (2026-11-26): para usar la app alcanzan términos, datos de salud y edad. La IA se prende o apaga cuando se quiera (aiEnabled / setAiEnabled).
 const CONSENT_REQUIRED = ['terms', 'health', 'age'];
