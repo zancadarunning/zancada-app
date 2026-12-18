@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-18T02:00:00Z';
+const APP_VERSION = '2026-12-18T16:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -13023,7 +13023,7 @@ function renderPerfil(){
     document.getElementById('perfil-height').value = p.height ? fmtHeight(p.height) : '';
     // 0 es un valor real y guardado a propósito (alguien nuevo que arranca desde cero) --
     // "|| ''" lo mostraba como campo vacío, indistinguible de "todavía no se cargó nada".
-    document.getElementById('perfil-current-km').value = (p.currentWeeklyKm===0 || p.currentWeeklyKm) ? fmtDistRaw(p.currentWeeklyKm,1) : '';
+    document.getElementById('perfil-current-km').value = (p.currentWeeklyKm===0 || p.currentWeeklyKm) ? String(fmtDistRaw(p.currentWeeklyKm,1)).replace(/\.0$/,'') : '';
     [...document.getElementById('perfil-terrain-choice').children].forEach(c=>c.classList.toggle('active', c.dataset.v===p.terrain));
     // Sin género guardado todavía (cuentas de antes de este campo, o quien lo dejó sin
     // elegir en el onboarding) no marcamos ninguna opción -- forzar "x" acá pisaría el
@@ -13035,7 +13035,7 @@ function renderPerfil(){
     document.getElementById('perfil-goal').value = p.goal || 'start';
     document.getElementById('perfil-racedate').value = p.raceDate || '';
     dateBoxUpdaters['perfil-racedate'] && dateBoxUpdaters['perfil-racedate']();
-    document.getElementById('perfil-weekly-goal').value = p.weeklyGoalKm ? fmtDistRaw(p.weeklyGoalKm,1) : '';
+    document.getElementById('perfil-weekly-goal').value = p.weeklyGoalKm ? String(fmtDistRaw(p.weeklyGoalKm,1)).replace(/\.0$/,'') : '';
     document.getElementById('perfil-goal-note').value = p.goalNote || '';
     document.getElementById('perfil-availmin').value = p.availableMinPerSession || '';
   }
@@ -19765,7 +19765,8 @@ function renderRunPlanScore(r){
   const fmtAmt = v => sc.byTime ? String(Math.round(v)) : fmtDist(v, 1);
   // Si corrió más que el tramo principal, se compara con lo que el plan muestra completo (con calentamiento y vuelta a la calma): "38 de 25" contradecía los 35 min del plan
   const shownPlan = (sc.actual > sc.planned && sc.plannedTotal > sc.planned) ? sc.plannedTotal : sc.planned;
-  const lines = [t('score_band_' + band), t('score_done', {done: fmtAmt(sc.actual), plan: fmtAmt(shownPlan), unit})];
+  // Si hizo más de lo previsto, "33 de 31" suena a error: se dice con otras palabras
+  const lines = [t('score_band_' + band), t(sc.actual > shownPlan ? 'score_over' : 'score_done', {done: fmtAmt(sc.actual), plan: fmtAmt(shownPlan), unit})];
   if(sc.fade) lines.push(t('score_fade'));
   if(sc.hrHigh) lines.push(t('score_hr_high'));
   else if(sc.hrOk) lines.push(t('score_hr_ok'));
