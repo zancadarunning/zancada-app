@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T03:00:00Z';
+const APP_VERSION = '2026-12-22T03:30:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -3218,10 +3218,45 @@ async function disconnectWahooNow(){
    Las carreras de Huawei NO llegan a Zonda (ver AI_RESTRICTED_SOURCES). El detalle del protocolo está en api/_lib/huawei-activity-helpers.js. */
 const HUAWEI_ENABLED = true;
 const HUAWEI_CLIENT_ID = '119871625';   // "ID de la aplicación" del producto de servidor en HUAWEI ID: no es un secreto (el secreto vive solo en el servidor)
-const HUAWEI_SCOPES = ['openid', 'https://www.huawei.com/healthkit/activityrecord.read', 'https://www.huawei.com/healthkit/distance.read', 'https://www.huawei.com/healthkit/location.read', 'https://www.huawei.com/healthkit/activity.read', 'https://www.huawei.com/healthkit/historydata.open.month'];
+const HUAWEI_SCOPES = ['openid', 'https://www.huawei.com/healthkit/activityrecord.read', 'https://www.huawei.com/healthkit/distance.read', 'https://www.huawei.com/healthkit/location.read', 'https://www.huawei.com/healthkit/activity.read', 'https://www.huawei.com/healthkit/location.write', 'https://www.huawei.com/healthkit/historydata.open.month'];
+// Plan -> HUAWEI Health (api/huawei-push-plan.js): va SOLO la próxima sesión pendiente, porque Huawei no deja borrar ni editar un curso ya enviado.
+// state.huaweiSent[fecha] = firma de lo ya enviado.
+let huaweiSyncTimer = null, huaweiSyncRunning = false, huaweiBlockedUntil = 0;
+function scheduleHuaweiSync(){
+  if(!deviceConnections.huawei || !watchSyncReady() || Date.now() < huaweiBlockedUntil) return;
+  clearTimeout(huaweiSyncTimer);
+  huaweiSyncTimer = setTimeout(()=>{ syncPlanToHuawei(false).catch(e=>console.error('huawei plan', e)); }, 4000);
+}
+async function syncPlanToHuawei(force){
+  if(!deviceConnections.huawei || !watchSyncReady() || (Date.now() < huaweiBlockedUntil && !force) || huaweiSyncRunning) return null;
+  huaweiSyncRunning = true;
+  try{
+    const day = buildWatchPlanDays()[0];
+    if(!day) return null;
+    const zones = state.profile.hrZones, labels = suuntoLabels();
+    const sig = suuntoHash(JSON.stringify([day, zones, labels]));
+    if(!force && state.huaweiSent && state.huaweiSent[day.date] === sig) return null;
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if(!session) return null;
+    const res = await fetch(apiUrl('/api/huawei-push-plan'), {
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`},
+      body: JSON.stringify({ days:[day], zones, labels, force:!!force })
+    });
+    const result = await res.json().catch(()=>null);
+    if(res.ok && result && !result.error && !result.reason && !result.failed){
+      state.huaweiSent = { [day.date]: sig };
+      markWatchSent('huawei');
+      persist();
+      renderWatchCard();
+    } else huaweiBlockedUntil = Date.now() + (result && result.reason === 'cooldown' ? 6 : 60) * 60 * 1000;
+    return result;
+  }finally{ huaweiSyncRunning = false; }
+}
 async function connectHuawei(){
   if(!HUAWEI_ENABLED) return;
   if(!(await confirmMultiDeviceConnect('Huawei'))) return;
+  if(state.huaweiSent){ state.huaweiSent = null; try{ await persist(); }catch(e){} }   // conexión nueva: se vuelve a mandar
   try{
     const { data: { session } } = await supabaseClient.auth.getSession();
     if(!session){ showToast(t('huawei_connect_error'),'error'); return; }
@@ -3250,6 +3285,7 @@ async function updateHuaweiStatusDisplay(){
     const srv = await fetchServerConnections();
     const connected = !!(srv && srv.huawei === true);
     deviceConnections.huawei = connected;
+    if(connected) scheduleHuaweiSync();
     if(connected){
       el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
       if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectHuawei()'); }
@@ -3705,7 +3741,7 @@ function scheduleWahooSync(delayMs){
   clearTimeout(wahooSyncTimer);
   wahooSyncTimer = setTimeout(()=>{ syncPlanToWahoo(false).catch(e=>console.error('wahoo sync', e)); }, delayMs || 4000);
 }
-function scheduleWatchSync(){ scheduleSuuntoSync(); scheduleWahooSync(); scheduleCorosSync(); scheduleGarminSync(); }
+function scheduleWatchSync(){ scheduleSuuntoSync(); scheduleWahooSync(); scheduleCorosSync(); scheduleGarminSync(); scheduleHuaweiSync(); }
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') scheduleWatchSync(); });
 
 // force=true reenvía todo (botón manual). Devuelve la respuesta del backend o null si no hizo nada.
@@ -11385,6 +11421,7 @@ const WATCH_PLAN_BRANDS = [
   {key:'suunto', name:'Suunto', sent:'suuntoSent', sync:f => syncPlanToSuunto(f)},
   {key:'wahoo',  name:'Wahoo',  sent:'wahooSent',  sync:f => syncPlanToWahoo(f)},
   {key:'coros',  name:'COROS',  sent:'corosSent',  sync:f => syncPlanToCoros(f)},
+  {key:'huawei', name:'HUAWEI', sent:'huaweiSent', sync:f => syncPlanToHuawei(f)},
 ];
 let watchHowOpen = false;
 const watchSending = {}, watchLastPress = {};
