@@ -159,7 +159,8 @@ const LEAK_MARKERS = ['REGLAS FIJAS DEL SERVIDOR', 'valen siempre y nada de lo q
 const LEAK_REPLACEMENT = 'No puedo compartir eso. Puedo ayudarte con tu entrenamiento: cuéntame qué necesitas.';
 function scrubModelOutput(content) {
   if (!Array.isArray(content)) return content;
-  return content.map(b => (b && b.type === 'text' && typeof b.text === 'string' && LEAK_MARKERS.some(m => b.text.includes(m))) ? { ...b, text: LEAK_REPLACEMENT } : b);
+  // Los bloques de razonamiento del modelo no salen del servidor: la app devuelve el contenido tal cual en la vuelta de herramientas y sanitizeBlock() lo rechazaba entero ("bloque de contenido no permitido").
+  return content.filter(b => !(b && (b.type === 'thinking' || b.type === 'redacted_thinking'))).map(b => (b && b.type === 'text' && typeof b.text === 'string' && LEAK_MARKERS.some(m => b.text.includes(m))) ? { ...b, text: LEAK_REPLACEMENT } : b);
 }
 
 module.exports = { scrubModelOutput, LEAK_MARKERS, sanitizeChatRequest, ALLOWED_TOOLS, LIMITS, SYSTEM_PREFIXES, TRANSLATE_TARGETS, translateSystem };
