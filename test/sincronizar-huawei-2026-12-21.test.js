@@ -99,3 +99,16 @@ test('la técnica de carrera se guarda solo si el valor es lógico para su unida
   assert.deepEqual(recordToRun(rec).form, { contactMs: 265, oscillationCm: 8.7, foreFoot: 10, midFoot: 30, rearFoot: 60, maxCadence: 178 });
   assert.equal(recordToRun({ ...rec, activitySummary: {} }).form, null);
 });
+
+test('un punto falso de Huawei no dibuja una línea hasta otro país', () => {
+  const { recordToRun, addDetail } = require('../api/_lib/huawei-activity-helpers');
+  const start = 1797762760000;
+  const rec = { id: '12', startTime: start, endTime: start + 600000, activityType: 56, activitySummary: { dataSummary: [{ dataTypeName: 'com.huawei.continuous.distance.total', value: [{ fieldName: 'distance', floatValue: 2000 }] }] } };
+  const location = Array.from({ length: 121 }, (_, i) => ({ at: start + i * 5000, values: { latitude: -35.65 + i * 0.00015, longitude: -63.75 } }));
+  location[40].values = { latitude: 90, longitude: -80 };
+  location[60].values = { latitude: -23.5, longitude: -46.6 };
+  location[0].values = { latitude: -23.5, longitude: -46.6 };
+  const run = addDetail(recordToRun(rec), rec, { samples: { location } });
+  assert.equal(run.points.length, 118);
+  assert.ok(run.points.every(p => Math.abs(p.lat + 35.64) < 0.05 && Math.abs(p.lon + 63.75) < 0.01));
+});
