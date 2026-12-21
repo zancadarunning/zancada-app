@@ -77,7 +77,7 @@ module.exports = withSentry(async (req, res) => {
     }
     const knownIds = knownRunIds(stateRows[0].data, 'huaweiId', 'huawei');
     // Carreras nuevas, y las ya guardadas a las que les faltan mapa y gráficos (marca `hwd`). Las borradas no se tocan, para que no vuelvan.
-    const incomplete = new Set((stateRows[0].data.runs || []).filter(x => x && x.source === 'huawei' && !x.hwd).map(x => String(x.huaweiId)));
+    const incomplete = new Set((stateRows[0].data.runs || []).filter(x => x && x.source === 'huawei' && (!x.hwd || x.form === undefined)).map(x => String(x.huaweiId)));
     const newRuns = [], fuller = [];
     let details = 0;
     for (const r of runRecords) {
@@ -93,7 +93,7 @@ module.exports = withSentry(async (req, res) => {
         if (detail.status.location === 200) run.hwd = 1;
       }
       if (isNew) newRuns.push(run);
-      else if (run.points.length || run.series || run.splits.length || run.avgCadence != null) fuller.push(run);
+      else if (run.points.length || run.series || run.splits.length || run.avgCadence != null || run.form) fuller.push(run);
     }
     if (newRuns.length) await mergeHuaweiRuns(base, headers, userId, newRuns, 'skip');
     if (fuller.length) await mergeHuaweiRuns(base, headers, userId, fuller, 'upsert');

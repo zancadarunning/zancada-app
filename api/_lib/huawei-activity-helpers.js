@@ -100,6 +100,33 @@ function isImportableRecord(r) {
   return (dist != null && dist > 0) || (Number(r.activeTime) > 0);
 }
 
+// Técnica de carrera y otros totales del resumen. Huawei no publica las unidades: cada valor solo se guarda si cae en el rango
+// lógico de la suya (un 0 suele ser "el reloj no lo mide"). La pisada se guarda como porcentaje, así la unidad no importa.
+const POSTURE = 'com.huawei.continuous.run.posture.statistics';
+function formFromSummary(r) {
+  const out = {};
+  const put = (key, v, min, max, decimals) => { if (v != null && v >= min && v <= max) out[key] = Number(v.toFixed(decimals || 0)); };
+  const p = name => pickExact(r, POSTURE, name);
+  put('contactMs', p('avg_ground_contact_time'), 100, 600);
+  put('flightMs', p('avg_hang_time'), 20, 600);
+  put('flightRatio', p('avg_ground_hang_time_rate'), 0.05, 100, 2);
+  const osc = p('avg_vertical_oscillation');
+  put('oscillationCm', osc != null && osc > 30 ? osc / 10 : osc, 2, 25, 1);   // algunos relojes la mandan en milímetros
+  put('verticalRatio', p('avg_vertical_ratio'), 2, 30, 1);
+  put('balance', p('avg_gc_time_balance'), 30, 70, 1);
+  put('swingDeg', p('avg_swing_angle'), 5, 180);
+  put('eversionDeg', p('avg_eversion_excursion'), 0.5, 45, 1);
+  put('impactG', p('avg_ground_impact_acceleration'), 0.5, 40, 1);
+  const strike = ['fore_foot_strike_pattern', 'whole_foot_strike_pattern', 'hind_foot_strike_pattern'].map(n => Math.max(0, p(n) || 0));
+  const total = strike[0] + strike[1] + strike[2];
+  if (total > 0) [out.foreFoot, out.midFoot, out.rearFoot] = strike.map(v => Math.round(v * 100 / total));
+  put('maxCadence', pickExact(r, T.cadence, 'max'), 100, 300);
+  put('steps', pickExact(r, 'com.huawei.continuous.steps.total', 'steps'), 1, 200000);
+  put('maxAltitude', pickExact(r, T.altitude, 'max'), -500, 9000);
+  put('minAltitude', pickExact(r, T.altitude, 'min'), -500, 9000);
+  return Object.keys(out).length ? out : null;
+}
+
 function recordToRun(r) {
   const startMs = Number(r.startTime), endMs = Number(r.endTime);
   const iso = localIsoWithOffset(startMs, r.timeZone);
@@ -124,6 +151,7 @@ function recordToRun(r) {
     maxHr: maxHr ? Math.round(maxHr) : null,
     avgCadence: cad >= 100 && cad <= 260 ? Math.round(cad) : null,   // pasos por minuto
     calories: cal ? Math.round(cal) : null,
+    form: formFromSummary(r),
     hrLog: [],
     points: [],
     splits: splitsFromPaceMap(r),
