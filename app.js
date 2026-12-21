@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T02:30:00Z';
+const APP_VERSION = '2026-12-22T03:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -1761,6 +1761,8 @@ const RUN_HYDRATE_DAYS = 45, RUN_HYDRATE_MAX = 24;
 let tracksEnabled = false;
 const runTrackCache = new Map();      // "usuario:carrera" -> {points, series} ya bajados (sirve aunque state se reemplace por una lectura nueva del servidor)
 const runTrackInflight = new Map();
+// la clave incluye la versión del detalle (hwd): si el servidor recalcula un recorrido, no se reusa el que ya estaba en memoria
+const runTrackKey = (id, detail) => currentUserId + ':' + id + ':' + (detail || '');
 async function detectTracksEnabled(){
   try{ const { data, error } = await supabaseClient.rpc('tracks_enabled'); tracksEnabled = !error && data === true; }
   catch(e){ tracksEnabled = false; }
@@ -1780,12 +1782,12 @@ function fillRunFromTrack(r, tr){
 }
 function applyTrackCache(runs){
   if(!currentUserId || !Array.isArray(runs)) return;
-  runs.forEach(r => { if(runNeedsTrack(r)) fillRunFromTrack(r, runTrackCache.get(currentUserId + ':' + r.id)); });
+  runs.forEach(r => { if(runNeedsTrack(r)) fillRunFromTrack(r, runTrackCache.get(runTrackKey(r.id, r.hwd))); });
 }
 // Baja el recorrido completo de UNA carrera (si hace falta). Nunca tira: si falla, la carrera sigue con la versión liviana.
 async function ensureRunTrack(r){
   if(!r || !currentUserId || !runNeedsTrack(r)) return r;
-  const key = currentUserId + ':' + r.id;
+  const key = runTrackKey(r.id, r.hwd);
   if(!runTrackCache.has(key)){
     let p = runTrackInflight.get(key);
     if(!p){
@@ -1813,7 +1815,8 @@ async function hydrateRecentTracks(){
   try{
     const { data, error } = await supabaseClient.from('run_tracks').select('run_id,points,series').eq('user_id', currentUserId).in('run_id', need.map(r => String(r.id)));
     if(error || !Array.isArray(data)) return 0;
-    data.forEach(row => runTrackCache.set(currentUserId + ':' + row.run_id, { points: row.points, series: row.series }));
+    const detail = new Map(need.map(r => [String(r.id), r.hwd]));
+    data.forEach(row => runTrackCache.set(runTrackKey(row.run_id, detail.get(String(row.run_id))), { points: row.points, series: row.series }));
   }catch(e){ console.error('run tracks', e); return 0; }
   applyTrackCache(need);
   return need.length;
@@ -1847,7 +1850,7 @@ function markTracksUploaded(fullRuns){
     if(Number(r.trkN) > 0 || !(n > RUN_FULL_OVER || (r.series && typeof r.series === 'object'))) return;
     r.trkN = n;
     if(r.series && typeof r.series === 'object') r.trkS = true;
-    runTrackCache.set(currentUserId + ':' + r.id, { points: r.points, series: r.series || null });
+    runTrackCache.set(runTrackKey(r.id, r.hwd), { points: r.points, series: r.series || null });
   });
 }
 async function persist(){
