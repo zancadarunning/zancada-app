@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-21T12:00:00Z';
+const APP_VERSION = '2026-12-21T18:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -13738,10 +13738,13 @@ function prefersReducedMotion(){
    .overlay-sheet y el mismo criterio de "cerrar" (sacar la clase overlay-open), así que no
    hace falta cablear el gesto overlay por overlay. */
 (function wireOverlaySheetSwipe(){
+  const SHEET_DRAG_ZONE_PX = 160;
   let dragEl = null, grabStartY = 0, grabStartPos = 0, history = [];
   document.addEventListener('pointerdown', e=>{
     const sheet = e.target.closest('.overlay-sheet.overlay-open');
     if(!sheet || sheet.scrollTop > 0) return;
+    // Arrastrar para cerrar solo desde la cabecera: empezando en cualquier parte, deslizar para leer una lista cerraba la pantalla.
+    if(e.clientY - sheet.getBoundingClientRect().top > SHEET_DRAG_ZONE_PX) return;
     const spring = activeSprings.get(sheet);
     grabStartPos = spring ? spring.value : 0;
     if(spring) spring.cancel();
@@ -13973,6 +13976,9 @@ document.addEventListener('touchstart', e=>{
   // mientras esa vista está activa -- sin este chequeo, cualquier arrastre hacia
   // abajo dentro del chat se interpretaba como "pull to refresh" de toda la app.
   if(e.target.closest && e.target.closest('#coachChatWrap')){ pullActive = false; return; }
+  // Dentro de una pantalla abierta encima (Relojes, Zapatillas, detalle de carrera...) el documento sigue en scrollTop 0: sin esto, deslizar
+  // hacia abajo ahí actualizaba toda la app y la pantalla se cerraba sola.
+  if(e.target.closest && e.target.closest('.overlay, .overlay-sheet')){ pullActive = false; return; }
   const scroller = document.scrollingElement || document.documentElement;
   if(scroller.scrollTop <= 0 && document.getElementById('tabbar').style.display!=='none'){
     pullStartY = e.touches[0].clientY;
