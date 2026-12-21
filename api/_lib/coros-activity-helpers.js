@@ -498,6 +498,8 @@ async function refreshCorosToken(base, headers, userId, refreshToken) {
     return null;
   }
   const expiresAt = Math.floor(Date.now() / 1000) + (tokenData.expires_in || 3600);
+  // diagnóstico sin datos personales: cuánto dura y si COROS entrega un permiso de renovación nuevo
+  console.log('coros refresh ok', Number(tokenData.expires_in) || 0, 'new_refresh', !!tokenData.refresh_token && tokenData.refresh_token !== refreshToken);
   await fetch(`${base}/rest/v1/coros_connections?user_id=eq.${userId}`, {
     method: 'PATCH', headers,
     body: JSON.stringify({
