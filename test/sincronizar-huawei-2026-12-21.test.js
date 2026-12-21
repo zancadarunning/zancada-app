@@ -15,5 +15,5 @@ test('las carreras de Huawei se piden solas al abrir la app y al deslizar para a
   const r = APP.slice(APP.indexOf('async function refreshDeviceConnections(){'), APP.indexOf('async function updateStravaStatusDisplay'));
   assert.match(r, /autoSyncHuawei\(\);/);
   const p = APP.slice(APP.indexOf('async function doPullRefresh(){'), APP.indexOf('function updateCoachFabVisibility'));
-  assert.match(p, /await autoSyncHuawei\(\);/);
+  assert.match(p, /await autoSyncHuawei\(true\);/);
 });
