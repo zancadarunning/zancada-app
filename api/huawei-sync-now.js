@@ -54,6 +54,15 @@ module.exports = withSentry(async (req, res) => {
     }
     // Diagnóstico sin datos personales: permiso en HUAWEI Health (1 sí, 2 no, 3 no es usuario), cuántos registros llegaron y de qué tipo de actividad.
     console.log('huawei-sync-now: privacy', found.privacy, 'records', found.records.length, 'types', [...new Set(found.records.map(r => Number(r && r.activityType)))].join(','), 'importable', found.records.filter(isImportableRecord).length);
+    // Qué datos manda Huawei en el resumen (solo NOMBRES de campos, ningún valor), para saber cuáles más se pueden mostrar.
+    const fields = new Set();
+    for (const r of found.records) {
+      Object.keys(r || {}).forEach(k => fields.add(k));
+      const sum = (r && r.activitySummary) || {};
+      Object.keys(sum).forEach(k => fields.add('summary.' + k));
+      (Array.isArray(sum.dataSummary) ? sum.dataSummary : []).forEach(d => ((d && d.value) || []).forEach(v => fields.add(String(d.dataTypeName) + ':' + String(v && v.fieldName))));
+    }
+    if (fields.size) console.log('huawei-sync-now: fields', [...fields].join(' ').slice(0, 3000));
     if (found.privacy === 2) return res.status(200).json({ synced: false, reason: 'not_authorized_in_health_app' });   // la persona no aceptó el permiso en la app Huawei Health
     const runRecords = (found.records || []).filter(isImportableRecord);
     if (!runRecords.length) {

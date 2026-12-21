@@ -103,7 +103,7 @@ function recordToRun(r) {
     name: r.name ? String(r.name).slice(0, 80) : null,
     distanceKm: (distM || 0) / 1000,
     durationSec: Math.round(activeMs / 1000),
-    elevationGain: 0,
+    elevationGain: null,   // Huawei no lo manda en el resumen: sin dato, no un 0 inventado
     elevationLoss: null,
     avgHr: avgHr ? Math.round(avgHr) : null,
     maxHr: maxHr ? Math.round(maxHr) : null,
