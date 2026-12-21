@@ -82,8 +82,17 @@ module.exports = withSentry(async (req, res) => {
     if (newRuns.length) {
       await mergeHuaweiRuns(base, headers, userId, newRuns, 'skip');
     }
+    // Carreras guardadas antes de que se leyeran parciales, cadencia y desnivel: se completan (conservan la zapatilla).
+    // Solo las que SIGUEN en el historial: una borrada no se toca, para que no vuelva.
+    const bare = new Set((stateRows[0].data.runs || []).filter(x => x && x.source === 'huawei' && x.avgCadence == null && !(x.splits && x.splits.length)).map(x => String(x.huaweiId)));
+    const fuller = [];
+    for (const r of runRecords.filter(r => bare.has(String(r.id)))) {
+      const run = await safeConvert(() => recordToRun(r), 'huawei');
+      if (run && (run.avgCadence != null || run.splits.length)) fuller.push(run);
+    }
+    if (fuller.length) await mergeHuaweiRuns(base, headers, userId, fuller, 'upsert');
 
-    res.status(200).json({ synced: newRuns.length > 0 });
+    res.status(200).json({ synced: newRuns.length > 0 || fuller.length > 0 });
   } catch (err) {
     console.error('huawei-sync-now error', err);
     await reportError(err, { endpoint: 'huawei-sync-now' });

@@ -36,7 +36,9 @@ const MAX_RANGE_MS = 31 * 24 * 3600 * 1000;   // Huawei no acepta rangos de más
 const T = {
   distance: 'com.huawei.continuous.distance.total',
   hr: 'com.huawei.continuous.exercise_heart_rate.statistics',
-  calories: 'com.huawei.continuous.calories.burnt.total'
+  calories: 'com.huawei.continuous.calories.burnt.total',
+  cadence: 'com.huawei.continuous.steps.rate.statistics',
+  altitude: 'com.huawei.continuous.altitude.statistics'
 };
 
 function isRunningActivityType(t) { return RUNNING_ACTIVITY_TYPES.has(Number(t)); }
@@ -66,6 +68,15 @@ function getMondayISO(dateStr) {
 
 // Busca en activitySummary.dataSummary el dato de un tipo y devuelve el valor numérico del campo pedido
 // (o del primero si el campo no aparece). Devuelve null si no hay nada utilizable.
+function pickExact(record, typeName, fieldName) {
+  const list = record && record.activitySummary && Array.isArray(record.activitySummary.dataSummary) ? record.activitySummary.dataSummary : [];
+  const item = list.find(d => d && d.dataTypeName === typeName);
+  const f = item && Array.isArray(item.value) ? item.value.find(v => v && v.fieldName === fieldName) : null;
+  if (!f) return null;
+  const raw = f.floatValue ?? f.intValue ?? f.doubleValue;
+  return raw != null && Number.isFinite(Number(raw)) ? Number(raw) : null;
+}
+
 function pick(record, typeName, fieldName) {
   const list = record && record.activitySummary && Array.isArray(record.activitySummary.dataSummary) ? record.activitySummary.dataSummary : [];
   const item = list.find(d => d && d.dataTypeName === typeName);
@@ -95,7 +106,10 @@ function recordToRun(r) {
   const distM = pick(r, T.distance, 'distance');
   const activeMs = Number(r.activeTime) > 0 ? Number(r.activeTime) : (endMs - startMs);
   const avgHr = pick(r, T.hr, 'avg'), maxHr = pick(r, T.hr, 'max');
-  const cal = pick(r, T.calories, 'calories');
+  const cal = pick(r, T.calories, 'calories_total');
+  const cad = pick(r, T.cadence, 'avg');
+  // pick() cae al primer valor si no está el campo: para el desnivel eso daría la altura máxima, así que se busca exacto
+  const up = pickExact(r, T.altitude, 'ascent_total'), down = pickExact(r, T.altitude, 'descent_total');
   return sanitizeActivityNumbers({
     id: 'huawei_' + safeId(r.id),
     huaweiId: String(r.id),
@@ -103,15 +117,15 @@ function recordToRun(r) {
     name: r.name ? String(r.name).slice(0, 80) : null,
     distanceKm: (distM || 0) / 1000,
     durationSec: Math.round(activeMs / 1000),
-    elevationGain: null,   // Huawei no lo manda en el resumen: sin dato, no un 0 inventado
-    elevationLoss: null,
+    elevationGain: up != null && up >= 0 ? Math.round(up) : null,
+    elevationLoss: down != null ? Math.round(Math.abs(down)) : null,
     avgHr: avgHr ? Math.round(avgHr) : null,
     maxHr: maxHr ? Math.round(maxHr) : null,
-    avgCadence: null,
+    avgCadence: cad >= 100 && cad <= 260 ? Math.round(cad) : null,   // pasos por minuto
     calories: cal ? Math.round(cal) : null,
     hrLog: [],
     points: [],
-    splits: [],
+    splits: splitsFromPaceMap(r),
     shoeId: null,
     source: 'huawei',
     planMonday: getMondayISO(localDate),
@@ -123,6 +137,20 @@ function healthHeaders(accessToken) {
   const h = { 'Content-Type': 'application/json; charset=UTF-8', Authorization: `Bearer ${accessToken}` };
   if (process.env.HUAWEI_CLIENT_ID) h['x-client-id'] = process.env.HUAWEI_CLIENT_ID;
   return h;
+}
+
+// Parciales por km a partir de paceSummary.paceMap ({"1.0": seg/km, "2.0": ..., "2.170": seg/km del último tramo incompleto}).
+// El tramo incompleto se rotula con su fracción (0.17), igual que en las otras marcas.
+function splitsFromPaceMap(r) {
+  const map = r && r.activitySummary && r.activitySummary.paceSummary && r.activitySummary.paceSummary.paceMap;
+  if (!map || typeof map !== 'object') return [];
+  const rows = Object.keys(map).map(k => ({ at: Number(k), sec: Number(map[k]) }))
+    .filter(x => x.at > 0 && x.at < 500 && x.sec >= 100 && x.sec <= 3600).sort((a, b) => a.at - b.at);
+  return rows.map((x, i) => {
+    const len = x.at - (i ? rows[i - 1].at : 0);
+    const km = len > 0.999 ? i + 1 : Math.min(Math.round(len * 100) / 100, 0.99);
+    return { km, paceMin: Math.round(x.sec / 60 * 100) / 100, avgHr: null, avgCadence: null };
+  }).filter(x => x.km > 0);
 }
 
 // Carreras entre dos instantes (ms). Sigue el cursor si hay más datos (tope de páginas para no colgar la función).

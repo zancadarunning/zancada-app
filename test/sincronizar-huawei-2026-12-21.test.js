@@ -45,3 +45,19 @@ test('borrar una carrera de Huawei queda anotado y el detalle sin mapa muestra l
   assert.match(APP, /DISMISSED_FIELDS = \{[^}]*huaweiId:'huawei'/);
   assert.match(APP, /!rdCurrent\.hasRoute && r\.distanceKm>0\) tiles\.push\(\[t\('live_distance'\)/);
 });
+
+test('del resumen de Huawei salen parciales, cadencia y desnivel', () => {
+  const { recordToRun } = require('../api/_lib/huawei-activity-helpers');
+  const data = (dataTypeName, value) => ({ dataTypeName, value: Object.entries(value).map(([fieldName, floatValue]) => ({ fieldName, floatValue })) });
+  const run = recordToRun({ id: '1', startTime: 1797762760000, endTime: 1797765916000, timeZone: '-0300', activityType: 56, activitySummary: {
+    paceSummary: { paceMap: { '1.0': 420, '2.0': 450, '2.170': 480 } },
+    dataSummary: [data('com.huawei.continuous.steps.rate.statistics', { avg: 168 }), data('com.huawei.continuous.altitude.statistics', { max: 190, min: 160, ascent_total: 42, descent_total: 40 })]
+  } });
+  assert.deepEqual(run.splits.map(s => [s.km, s.paceMin]), [[1, 7], [2, 7.5], [0.17, 8]]);
+  assert.equal(run.avgCadence, 168);
+  assert.equal(run.elevationGain, 42);
+  assert.equal(run.elevationLoss, 40);
+  const bare = recordToRun({ id: '2', startTime: 1797762760000, endTime: 1797765916000, activitySummary: { dataSummary: [data('com.huawei.continuous.altitude.statistics', { max: 190 })] } });
+  assert.equal(bare.elevationGain, null);
+  assert.deepEqual(bare.splits, []);
+});
