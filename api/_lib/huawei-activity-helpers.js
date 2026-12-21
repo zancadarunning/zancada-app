@@ -369,6 +369,7 @@ async function refreshHuaweiToken(base, headers, userId, refreshToken) {
       client_secret: process.env.HUAWEI_CLIENT_SECRET
     })
   });
+  if (tokenRes.status >= 500 || tokenRes.status === 429) throw new Error('huawei token refresh unavailable: ' + tokenRes.status);
   const tokenData = await tokenRes.json().catch(() => ({}));
   if (!tokenData.access_token) return null;
   const expiresAt = Math.floor(Date.now() / 1000) + (Number(tokenData.expires_in) || 3600);

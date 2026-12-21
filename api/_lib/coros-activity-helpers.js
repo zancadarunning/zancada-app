@@ -490,8 +490,13 @@ async function refreshCorosToken(base, headers, userId, refreshToken) {
       refresh_token: refreshToken
     })
   });
-  const tokenData = await tokenRes.json();
-  if (!tokenData.access_token) return null;
+  if (tokenRes.status >= 500 || tokenRes.status === 429) throw new Error('coros token refresh unavailable: ' + tokenRes.status);
+  const tokenData = await tokenRes.json().catch(() => ({}));
+  if (!tokenData.access_token) {
+    // diagnóstico sin datos personales: por qué COROS no renueva
+    console.error('coros refresh rejected', tokenRes.status, String(tokenData.error || '').slice(0, 80), String(tokenData.error_description || '').slice(0, 120));
+    return null;
+  }
   const expiresAt = Math.floor(Date.now() / 1000) + (tokenData.expires_in || 3600);
   await fetch(`${base}/rest/v1/coros_connections?user_id=eq.${userId}`, {
     method: 'PATCH', headers,

@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T03:30:00Z';
+const APP_VERSION = '2026-12-22T04:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -2968,6 +2968,10 @@ async function refreshDeviceConnections(){
     deviceConnections = { strava: pick('strava', s.data), polar: pick('polar', p.data), wahoo: pick('wahoo', w.data), coros: pick('coros', c.data), suunto: pick('suunto', su.data), garmin: pick('garmin', g.data), huawei: HUAWEI_ENABLED ? pick('huawei', false) : false };
     scheduleWatchSync();
     autoSyncHuawei();
+    if(srv && Array.isArray(srv.expired)){
+      ['coros','wahoo'].forEach(b => { if(!srv.expired.includes(b)){ expiredLinks.delete(b); warnedLinks.delete(b); } });
+      if(srv.expired.length) setTimeout(()=>{ warnExpiredLinks(srv.expired); }, 1500);
+    }
   }catch(e){ console.error(e); }
   deviceConnectionsLoaded = true;
   try{ refreshDeviceRows(); }catch(e){}
@@ -3175,6 +3179,7 @@ async function updateWahooStatusDisplay(){
       if(btn){ btn.textContent = t('wahoo_connect'); btn.setAttribute('data-on-click', 'connectWahoo()'); }
     }
     renderPlan();
+    paintExpiredLinks();
   }catch(e){}
 }
 async function disconnectWahoo(){ return runDisconnect('wahoo', 'Wahoo', disconnectWahooNow); }
@@ -3253,9 +3258,42 @@ async function syncPlanToHuawei(force){
     return result;
   }finally{ huaweiSyncRunning = false; }
 }
+/* ---- conexión vencida: la marca ya no deja renovar el permiso y las carreras dejan de llegar. Se avisa con un cartel (una vez por sesión) y la fila queda con "Volver a conectar". ---- */
+const EXPIRABLE_LINKS = {
+  coros:{name:'COROS', connect:'connectCoros()', run:()=>connectCoros()},
+  wahoo:{name:'Wahoo', connect:'connectWahoo()', run:()=>connectWahoo()},
+  suunto:{name:'Suunto', connect:'connectSuunto()', run:()=>connectSuunto()},
+  huawei:{name:'Huawei', connect:'connectHuawei()', run:()=>connectHuawei()}
+};
+const expiredLinks = new Set(), warnedLinks = new Set();
+let linkWarningOpen = false;
+function paintExpiredLinks(){
+  expiredLinks.forEach(b => {
+    const el = document.getElementById(b + '-status'), btn = document.getElementById(b + '-connect-btn');
+    if(!deviceConnections[b]) return;
+    if(el){ el.textContent = t('link_expired_tag'); el.className = 'tag tag-asfalto'; }
+    if(btn){ btn.textContent = t('link_expired_btn'); btn.setAttribute('data-on-click', EXPIRABLE_LINKS[b].connect); }
+  });
+}
+async function warnExpiredLinks(brands){
+  (brands || []).forEach(b => { if(EXPIRABLE_LINKS[b]) expiredLinks.add(b); });
+  paintExpiredLinks();
+  if(linkWarningOpen) return;
+  linkWarningOpen = true;
+  try{
+    for(const b of expiredLinks){
+      // no tapa una carrera en curso ni otra pregunta abierta: queda para la próxima vez
+      if(warnedLinks.has(b) || tracker.startedAt || document.querySelector('#confirm-backdrop.show')) continue;
+      warnedLinks.add(b);
+      const yes = await showConfirm(t('link_expired_msg', {brand:EXPIRABLE_LINKS[b].name}), {confirmText:t('link_expired_btn'), cancelText:t('link_expired_later')});
+      if(yes){ await EXPIRABLE_LINKS[b].run(); break; }
+    }
+  }finally{ linkWarningOpen = false; }
+}
 async function connectHuawei(){
   if(!HUAWEI_ENABLED) return;
   if(!(await confirmMultiDeviceConnect('Huawei'))) return;
+  huaweiBlockedUntil = 0;   // recién reconectada: no esperar la pausa del último intento fallido
   if(state.huaweiSent){ state.huaweiSent = null; try{ await persist(); }catch(e){} }   // conexión nueva: se vuelve a mandar
   try{
     const { data: { session } } = await supabaseClient.auth.getSession();
@@ -3294,6 +3332,7 @@ async function updateHuaweiStatusDisplay(){
       if(btn){ btn.textContent = t('huawei_connect'); btn.setAttribute('data-on-click', 'connectHuawei()'); }
     }
     renderPlan();
+    paintExpiredLinks();
   }catch(e){}
 }
 async function disconnectHuawei(){ return runDisconnect('huawei', 'Huawei', disconnectHuaweiNow); }
@@ -3520,6 +3559,7 @@ async function updateSuuntoStatusDisplay(){
       if(btn){ btn.textContent = t('suunto_connect'); btn.setAttribute('data-on-click', 'connectSuunto()'); }
     }
     renderPlan();
+    paintExpiredLinks();
   }catch(e){}
 }
 async function disconnectSuunto(){ return runDisconnect('suunto', 'Suunto', disconnectSuuntoNow); }
@@ -3987,6 +4027,7 @@ async function updateCorosStatusDisplay(){
       if(btn){ btn.textContent = t('coros_connect'); btn.setAttribute('data-on-click', 'connectCoros()'); }
     }
     renderPlan();
+    paintExpiredLinks();
   }catch(e){}
 }
 async function disconnectCoros(){ return runDisconnect('coros', 'COROS', disconnectCorosNow); }
@@ -8276,6 +8317,8 @@ async function autoSyncHuawei(warn){
     if(!session) return;
     const result = await callSyncEndpoint('/api/huawei-sync-now', session);
     if(warn) warnHuaweiPermission(result); else showHuaweiLinkNote(result);
+    if(result && result.reason === 'token_expired') warnExpiredLinks(['huawei']);
+    else if(result && result.synced){ expiredLinks.delete('huawei'); warnedLinks.delete('huawei'); }
     if(result && result.synced){ await refreshStateFromServer(); renderAll(); renderHistory(); }
   }catch(e){ console.error(e); }
 }
@@ -8308,7 +8351,10 @@ async function syncTodayNow(){
   renderPlan(); renderHome(); renderHistory();
   const anySynced = (stravaResult && stravaResult.synced) || (polarResult && polarResult.synced) || (wahooResult && wahooResult.synced) || (corosResult && corosResult.synced) || (suuntoResult && suuntoResult.synced) || (huaweiResult && huaweiResult.synced) || (hcResult && hcResult.synced);
   const allDisconnected = (!stravaResult || stravaResult.reason==='not_connected') && (!polarResult || polarResult.reason==='not_connected') && (!wahooResult || wahooResult.reason==='not_connected') && (!corosResult || corosResult.reason==='not_connected') && (!suuntoResult || suuntoResult.reason==='not_connected') && (!huaweiResult || huaweiResult.reason==='not_connected') && !state.healthConnectConnected;
-  if(!anySynced){
+  const expiredNow = Object.entries({coros:corosResult, wahoo:wahooResult, suunto:suuntoResult, huawei:huaweiResult}).filter(([, r]) => r && r.reason === 'token_expired').map(([b]) => b);
+  expiredNow.forEach(b => warnedLinks.delete(b));   // la persona pidió sincronizar: se le vuelve a decir por qué no llega nada
+  if(expiredNow.length) warnExpiredLinks(expiredNow);
+  if(!anySynced && !expiredNow.length){
     const anyError = (stravaResult && stravaResult.error) || (polarResult && polarResult.error) || (wahooResult && wahooResult.error) || (corosResult && corosResult.error) || (suuntoResult && suuntoResult.error) || (huaweiResult && huaweiResult.error) || (hcResult && hcResult.error);
     const reasonMsg = allDisconnected ? t('plan_sync_none_connected') : anyError ? t('plan_sync_error', {e: anyError}) : t('plan_sync_nothing_new');
     showToast(reasonMsg,'error');

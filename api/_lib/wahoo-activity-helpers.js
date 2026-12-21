@@ -207,6 +207,7 @@ async function refreshWahooToken(base, headers, userId, refreshToken){
       refresh_token: refreshToken
     })
   });
+  if (tokenRes.status >= 500 || tokenRes.status === 429) throw new Error('wahoo token refresh unavailable: ' + tokenRes.status);
   const tokenData = await tokenRes.json();
   if (!tokenData.access_token) return null;
   const expiresAt = Math.floor(Date.now() / 1000) + (tokenData.expires_in || 7200);
