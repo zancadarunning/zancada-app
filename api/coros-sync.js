@@ -18,6 +18,9 @@ const { enrichCorosRecord, applyCorosEnrichmentToRun } = require('./_lib/coros-a
 const { safeConvertSync } = require('./_lib/safe-convert');
 const { knownRunIds } = require('./_lib/known-run-ids');
 
+// Se renueva una semana ANTES de vencer: esperando al vencimiento, COROS rechazó la renovación (invalid_grant, 2026-12-21).
+const RENEW_AHEAD_SECONDS = 7 * 24 * 3600;
+
 module.exports = withCron('coros-sync', '*/15 * * * *', async (req, res) => {
   if (!(await requireCronSecret(req))) {
     return res.status(401).json({ error: 'Unauthorized' });
@@ -44,10 +47,18 @@ module.exports = withCron('coros-sync', '*/15 * * * *', async (req, res) => {
       }
       try {
         let accessToken = decToken(conn.access_token);
-        if (conn.expires_at < Math.floor(Date.now() / 1000)) {
-          const refreshed = await refreshCorosToken(base, headers, conn.user_id, decToken(conn.refresh_token));
-          if (!refreshed) { errors++; continue; }
-          accessToken = refreshed.accessToken;
+        const now = Math.floor(Date.now() / 1000);
+        if (conn.expires_at < now + RENEW_AHEAD_SECONDS) {
+          const expired = conn.expires_at < now;
+          let refreshed = null;
+          try {
+            refreshed = await refreshCorosToken(base, headers, conn.user_id, decToken(conn.refresh_token));
+          } catch (e) {
+            if (expired) throw e;
+            console.error('coros-sync (cron): renovación anticipada fallida', e && e.message);
+          }
+          if (refreshed) accessToken = refreshed.accessToken;
+          else if (expired) { errors++; continue; }   // si todavía no venció, se sigue con el token actual
         }
 
         const records = await callCorosMcpTool(accessToken, 'querySportRecords', corosDateRangeArgs(30));
