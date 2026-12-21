@@ -24,3 +24,15 @@ test('si falta vincular HUAWEI Health, la tarjeta ofrece la página oficial de H
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(html, /id="huawei-link-note"[\s\S]{0,300}openHuaweiHealthLink\(\)/);
 });
+
+test('recién conectado y sin vincular, la segunda página se abre sola una vez', () => {
+  const src = APP.slice(APP.indexOf('function showHuaweiLinkNote'), APP.indexOf('function warnHuaweiPermission'));
+  const opened = [];
+  const run = new Function('document','setTimeout','openHuaweiHealthLink','autoSyncHuawei', 'let huaweiNeedsLink=false; let huaweiJustConnected=true;' + src + 'return showHuaweiLinkNote;')(
+    { getElementById: () => null, addEventListener(){} }, fn => fn(), () => opened.push(1), () => {});
+  run({ reason: 'cooldown' });
+  assert.equal(opened.length, 0);
+  run({ synced: false, reason: 'not_authorized_in_health_app' });
+  run({ synced: false, reason: 'not_authorized_in_health_app' });
+  assert.equal(opened.length, 1);
+});

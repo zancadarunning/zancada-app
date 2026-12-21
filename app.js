@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T00:00:00Z';
+const APP_VERSION = '2026-12-22T00:30:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -3359,6 +3359,7 @@ async function finishPendingProviderLink(){
     const data = await res.json().catch(() => ({}));
     if(res.ok && data && data.ok){
       showToast(t('link_done_toast'), 'success');
+      if(link.p === 'huawei') huaweiJustConnected = true;
       try{ await refreshDeviceConnections(); }catch(e){}
       // Suunto no trae carreras al vincular (lo hace su sincronización): se la pide ahora. Después se refresca el estado para que aparezcan las carreras importadas.
       try{ if(link.p === 'huawei') warnHuaweiPermission(await callSyncEndpoint('/api/huawei-sync-now', session)); if(link.p === 'suunto') await callSyncEndpoint('/api/suunto-sync-now', session); await refreshStateFromServer(); renderAll(); renderHistory(); }catch(e){}
@@ -8210,12 +8211,17 @@ function openHuaweiHealthLink(){
   window.location.href = 'https://oauth-login.cloud.huawei.com/oauth2/v3/authorize?response_type=code&client_id=106804381&redirect_uri=' + encodeURIComponent('https://h5hosting.dbankcdn.com/cch5/healthkit/link/pages/privacyManage.html') + '&access_type=offline&display=touch&state=' + (HUAWEI_LINK_LANG[lang] || 'en-us');
 }
 let huaweiNeedsLink = false;
+let huaweiJustConnected = false;   // recién conectado: si además falta vincular, se abre sola esa página (una sola vez)
 // El botón de la tarjeta de Huawei se ve solo mientras Huawei contesta que falta vincular (con 'cooldown' no se sabe nada nuevo: se deja como está).
 function showHuaweiLinkNote(result){
   if(!result || result.reason === 'cooldown' || result.error) return;
   huaweiNeedsLink = result.reason === 'not_authorized_in_health_app';
   const note = document.getElementById('huawei-link-note');
   if(note) note.style.display = huaweiNeedsLink ? '' : 'none';
+  if(huaweiJustConnected){
+    huaweiJustConnected = false;
+    if(huaweiNeedsLink) setTimeout(openHuaweiHealthLink, 1500);   // deja leer el aviso antes de cambiar de página
+  }
 }
 // al volver de la página de Huawei (o de HUAWEI Health) se vuelve a preguntar, sin tener que deslizar
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && huaweiNeedsLink) autoSyncHuawei(); });
