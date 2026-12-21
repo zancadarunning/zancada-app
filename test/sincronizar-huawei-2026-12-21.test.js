@@ -61,3 +61,19 @@ test('del resumen de Huawei salen parciales, cadencia y desnivel', () => {
   assert.equal(bare.elevationGain, null);
   assert.deepEqual(bare.splits, []);
 });
+
+test('con las muestras de Huawei la carrera gana mapa, gráficos y datos por parcial', () => {
+  const { recordToRun, addDetail } = require('../api/_lib/huawei-activity-helpers');
+  const start = 1797762760000;
+  const rec = { id: '9', startTime: start, endTime: start + 600000, activityType: 56, activitySummary: {
+    dataSummary: [{ dataTypeName: 'com.huawei.continuous.distance.total', value: [{ fieldName: 'distance', floatValue: 2000 }] }],
+    paceSummary: { paceMap: { '1.0': 300, '2.0': 300 } } } };
+  const each = fn => Array.from({ length: 121 }, (_, i) => ({ at: start + i * 5000, values: fn(i) }));
+  const run = addDetail(recordToRun(rec), rec, { samples: {
+    location: each(i => ({ latitude: -35.65 + i * 0.00015, longitude: -63.75 })), hr: each(() => ({ bpm: 150 })), speed: each(() => ({ speed: 3.33 })), altitude: each(() => ({ altitude: 140 })) } });
+  assert.equal(run.points.length, 121);
+  assert.ok(run.series.hr.some(v => v === 150) && run.series.paceMin.some(v => v > 4.9 && v < 5.1));
+  assert.deepEqual(run.splits.map(x => [x.km, x.paceMin, x.avgHr]), [[1, 5, 150], [2, 5, 150]]);
+  const empty = addDetail(recordToRun(rec), rec, { samples: {} });
+  assert.deepEqual([empty.points, empty.series], [[], undefined]);
+});

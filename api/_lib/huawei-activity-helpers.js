@@ -27,6 +27,7 @@ const { encToken } = require('./token-crypto');
 const { safeId } = require('./safe-id');
 const { sanitizeActivityNumbers } = require('./activity-sanity.js');
 const { fetchWithTimeout } = require('./fetch-with-timeout');
+const { buildSplitsAndSeriesFromFitRecords } = require('./fit-activity-helpers');
 
 const OAUTH_TOKEN_URL = 'https://oauth-login.cloud.huawei.com/oauth2/v3/token';
 const HEALTH_API = 'https://health-api.cloud.huawei.com/healthkit/v2';
@@ -133,6 +134,105 @@ function recordToRun(r) {
   });
 }
 
+// ---- Muestras de una carrera (mapa y gráficos) ----
+// La lista de carreras trae solo el resumen; con detailDataType agrega details[].samplePoints (tiempos en nanosegundos).
+// Se pide un tipo por vez: si falta el permiso de uno, los demás llegan igual.
+const DETAIL_TYPES = {
+  location: 'com.huawei.instantaneous.location.sample',
+  hr: 'com.huawei.instantaneous.exercise_heart_rate',
+  speed: 'com.huawei.instantaneous.speed',
+  cadence: 'com.huawei.instantaneous.steps.rate',
+  altitude: 'com.huawei.instantaneous.altitude'
+};
+const MAX_MAP_POINTS = 500;
+
+async function fetchRunDetail(accessToken, record) {
+  const out = { samples: {}, status: {}, fields: {} };
+  await Promise.all(Object.keys(DETAIL_TYPES).map(async key => {
+    const url = `${HEALTH_API}/activityRecords?startTime=${Number(record.startTime)}&endTime=${Number(record.endTime)}&detailDataType=${DETAIL_TYPES[key]}`;
+    try {
+      const res = await fetchWithTimeout(url, { headers: healthHeaders(accessToken) }, 6000);
+      out.status[key] = res.status;
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      const found = ((data && data.activityRecord) || []).find(a => a && String(a.id) === String(record.id));
+      const points = [];
+      for (const d of (found && found.details) || []) for (const p of (d && d.samplePoints) || []) {
+        const at = Number(p && p.startTime) / 1e6;   // ns -> ms
+        const values = {};
+        for (const v of (p && p.value) || []) {
+          const n = Number(v && (v.floatValue ?? v.intValue ?? v.doubleValue));
+          if (v && Number.isFinite(n)) values[String(v.fieldName)] = n;
+        }
+        if (Number.isFinite(at) && Object.keys(values).length) points.push({ at, values });
+      }
+      out.samples[key] = points.sort((a, b) => a.at - b.at);
+      if (points.length) out.fields[key] = Object.keys(points[0].values);
+    } catch (e) { out.status[key] = 'error'; }
+  }));
+  return out;
+}
+
+function meters(a, b) {
+  const rad = x => x * Math.PI / 180, dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(h));
+}
+
+// Completa una carrera (la de recordToRun) con mapa, series y datos por parcial a partir de las muestras. No inventa nada:
+// sin muestras de un tipo, ese dato queda como estaba.
+function addDetail(run, record, detail) {
+  const s = detail.samples || {}, t0 = Number(record.startTime);
+  const bySec = new Map();
+  const at = ms => { const k = Math.round((ms - t0) / 1000); if (!bySec.has(k)) bySec.set(k, { sec: k }); return bySec.get(k); };
+  const first = v => Object.values(v)[0];
+  for (const p of s.location || []) {
+    const lat = p.values.latitude, lon = p.values.longitude;
+    if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)) Object.assign(at(p.at), { lat, lon });
+  }
+  for (const p of s.hr || []) { const v = p.values.bpm ?? first(p.values); if (v >= 30 && v <= 250) at(p.at).heartRate = v; }
+  for (const p of s.speed || []) { const v = p.values.speed ?? first(p.values); if (v >= 0 && v < 15) at(p.at).speed = v; }
+  for (const p of s.cadence || []) { const v = first(p.values); if (v >= 0 && v <= 260) at(p.at).cadence = v; }
+  for (const p of s.altitude || []) { const v = p.values.altitude ?? first(p.values); if (v > -500 && v < 9000) at(p.at).altitude = v; }
+  const rows = [...bySec.values()].sort((a, b) => a.sec - b.sec);
+  if (rows.length < 2) return run;
+
+  // distancia acumulada: por las posiciones; sin ellas, por la velocidad. Se ajusta al total que informa el reloj.
+  const useGps = rows.filter(r => r.lat != null).length > 1;
+  const hasSpeed = rows.some(r => r.speed != null);
+  let dist = 0, prevGps = null, prevSec = rows[0].sec, prevSpeed = 0;
+  for (const r of rows) {
+    if (useGps) { if (r.lat != null) { if (prevGps) dist += meters(prevGps, r); prevGps = r; } }
+    else if (hasSpeed) { if (r.speed != null) prevSpeed = r.speed; dist += prevSpeed * Math.min(r.sec - prevSec, 30); }
+    else dist = r.sec;   // sin posición ni velocidad solo sirve para repartir las muestras de pulso en el tiempo
+    prevSec = r.sec; r.distance = dist;
+  }
+  const total = run.distanceKm * 1000, k = dist > 0 && total > 0 ? total / dist : 0;
+  let alt = null;
+  const fitRecords = rows.map(r => {
+    if (r.altitude != null) alt = r.altitude;
+    return { timestamp: new Date(t0 + r.sec * 1000), distance: r.distance * k, heartRate: r.heartRate, speed: r.speed, cadence: r.cadence, altitude: alt == null ? undefined : alt };
+  });
+  const built = buildSplitsAndSeriesFromFitRecords(fitRecords);
+  if (built.series && ((built.series.hr || []).some(v => v != null) || (built.series.paceMin || []).some(v => v != null))) run.series = built.series;
+
+  if (useGps) {
+    let lastAlt = null;
+    const pts = [];
+    for (const r of rows) {
+      if (r.altitude != null) lastAlt = r.altitude;
+      if (r.lat != null) pts.push({ lat: Math.round(r.lat * 1e6) / 1e6, lon: Math.round(r.lon * 1e6) / 1e6, t: r.sec, alt: lastAlt == null ? null : Math.round(lastAlt * 10) / 10 });
+    }
+    run.points = pts.length <= MAX_MAP_POINTS ? pts : Array.from({ length: MAX_MAP_POINTS }, (_, i) => pts[Math.round(i * (pts.length - 1) / (MAX_MAP_POINTS - 1))]);
+  }
+
+  // los parciales oficiales del reloj mandan; las muestras solo les agregan pulso, cadencia y desnivel
+  const measured = useGps || hasSpeed ? built.splits : [];
+  if (!run.splits.length) run.splits = measured;
+  else if (measured.length === run.splits.length) run.splits = run.splits.map((x, i) => ({ ...x, avgHr: measured[i].avgHr, avgCadence: measured[i].avgCadence, elevGain: measured[i].elevGain }));
+  return run;
+}
+
 function healthHeaders(accessToken) {
   const h = { 'Content-Type': 'application/json; charset=UTF-8', Authorization: `Bearer ${accessToken}` };
   if (process.env.HUAWEI_CLIENT_ID) h['x-client-id'] = process.env.HUAWEI_CLIENT_ID;
@@ -231,6 +331,7 @@ async function cancelHuaweiConsent(accessToken) {
 }
 
 module.exports = {
+  fetchRunDetail, addDetail,
   OAUTH_TOKEN_URL, HEALTH_API, RUNNING_ACTIVITY_TYPES, MAX_RANGE_MS,
   isRunningActivityType, isImportableRecord, recordToRun, tzOffsetMinutes, localIsoWithOffset,
   fetchRunRecords, mergeHuaweiRuns, purgeHuaweiRunsForUser, refreshHuaweiToken, cancelHuaweiConsent

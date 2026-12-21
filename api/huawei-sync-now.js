@@ -5,7 +5,7 @@
 
 const { decToken } = require('./_lib/token-crypto');
 const verifyUser = require('./_lib/verify-user');
-const { recordToRun, isImportableRecord, fetchRunRecords, mergeHuaweiRuns, refreshHuaweiToken } = require('./_lib/huawei-activity-helpers');
+const { recordToRun, isImportableRecord, fetchRunRecords, mergeHuaweiRuns, refreshHuaweiToken, fetchRunDetail, addDetail } = require('./_lib/huawei-activity-helpers');
 const { applyCors, isPreflight } = require('./_lib/cors');
 const { checkSyncCooldown } = require('./_lib/sync-cooldown');
 
@@ -14,6 +14,7 @@ const { safeConvert } = require('./_lib/safe-convert');
 const { knownRunIds } = require('./_lib/known-run-ids');
 
 const SYNC_COOLDOWN_MS = 20000;
+const MAX_DETAILS_PER_SYNC = 6;   // cada carrera son 5 pedidos a Huawei; el resto se completa en la siguiente sincronización
 const WINDOW_MS = 30 * 24 * 3600 * 1000;   // 30 días, igual que al conectar: si el permiso en HUAWEI Health se activa después, no se pierde nada
 
 module.exports = withSentry(async (req, res) => {
@@ -75,21 +76,26 @@ module.exports = withSentry(async (req, res) => {
       return res.status(200).json({ synced: false });
     }
     const knownIds = knownRunIds(stateRows[0].data, 'huaweiId', 'huawei');
-    const newRuns = [];
-    for (const r of runRecords.filter(r => !knownIds.has(String(r.id)))) {
-      const run = await safeConvert(() => recordToRun(r), 'huawei'); if (run) newRuns.push(run);
+    // Carreras nuevas, y las ya guardadas a las que les faltan mapa y gráficos (marca `hwd`). Las borradas no se tocan, para que no vuelvan.
+    const incomplete = new Set((stateRows[0].data.runs || []).filter(x => x && x.source === 'huawei' && !x.hwd).map(x => String(x.huaweiId)));
+    const newRuns = [], fuller = [];
+    let details = 0;
+    for (const r of runRecords) {
+      const isNew = !knownIds.has(String(r.id));
+      if (!isNew && !incomplete.has(String(r.id))) continue;
+      const run = await safeConvert(() => recordToRun(r), 'huawei'); if (!run) continue;
+      if (details < MAX_DETAILS_PER_SYNC) {
+        details++;
+        const detail = await fetchRunDetail(accessToken, r);
+        // Diagnóstico sin datos personales: qué tipos responde Huawei (403 = falta el permiso), cuántas muestras y con qué campos.
+        console.log('huawei-sync-now: detail', Object.keys(detail.status).map(k => `${k}=${detail.status[k]}/${(detail.samples[k] || []).length}${detail.fields[k] ? ':' + detail.fields[k].join(',') : ''}`).join(' '));
+        await safeConvert(() => addDetail(run, r, detail), 'huawei');
+        if (detail.status.location === 200) run.hwd = 1;
+      }
+      if (isNew) newRuns.push(run);
+      else if (run.points.length || run.series || run.splits.length || run.avgCadence != null) fuller.push(run);
     }
-    if (newRuns.length) {
-      await mergeHuaweiRuns(base, headers, userId, newRuns, 'skip');
-    }
-    // Carreras guardadas antes de que se leyeran parciales, cadencia y desnivel: se completan (conservan la zapatilla).
-    // Solo las que SIGUEN en el historial: una borrada no se toca, para que no vuelva.
-    const bare = new Set((stateRows[0].data.runs || []).filter(x => x && x.source === 'huawei' && x.avgCadence == null && !(x.splits && x.splits.length)).map(x => String(x.huaweiId)));
-    const fuller = [];
-    for (const r of runRecords.filter(r => bare.has(String(r.id)))) {
-      const run = await safeConvert(() => recordToRun(r), 'huawei');
-      if (run && (run.avgCadence != null || run.splits.length)) fuller.push(run);
-    }
+    if (newRuns.length) await mergeHuaweiRuns(base, headers, userId, newRuns, 'skip');
     if (fuller.length) await mergeHuaweiRuns(base, headers, userId, fuller, 'upsert');
 
     res.status(200).json({ synced: newRuns.length > 0 || fuller.length > 0 });
