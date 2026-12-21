@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-21T21:00:00Z';
+const APP_VERSION = '2026-12-21T22:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -2966,6 +2966,7 @@ async function refreshDeviceConnections(){
     scheduleWatchSync();
   }catch(e){ console.error(e); }
   deviceConnectionsLoaded = true;
+  try{ refreshDeviceRows(); }catch(e){}
   try{ renderWatchCard(); }catch(e){}
   try{ renderFirstSteps(); }catch(e){}   // ahora se sabe si hay un reloj conectado
   try{ stravaSunsetDisconnect(); }catch(e){}
@@ -13413,10 +13414,15 @@ function openConnRow(row){
   const h = row.querySelector('.conn-row-head');
   if(h) h.setAttribute('aria-expanded', 'true');
 }
+// Repinta la etiqueta y el botón de cada marca. Sin esto, al volver de autorizar un reloj la lista abierta seguía diciendo "Sin conectar".
+function refreshDeviceRows(){
+  if(!currentUserId) return;
+  [updateStravaStatusDisplay, updatePolarStatusDisplay, updateWahooStatusDisplay, updateCorosStatusDisplay, updateSuuntoStatusDisplay, updateHuaweiStatusDisplay, updateGarminStatusDisplay, updateHealthConnectStatusDisplay].forEach(f => { Promise.resolve(f()).catch(e => console.error(e)); });
+}
 function openDevicesOverlay(){
   openOverlaySheetEl(document.getElementById('devices-overlay'));
   // Se puede abrir sin pasar por Perfil (desde Inicio): sin esto la fila de Huawei no aparecía y los estados quedaban sin actualizar.
-  if(currentUserId) [updateStravaStatusDisplay, updatePolarStatusDisplay, updateWahooStatusDisplay, updateCorosStatusDisplay, updateSuuntoStatusDisplay, updateHuaweiStatusDisplay, updateGarminStatusDisplay, updateHealthConnectStatusDisplay].forEach(f => f());
+  refreshDeviceRows();
   // Los avisos de Strava (reconectar, sin sincronizar) viven dentro de su fila: si hay uno, esa fila se abre sola para que no pase desapercibido.
   const note = document.getElementById('strava-sync-note');
   if(note && note.style && note.style.display === 'block') openConnRow(note.closest ? note.closest('.conn-row') : null);
