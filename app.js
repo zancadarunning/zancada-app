@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T01:00:00Z';
+const APP_VERSION = '2026-12-22T01:30:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -20377,6 +20377,8 @@ function renderRDDetalles(panel){
   const {r, paceMin, avgHr, cal} = rdCurrent;
   const speedKmh = r.durationSec>0 ? (r.distanceKm/(r.durationSec/3600)) : 0;
   const tiles = [];
+  // sin recorrido no hay pestaña Ruta, que es donde se ve la distancia: va acá
+  if(!rdCurrent.hasRoute && r.distanceKm>0) tiles.push([t('live_distance'), fmtDist(r.distanceKm) + ' ' + distUnit()]);
   tiles.push([t('run_time'), fmtRunClock(r.durationSec)]);
   tiles.push([t('rd_calories_label'), cal+' kcal']);   // el valor ya dice "kcal": la etiqueta dice "Calorías (est.)" para no repetir la unidad
   tiles.push([`${t('run_pace_word')} /${distUnit()}`, fmtPace(paceMin)]);
@@ -20437,7 +20439,7 @@ function pacingDetailText(splits){
 }
 // Carreras que la persona borró a mano: se anota la clave de proveedor (por ejemplo "strava:123") para que Health Connect y los crons de Strava, Polar, Wahoo, Suunto y COROS no la vuelvan a
 // traer en la próxima pasada (traen los últimos 30 días). Tope de 200 y se vencen a los 45 días.
-const DISMISSED_FIELDS = {stravaId:'strava', polarId:'polar', wahooId:'wahoo', corosId:'coros', suuntoId:'suunto', garminId:'garmin', healthConnectId:'healthconnect'};
+const DISMISSED_FIELDS = {stravaId:'strava', polarId:'polar', wahooId:'wahoo', corosId:'coros', suuntoId:'suunto', garminId:'garmin', healthConnectId:'healthconnect', huaweiId:'huawei'};
 function dismissRun(run){
   if(!run) return;
   const now = Date.now(), keep = (state.dismissedRuns || []).filter(d => d && typeof d.k === 'string' && now - Number(d.t) < 45 * 86400000);

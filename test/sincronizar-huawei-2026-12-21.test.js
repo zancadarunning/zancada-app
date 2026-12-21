@@ -40,3 +40,8 @@ test('recién conectado y sin vincular, la segunda página se abre sola una vez'
 test('se pide el permiso de historial de un mes, el aprobado por Huawei', () => {
   assert.match(APP, /healthkit\/historydata\.open\.month'\]/);
 });
+
+test('borrar una carrera de Huawei queda anotado y el detalle sin mapa muestra la distancia', () => {
+  assert.match(APP, /DISMISSED_FIELDS = \{[^}]*huaweiId:'huawei'/);
+  assert.match(APP, /!rdCurrent\.hasRoute && r\.distanceKm>0\) tiles\.push\(\[t\('live_distance'\)/);
+});
