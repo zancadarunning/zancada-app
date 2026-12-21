@@ -36,3 +36,7 @@ test('recién conectado y sin vincular, la segunda página se abre sola una vez'
   run({ synced: false, reason: 'not_authorized_in_health_app' });
   assert.equal(opened.length, 1);
 });
+
+test('se pide el permiso de historial de un mes, el aprobado por Huawei', () => {
+  assert.match(APP, /healthkit\/historydata\.open\.month'\]/);
+});

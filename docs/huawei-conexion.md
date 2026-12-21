@@ -17,7 +17,8 @@ Estado: **encendida** (2026-12-21). Huawei aprobó Health Service Kit para prueb
 
 ## Sin verificar (se confirma con la primera cuenta de prueba)
 - Nombres de los campos de frecuencia cardíaca y calorías dentro de `activitySummary.dataSummary` (se leen de forma defensiva; si faltan, la carrera se importa sin ese dato).
-- Los permisos de lectura de historial (`historydata.open`) y de actividad (`activityrecord.read`): salen de guías no oficiales de Huawei.
+- Permiso de historial: `historydata.open.month` (guía oficial "Reading Historical Data", verificado 2026-12-21). Sin él Huawei solo entrega lo generado DESPUÉS de autorizar. Quien autorizó antes del cambio debe desconectar y volver a conectar.
+- El permiso de actividad (`activityrecord.read`) sale de una guía no oficial (la autorización lo acepta).
 - Ruta GPS y parciales (endpoint de muestras detalladas).
 - Sincronización automática periódica (cron) y avisos por webhook: hoy solo se sincroniza al conectar y con "Sincronizar ahora".
 
