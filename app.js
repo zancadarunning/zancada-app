@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-21T18:00:00Z';
+const APP_VERSION = '2026-12-21T19:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -2996,7 +2996,7 @@ async function updateStravaStatusDisplay(){
         else { note.style.display = 'none'; }
       }
     } else {
-      el.textContent = t('perfil_native'); el.className = 'tag tag-quiet';
+      el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('perfil_strava_connect'); btn.setAttribute('data-on-click', 'connectStrava()'); }
       if(note) note.style.display = 'none';
     }
@@ -3086,7 +3086,7 @@ async function updatePolarStatusDisplay(){
       el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
       if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectPolar()'); }
     } else {
-      el.textContent = t('perfil_native'); el.className = 'tag tag-quiet';
+      el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('perfil_polar_connect'); btn.setAttribute('data-on-click', 'connectPolar()'); }
     }
     renderPlan();
@@ -3166,7 +3166,7 @@ async function updateWahooStatusDisplay(){
       el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
       if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectWahoo()'); }
     } else {
-      el.textContent = t('perfil_native'); el.className = 'tag tag-quiet';
+      el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('wahoo_connect'); btn.setAttribute('data-on-click', 'connectWahoo()'); }
     }
     renderPlan();
@@ -3249,7 +3249,7 @@ async function updateHuaweiStatusDisplay(){
       el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
       if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectHuawei()'); }
     } else {
-      el.textContent = t('perfil_native'); el.className = 'tag tag-quiet';
+      el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('huawei_connect'); btn.setAttribute('data-on-click', 'connectHuawei()'); }
     }
     renderPlan();
@@ -3323,7 +3323,8 @@ async function connectSuunto(){
 const LINK_KEY = 'zancada_pending_link';
 function parseLinkReturn(urlStr){
   try{
-    const u = new URL(urlStr, location.origin);
+    // iPhone: el botón "Abrir Zancada" vuelve con el esquema propio de la app
+    const u = new URL(String(urlStr).replace(/^org\.zancada\.app:\/\/?conectar/, 'https://www.zancada.org/conectar'), location.origin);
     // solo enlaces de NUESTROS orígenes: otra app del teléfono podía mandar un intent explícito con cualquier host y un code/state inventados (el servidor los rechazaba, pero no tiene por qué llegar tan lejos)
     if(u.origin !== location.origin && u.origin !== 'https://www.zancada.org' && u.origin !== 'https://zancada.org') return null;
     if(!/^\/conectar\/?$/.test(u.pathname)) return null;
@@ -3473,7 +3474,7 @@ async function updateSuuntoStatusDisplay(){
       el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
       if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectSuunto()'); }
     } else {
-      el.textContent = t('perfil_native'); el.className = 'tag tag-quiet';
+      el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('suunto_connect'); btn.setAttribute('data-on-click', 'connectSuunto()'); }
     }
     renderPlan();
@@ -3940,7 +3941,7 @@ async function updateCorosStatusDisplay(){
       el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
       if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectCoros()'); }
     } else {
-      el.textContent = t('perfil_native'); el.className = 'tag tag-quiet';
+      el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('coros_connect'); btn.setAttribute('data-on-click', 'connectCoros()'); }
     }
     renderPlan();
@@ -4082,7 +4083,7 @@ async function updateGarminStatusDisplay(){
       const note = document.getElementById('garmin-perm-note');
       if(note){ const missing = perms.length && !perms.includes('WORKOUT_IMPORT'); note.textContent = missing ? t('garmin_no_workout_permission') : ''; note.style.display = missing ? '' : 'none'; }
     } else {
-      el.textContent = t('perfil_native'); el.className = 'tag tag-quiet';
+      el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('garmin_connect'); btn.setAttribute('data-on-click', 'connectGarmin()'); }
     }
     renderPlan();
@@ -4490,7 +4491,7 @@ function updateHealthConnectStatusDisplay(){
     el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
     if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectHealthConnect()'); }
   } else {
-    el.textContent = t('perfil_native'); el.className = 'tag tag-quiet';
+    el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
     if(btn){ btn.textContent = t('healthconnect_connect'); btn.setAttribute('data-on-click', 'connectHealthConnect()'); }
   }
 }
@@ -13372,6 +13373,7 @@ function renderPerfil(){
     if(deviceConnections.suunto) connectedNames.push('Suunto');
     if(deviceConnections.coros) connectedNames.push('COROS');
     if(deviceConnections.garmin) connectedNames.push('Garmin');
+    if(deviceConnections.huawei) connectedNames.push('Huawei');
     if(state.healthConnectConnected) connectedNames.push('Health Connect');
     if(!deviceConnectionsLoaded && currentUserId){ devicesSummaryEl.innerHTML = '<span class="skel-line"></span>'; }
     else devicesSummaryEl.textContent = connectedNames.length ? connectedNames.join(', ') : t('perfil_devices_none');
@@ -13413,6 +13415,8 @@ function openConnRow(row){
 }
 function openDevicesOverlay(){
   openOverlaySheetEl(document.getElementById('devices-overlay'));
+  // Se puede abrir sin pasar por Perfil (desde Inicio): sin esto la fila de Huawei no aparecía y los estados quedaban sin actualizar.
+  if(currentUserId) [updateStravaStatusDisplay, updatePolarStatusDisplay, updateWahooStatusDisplay, updateCorosStatusDisplay, updateSuuntoStatusDisplay, updateHuaweiStatusDisplay, updateGarminStatusDisplay, updateHealthConnectStatusDisplay].forEach(f => f());
   // Los avisos de Strava (reconectar, sin sincronizar) viven dentro de su fila: si hay uno, esa fila se abre sola para que no pase desapercibido.
   const note = document.getElementById('strava-sync-note');
   if(note && note.style && note.style.display === 'block') openConnRow(note.closest ? note.closest('.conn-row') : null);
@@ -17986,7 +17990,7 @@ async function obRefreshConnections(){
   try{
     invalidateServerConnections();
     const srv = await fetchServerConnections();
-    if(srv) ['strava','polar','wahoo','coros','suunto','garmin'].forEach(b => { if(typeof srv[b] === 'boolean') deviceConnections[b] = srv[b]; });
+    if(srv) ['strava','polar','wahoo','coros','suunto','garmin','huawei'].forEach(b => { if(typeof srv[b] === 'boolean') deviceConnections[b] = srv[b]; });
   }catch(e){ /* sin red: se queda lo que había */ }
   refreshObConnectRows();
 }

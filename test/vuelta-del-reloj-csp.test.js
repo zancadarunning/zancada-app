@@ -25,8 +25,9 @@ test('la página de vuelta no lleva scripts en línea (la CSP los bloquea)', () 
   }
 });
 
-test('el archivo vuelve a la app en Android y a la web en el resto', () => {
-  assert.deepEqual(navegar(hrefDelBoton(interstitial(RUTA, 'iPhone'))), [RUTA]);
+test('el archivo vuelve a la app en Android y a la web en la compu; en iPhone espera a que la persona elija', () => {
+  assert.deepEqual(navegar(hrefDelBoton(interstitial(RUTA, 'Macintosh'))), [RUTA]);
+  assert.deepEqual(navegar(hrefDelBoton(interstitial(RUTA, 'iPhone'))), []);
   const [ida] = navegar(hrefDelBoton(interstitial(RUTA, ANDROID)));
   assert.ok(ida.startsWith('intent://www.zancada.org/conectar?p=polar'), ida);
 });

@@ -13,5 +13,5 @@ test('deslizar dentro de una pantalla abierta no actualiza la app', () => {
 
 test('arrastrar para cerrar solo arranca desde la cabecera de la pantalla', () => {
   assert.match(read('app.js'), /e\.clientY - sheet\.getBoundingClientRect\(\)\.top > SHEET_DRAG_ZONE_PX\) return;/);
-  assert.match(read('index.html'), /\.overlay\{--ov-px:24px; overscroll-behavior:contain;\}/);
+  assert.match(read('index.html'), /\.overlay\{--ov-px:24px; overscroll-behavior:contain;/);
 });

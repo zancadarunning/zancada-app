@@ -376,7 +376,8 @@
   .overlay{position:fixed; inset:0; z-index:50; background:var(--asphalt); max-width:480px; margin:0 auto;
     overflow-y:auto; display:none; padding:calc(28px + var(--safe-top)) 24px calc(28px + var(--safe-bottom));}
   /* Al bajar, el contenido de una hoja pasaba por debajo del reloj/batería del teléfono y se pisaba con ellos: una franja del color de la hoja, pegada arriba, lo tapa */
-  .overlay{--ov-px:24px; overscroll-behavior:contain;}
+  .overlay{--ov-px:24px; overscroll-behavior:contain; scrollbar-width:none;}
+  .overlay::-webkit-scrollbar{display:none;}
   .upd-backdrop{position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.6); display:none; align-items:flex-end; justify-content:center;}
   .upd-panel{width:100%; max-width:480px; background:var(--asphalt-2); border-radius:24px 24px 0 0; padding:12px 24px calc(24px + var(--safe-bottom)); text-align:center; animation:updUp .3s var(--ease-out) backwards;}
   .upd-panel:focus{outline:none;}
@@ -4971,7 +4972,7 @@ body{overflow-wrap:break-word;}
       <div class="conn-row conn-row-featured conn-strava">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
           <span class="brand-logo-chip"><img src="img/brand-logos/strava.svg" alt="Strava" loading="lazy" decoding="async"></span>
-          <span id="strava-status" class="tag tag-asfalto" data-i18n="perfil_native" style="margin-left:auto;"></span>
+          <span id="strava-status" class="tag tag-asfalto" data-i18n="conn_off" style="margin-left:auto;"></span>
         <span class="icon-sq conn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></div>
         <div class="conn-body">
         <p class="muted" style="margin-bottom:8px;" data-i18n="perfil_connectivity_desc"></p>
@@ -4998,7 +4999,7 @@ body{overflow-wrap:break-word;}
       <div class="conn-row">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
           <span class="brand-logo-chip"><img src="img/brand-logos/coros.png" alt="COROS" loading="lazy" decoding="async"></span>
-          <span id="coros-status" class="tag tag-asfalto" data-i18n="perfil_native" style="margin-left:auto;"></span>
+          <span id="coros-status" class="tag tag-asfalto" data-i18n="conn_off" style="margin-left:auto;"></span>
         <span class="icon-sq conn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></div>
         <div class="conn-body">
         <p class="muted" style="margin-bottom:8px;" data-i18n="perfil_coros_desc"></p>
@@ -5021,7 +5022,7 @@ body{overflow-wrap:break-word;}
       <div class="conn-row">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
           <span class="brand-logo-chip" style="gap:10px;"><img class="brand-logo-color" src="img/brand-logos/garmin.png" alt="" width="26" height="26" style="height:26px; width:26px; max-width:26px; border-radius:7px;" loading="lazy" decoding="async"><span style="font-size:15px; font-weight:700; color:var(--chalk);">Garmin Connect</span></span>
-          <span id="garmin-status" class="tag tag-asfalto" data-i18n="perfil_native" style="margin-left:auto;"></span>
+          <span id="garmin-status" class="tag tag-asfalto" data-i18n="conn_off" style="margin-left:auto;"></span>
         <span class="icon-sq conn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></div>
         <div class="conn-body">
         <p class="muted" style="margin-bottom:8px;" data-i18n="perfil_garmin_desc"></p>
@@ -5034,7 +5035,7 @@ body{overflow-wrap:break-word;}
       <div class="conn-row">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
           <span class="brand-logo-chip"><img src="img/brand-logos/polar.svg" alt="Polar" loading="lazy" decoding="async"></span>
-          <span id="polar-status" class="tag tag-asfalto" data-i18n="perfil_native" style="margin-left:auto;"></span>
+          <span id="polar-status" class="tag tag-asfalto" data-i18n="conn_off" style="margin-left:auto;"></span>
         <span class="icon-sq conn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></div>
         <div class="conn-body">
         <p class="muted" style="margin-bottom:8px;" data-i18n="perfil_polar_desc"></p>
@@ -5057,7 +5058,7 @@ body{overflow-wrap:break-word;}
       <div class="conn-row" id="huawei-card" style="display:none;">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
           <span class="brand-logo-chip"><strong aria-hidden="true">Huawei</strong></span>
-          <span id="huawei-status" class="tag tag-asfalto" data-i18n="perfil_native" style="margin-left:auto;"></span>
+          <span id="huawei-status" class="tag tag-asfalto" data-i18n="conn_off" style="margin-left:auto;"></span>
         <span class="icon-sq conn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></div>
         <div class="conn-body">
         <p class="muted" style="margin-bottom:8px;" data-i18n="perfil_huawei_desc"></p>
@@ -5070,7 +5071,7 @@ body{overflow-wrap:break-word;}
       <div class="conn-row">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
           <span class="brand-logo-chip"><img src="img/brand-logos/wahoo.svg" alt="Wahoo" loading="lazy" decoding="async"></span>
-          <span id="wahoo-status" class="tag tag-asfalto" data-i18n="perfil_native" style="margin-left:auto;"></span>
+          <span id="wahoo-status" class="tag tag-asfalto" data-i18n="conn_off" style="margin-left:auto;"></span>
         <span class="icon-sq conn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></div>
         <div class="conn-body">
         <p class="muted" style="margin-bottom:8px;" data-i18n="perfil_wahoo_desc"></p>
@@ -5095,7 +5096,7 @@ body{overflow-wrap:break-word;}
       <div class="conn-row" id="suunto-card">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
           <span class="brand-logo-chip brand-logo-plate" style="flex:none;"><img class="brand-logo-color" src="img/brand-logos/suunto.png" alt="Suunto" width="600" height="213" loading="lazy" decoding="async"></span><span style="flex:1;"></span>
-          <span id="suunto-status" class="tag tag-asfalto" data-i18n="perfil_native"></span>
+          <span id="suunto-status" class="tag tag-asfalto" data-i18n="conn_off"></span>
         <span class="icon-sq conn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></div>
         <div class="conn-body">
         <p class="muted" style="margin-bottom:8px;" data-i18n="perfil_suunto_desc"></p>
@@ -5122,7 +5123,7 @@ body{overflow-wrap:break-word;}
       <div class="conn-row" id="healthconnect-card" style="display:none;">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
           <span class="brand-logo-chip" style="gap:8px; flex:1;"><img class="brand-logo-color" src="img/brand-logos/healthconnect.png" alt="" style="height:26px; max-width:26px; border-radius:7px;" loading="lazy" decoding="async"><span class="n" style="font-size:15px; font-weight:700;" data-i18n="healthconnect_title"></span></span>
-          <span id="healthconnect-status" class="tag tag-asfalto" data-i18n="perfil_native"></span>
+          <span id="healthconnect-status" class="tag tag-asfalto" data-i18n="conn_off"></span>
         <span class="icon-sq conn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></div>
         <div class="conn-body">
         <p class="muted" style="margin-bottom:8px;" data-i18n="healthconnect_desc"></p>
