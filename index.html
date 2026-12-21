@@ -1023,6 +1023,9 @@
   .brand-logo-chip img{height:18px; max-width:96px; width:auto; object-fit:contain; display:block; filter:brightness(0) invert(1);}
   .brand-logo-chip img.brand-logo-color{filter:none;}
   /* Logo oficial de Suunto: es negro + rojo, no se recolorea (sus reglas de marca) -- va sobre una placa blanca para que se lea en el tema oscuro. */
+  .brand-logo-chip img.hw-light{display:none;}
+  :root[data-theme="light"] .brand-logo-chip img.hw-light{display:block;}
+  :root[data-theme="light"] .brand-logo-chip img.hw-dark{display:none;}
   .brand-logo-plate{background:#fff; border-radius:8px; padding:6px 11px;}
   .brand-logo-plate img{height:21px; max-width:none; width:auto;}
   /* Viñetas breves para la descripción de la sesión (entrada en calor / sesión /
@@ -3160,6 +3163,8 @@
     /* Logos de marca: en oscuro se pasan a blanco; acá a negro */
     :root:not([data-theme="dark"]) .brand-logo-chip img{filter:brightness(0);}
     :root:not([data-theme="dark"]) .brand-logo-chip img.brand-logo-color{filter:none;}
+    :root:not([data-theme="dark"]) .brand-logo-chip img.hw-light{display:block;}
+    :root:not([data-theme="dark"]) .brand-logo-chip img.hw-dark{display:none;}
     :root:not([data-theme="dark"]) .brand-logo-plate{background:transparent; padding:0;}
     :root:not([data-theme="dark"]) .pulse-strip{color:var(--hivis-line); opacity:.8;}
     :root:not([data-theme="dark"]) .rd-map-fade{background:linear-gradient(to bottom, rgba(10,12,13,.16), rgba(10,12,13,0));}
@@ -5058,7 +5063,7 @@ body{overflow-wrap:break-word;}
       <!-- Huawei Health (en la nube, sirve en cualquier celular). Se muestra cuando HUAWEI_ENABLED es true en app.js (ver el comentario de connectHuawei()). -->
       <div class="conn-row" id="huawei-card" style="display:none;">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
-          <span class="brand-logo-chip"><strong aria-hidden="true">Huawei</strong></span>
+          <span class="brand-logo-chip"><img class="brand-logo-color hw-dark" src="img/brand-logos/huawei-dark.png" alt="HUAWEI Health" width="600" height="121" style="width:108px; height:auto; max-width:100%;" loading="lazy" decoding="async"><img class="brand-logo-color hw-light" src="img/brand-logos/huawei-light.png" alt="HUAWEI Health" width="600" height="121" style="width:108px; height:auto; max-width:100%;" loading="lazy" decoding="async"></span>
           <span id="huawei-status" class="tag tag-asfalto" data-i18n="conn_off" style="margin-left:auto;"></span>
         <span class="icon-sq conn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></div>
         <div class="conn-body">
