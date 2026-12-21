@@ -14,6 +14,7 @@ const { safeConvert } = require('./_lib/safe-convert');
 const { knownRunIds } = require('./_lib/known-run-ids');
 
 const SYNC_COOLDOWN_MS = 20000;
+const HUAWEI_DETAIL_VERSION = 2;   // subirlo hace que las carreras ya guardadas se vuelvan a calcular
 const MAX_DETAILS_PER_SYNC = 6;   // cada carrera son 5 pedidos a Huawei; el resto se completa en la siguiente sincronización
 const WINDOW_MS = 30 * 24 * 3600 * 1000;   // 30 días, igual que al conectar: si el permiso en HUAWEI Health se activa después, no se pierde nada
 
@@ -76,8 +77,8 @@ module.exports = withSentry(async (req, res) => {
       return res.status(200).json({ synced: false });
     }
     const knownIds = knownRunIds(stateRows[0].data, 'huaweiId', 'huawei');
-    // Carreras nuevas, y las ya guardadas a las que les faltan mapa y gráficos (marca `hwd`). Las borradas no se tocan, para que no vuelvan.
-    const incomplete = new Set((stateRows[0].data.runs || []).filter(x => x && x.source === 'huawei' && (!x.hwd || x.form === undefined)).map(x => String(x.huaweiId)));
+    // Carreras nuevas, y las ya guardadas con un detalle viejo o sin él (marca `hwd`). Las borradas no se tocan, para que no vuelvan.
+    const incomplete = new Set((stateRows[0].data.runs || []).filter(x => x && x.source === 'huawei' && x.hwd !== HUAWEI_DETAIL_VERSION).map(x => String(x.huaweiId)));
     const newRuns = [], fuller = [];
     let details = 0;
     for (const r of runRecords) {
@@ -90,7 +91,7 @@ module.exports = withSentry(async (req, res) => {
         // Diagnóstico sin datos personales: qué tipos responde Huawei (403 = falta el permiso), cuántas muestras y con qué campos.
         console.log('huawei-sync-now: detail', Object.keys(detail.status).map(k => `${k}=${detail.status[k]}/${(detail.samples[k] || []).length}${detail.fields[k] ? ':' + detail.fields[k].join(',') : ''}`).join(' '));
         await safeConvert(() => addDetail(run, r, detail), 'huawei');
-        if (detail.status.location === 200) run.hwd = 1;
+        if (detail.status.location === 200) run.hwd = HUAWEI_DETAIL_VERSION;
       }
       if (isNew) newRuns.push(run);
       else if (run.points.length || run.series || run.splits.length || run.avgCadence != null || run.form) fuller.push(run);

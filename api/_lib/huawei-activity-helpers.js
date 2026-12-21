@@ -207,6 +207,25 @@ function meters(a, b) {
   return 12742000 * Math.asin(Math.sqrt(h));
 }
 
+// Saca las posiciones falsas. Huawei mete puntos como latitud 90 (marca de pausa o sin señal), que dibujaban una línea
+// hasta otro país; y se descarta todo salto suelto imposible corriendo (más de 200 m ida y vuelta a más de 20 m/s).
+function cleanLocations(list) {
+  const ok = (list || []).filter(p => {
+    const lat = p.values.latitude, lon = p.values.longitude;
+    return Math.abs(lat) < 89 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
+  });
+  const jump = (a, b) => {
+    const d = meters({ lat: a.values.latitude, lon: a.values.longitude }, { lat: b.values.latitude, lon: b.values.longitude });
+    return d > 200 && d / Math.max((b.at - a.at) / 1000, 1) > 20;
+  };
+  return ok.filter((p, i) => {
+    const prev = ok[i - 1], next = ok[i + 1];
+    if (prev && next) return !(jump(prev, p) && jump(p, next));
+    const near = prev || next, after = prev ? ok[i - 2] : ok[i + 2];   // extremos: solo si el vecino sí concuerda con el siguiente
+    return !(near && after && jump(prev ? near : p, prev ? p : near) && !jump(prev ? after : near, prev ? near : after));
+  });
+}
+
 // Completa una carrera (la de recordToRun) con mapa, series y datos por parcial a partir de las muestras. No inventa nada:
 // sin muestras de un tipo, ese dato queda como estaba.
 function addDetail(run, record, detail) {
@@ -214,10 +233,7 @@ function addDetail(run, record, detail) {
   const bySec = new Map();
   const at = ms => { const k = Math.round((ms - t0) / 1000); if (!bySec.has(k)) bySec.set(k, { sec: k }); return bySec.get(k); };
   const first = v => Object.values(v)[0];
-  for (const p of s.location || []) {
-    const lat = p.values.latitude, lon = p.values.longitude;
-    if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)) Object.assign(at(p.at), { lat, lon });
-  }
+  for (const p of cleanLocations(s.location)) Object.assign(at(p.at), { lat: p.values.latitude, lon: p.values.longitude });
   for (const p of s.hr || []) { const v = p.values.bpm ?? first(p.values); if (v >= 30 && v <= 250) at(p.at).heartRate = v; }
   for (const p of s.speed || []) { const v = p.values.speed ?? first(p.values); if (v >= 0 && v < 15) at(p.at).speed = v; }
   for (const p of s.cadence || []) { const v = first(p.values); if (v >= 0 && v <= 260) at(p.at).cadence = v; }
