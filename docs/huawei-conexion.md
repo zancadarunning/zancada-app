@@ -1,6 +1,6 @@
 # Conexión con Huawei Health Kit (relojes y pulseras Huawei)
 
-Estado: **programada y apagada** (2026-11-18). Se activa cuando Huawei aprueba la solicitud de Health Service Kit (enviada el 2026-11-18, revisión de unos 10 días hábiles).
+Estado: **encendida** (2026-12-21). Huawei aprobó Health Service Kit para pruebas: hasta 100 usuarios y un año de vigencia; después se pide "Verify" en la consola.
 
 ## Cómo funciona
 - Es una conexión **por servidor** (Server-to-Server, API REST de Health Kit): la persona inicia sesión con su cuenta de Huawei (HUAWEI ID) y Zancada le pide las carreras a la nube de Huawei. Sirve en **cualquier celular** (Android, iPhone o la web); no hace falta un teléfono Huawei ni publicar la app en AppGallery.
