@@ -378,6 +378,7 @@
   /* Al bajar, el contenido de una hoja pasaba por debajo del reloj/batería del teléfono y se pisaba con ellos: una franja del color de la hoja, pegada arriba, lo tapa */
   .overlay{--ov-px:24px; overscroll-behavior:contain; scrollbar-width:none;}
   .overlay::-webkit-scrollbar{display:none;}
+  html:has(.overlay-sheet.overlay-open), html:has(.overlay-sheet.overlay-open) body{overflow:hidden;}
   .upd-backdrop{position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.6); display:none; align-items:flex-end; justify-content:center;}
   .upd-panel{width:100%; max-width:480px; background:var(--asphalt-2); border-radius:24px 24px 0 0; padding:12px 24px calc(24px + var(--safe-bottom)); text-align:center; animation:updUp .3s var(--ease-out) backwards;}
   .upd-panel:focus{outline:none;}
