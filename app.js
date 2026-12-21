@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-21T23:30:00Z';
+const APP_VERSION = '2026-12-22T00:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -8204,7 +8204,23 @@ async function callSyncEndpoint(path, session){
 // reason:'not_connected'} solito si esa cuenta en particular no está
 // vinculada, así que no hace falta chequear antes cuál está activa.
 // Huawei deja conectar la cuenta aunque la app HUAWEI Health no comparta los datos: sin este aviso parecía que simplemente no había carreras.
+// La página oficial de Huawei para vincular HUAWEI Health con Health Kit (client_id 106804381 es de Huawei, fijo: no es el de Zancada). `state` es el idioma de esa página.
+const HUAWEI_LINK_LANG = { es:'es-es', en:'en-us', pt:'pt-br', fr:'fr-fr', it:'it-it', de:'de-de' };
+function openHuaweiHealthLink(){
+  window.location.href = 'https://oauth-login.cloud.huawei.com/oauth2/v3/authorize?response_type=code&client_id=106804381&redirect_uri=' + encodeURIComponent('https://h5hosting.dbankcdn.com/cch5/healthkit/link/pages/privacyManage.html') + '&access_type=offline&display=touch&state=' + (HUAWEI_LINK_LANG[lang] || 'en-us');
+}
+let huaweiNeedsLink = false;
+// El botón de la tarjeta de Huawei se ve solo mientras Huawei contesta que falta vincular (con 'cooldown' no se sabe nada nuevo: se deja como está).
+function showHuaweiLinkNote(result){
+  if(!result || result.reason === 'cooldown' || result.error) return;
+  huaweiNeedsLink = result.reason === 'not_authorized_in_health_app';
+  const note = document.getElementById('huawei-link-note');
+  if(note) note.style.display = huaweiNeedsLink ? '' : 'none';
+}
+// al volver de la página de Huawei (o de HUAWEI Health) se vuelve a preguntar, sin tener que deslizar
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && huaweiNeedsLink) autoSyncHuawei(); });
 function warnHuaweiPermission(result){
+  showHuaweiLinkNote(result);
   if(result && result.reason === 'not_authorized_in_health_app') showToast(t('huawei_health_permission'),'error');
 }
 // Huawei no nos avisa de carreras nuevas ni hay una tarea periódica: se le piden al abrir la app y al deslizar para actualizar (el servidor limita la frecuencia).
@@ -8214,7 +8230,7 @@ async function autoSyncHuawei(warn){
     const { data: { session } } = await supabaseClient.auth.getSession();
     if(!session) return;
     const result = await callSyncEndpoint('/api/huawei-sync-now', session);
-    if(warn) warnHuaweiPermission(result);
+    if(warn) warnHuaweiPermission(result); else showHuaweiLinkNote(result);
     if(result && result.synced){ await refreshStateFromServer(); renderAll(); renderHistory(); }
   }catch(e){ console.error(e); }
 }
