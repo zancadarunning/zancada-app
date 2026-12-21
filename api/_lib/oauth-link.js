@@ -32,6 +32,10 @@ function interstitial(webPath, ua) {
   const android = /Android/i.test(ua || '');
   const intent = `intent://${HOST}${webPath}#Intent;scheme=https;package=${PACKAGE};S.browser_fallback_url=${encodeURIComponent('https://' + HOST + webPath)};end`;
   const web = webPath;
+  // iPhone: la autorización se abre en Safari. Sin un botón con el esquema propio, la persona seguía en la web y la app nunca terminaba de vincular.
+  // El code solo sirve con la sesión del usuario del state (paso 2), así que no alcanza con interceptar el enlace.
+  const ios = /iPhone|iPad|iPod/i.test(ua || '');
+  const appIos = `org.zancada.app:/${webPath}`;
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Zancada</title>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0a;color:#edefef;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:center;padding:24px}
@@ -39,7 +43,7 @@ a.btn{display:block;margin:14px auto 0;max-width:320px;padding:15px 22px;border-
 a.sub{display:block;margin-top:18px;color:#8b9296;font-size:14px}</style></head><body><div>
 <h1 style="font-size:22px;margin:0 0 8px">Terminando de conectar…</h1>
 <p style="color:#8b9296;margin:0 0 6px">Vuelve a Zancada para completar la conexión.</p>
-${android ? `<a class="btn" id="oauth-return" href="${esc(intent)}">Abrir Zancada</a><a class="sub" href="${esc(web)}">Continuar en la web</a>` : `<a class="btn" id="oauth-return" href="${esc(web)}">Continuar</a>`}
+${android ? `<a class="btn" id="oauth-return" href="${esc(intent)}">Abrir Zancada</a><a class="sub" href="${esc(web)}">Continuar en la web</a>` : ios ? `<a class="btn" id="oauth-return" href="${esc(appIos)}">Abrir Zancada</a><a class="sub" href="${esc(web)}">Continuar en el navegador</a>` : `<a class="btn" id="oauth-return" href="${esc(web)}">Continuar</a>`}
 </div><script src="/js/oauth-return.js"></script></body></html>`;
 }
 
