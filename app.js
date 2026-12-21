@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-19T03:00:00Z';
+const APP_VERSION = '2026-12-21T12:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -3208,11 +3208,10 @@ async function disconnectWahooNow(){
 }
 /* ---- Huawei (Health Kit, en la nube) -----
    Conexión por servidor con la cuenta HUAWEI ID (OAuth): sirve en cualquier celular (Android, iPhone o la web), porque Zancada le pide las carreras
-   a la nube de Huawei con el permiso de la persona. APAGADA (HUAWEI_ENABLED = false) hasta que Huawei apruebe la solicitud de Health Service Kit
-   (enviada el 2026-11-18): con la bandera en false el botón no aparece y nada de esto corre. Para activarla: crear sql/create_huawei_connections.sql
-   y sql/merge_huawei_runs.sql en Supabase, cargar en Vercel las tres claves de Huawei (ver .env.example, solo el servidor las usa) y poner la bandera en true.
+   a la nube de Huawei con el permiso de la persona. ENCENDIDA desde 2026-12-21 (Huawei aprobó Health Service Kit para pruebas: 100 usuarios, un año).
+   Necesita en Vercel las tres claves de Huawei (ver .env.example, solo el servidor las usa) y las tablas de sql/create_huawei_connections.sql y sql/merge_huawei_runs.sql.
    Las carreras de Huawei NO llegan a Zonda (ver AI_RESTRICTED_SOURCES). El detalle del protocolo está en api/_lib/huawei-activity-helpers.js. */
-const HUAWEI_ENABLED = false;
+const HUAWEI_ENABLED = true;
 const HUAWEI_CLIENT_ID = '119871625';   // "ID de la aplicación" del producto de servidor en HUAWEI ID: no es un secreto (el secreto vive solo en el servidor)
 const HUAWEI_SCOPES = ['openid', 'https://www.huawei.com/healthkit/activityrecord.read', 'https://www.huawei.com/healthkit/distance.read', 'https://www.huawei.com/healthkit/historydata.open'];
 async function connectHuawei(){

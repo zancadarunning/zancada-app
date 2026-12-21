@@ -59,9 +59,9 @@ test('Huawei queda fuera de Zonda y de los avisos igual que Garmin, Wahoo y Pola
   assert.match(read('api/_lib/weekly-summary.js'), /RESTRICTED_SOURCES = \[[^\]]*'huawei'/);
 });
 
-test('la conexión de Huawei sale APAGADA hasta que Huawei apruebe la solicitud', () => {
+test('la conexión de Huawei sale encendida (aprobada el 2026-12-21) y la tarjeta se muestra desde app.js', () => {
   const app = read('app.js');
-  assert.match(app, /const HUAWEI_ENABLED = false;/);
+  assert.match(app, /const HUAWEI_ENABLED = true;/);
   assert.match(app, /if\(!HUAWEI_ENABLED\) return;/);
   assert.match(read('index.html'), /id="huawei-card" style="display:none;"/);
 });
