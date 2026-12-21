@@ -191,6 +191,7 @@ async function refreshSuuntoToken(base, headers, userId, refreshToken) {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: basicAuthHeader() },
     body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken })
   });
+  if (tokenRes.status >= 500 || tokenRes.status === 429) throw new Error('suunto token refresh unavailable: ' + tokenRes.status);
   const tokenData = await tokenRes.json().catch(() => ({}));
   if (!tokenData.access_token) {
     console.error('suunto refreshSuuntoToken: refresh failed', tokenRes.status, JSON.stringify(tokenData).slice(0, 200));

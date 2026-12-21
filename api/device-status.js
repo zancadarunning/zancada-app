@@ -11,6 +11,11 @@ const { withSentry, reportError } = require('./_lib/sentry');
 
 const TABLES = { strava: 'strava_connections', polar: 'polar_connections', wahoo: 'wahoo_connections', coros: 'coros_connections', huawei: 'huawei_connections', suunto: 'suunto_connections', garmin: 'garmin_connections' };
 
+// COROS y Wahoo se renuevan solos cada 15 minutos (coros-sync / wahoo-sync): un token vencido hace más de un día significa que la marca
+// rechaza la renovación y hay que volver a conectar. Las demás marcas solo renuevan cuando se usan, así que su fecha no dice nada.
+const RENEWED_BY_CRON = ['coros', 'wahoo'];
+const STALE_SECONDS = 24 * 3600;
+
 module.exports = withSentry(async (req, res) => {
   applyCors(req, res);
   if (isPreflight(req, res)) return;
@@ -22,13 +27,17 @@ module.exports = withSentry(async (req, res) => {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
   try {
+    const expired = [];
     const entries = await Promise.all(Object.entries(TABLES).map(async ([brand, table]) => {
-      const r = await fetch(`${base}/rest/v1/${table}?user_id=eq.${auth.userId}&select=user_id`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+      const columns = RENEWED_BY_CRON.includes(brand) ? 'user_id,expires_at' : 'user_id';
+      const r = await fetch(`${base}/rest/v1/${table}?user_id=eq.${auth.userId}&select=${columns}`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
       if (!r.ok) return [brand, null]; // no se pudo saber: el cliente usa su propia consulta para esa marca
       const rows = await r.json().catch(() => null);
+      const exp = Array.isArray(rows) && rows[0] ? Number(rows[0].expires_at) : NaN;
+      if (exp > 0 && exp < Math.floor(Date.now() / 1000) - STALE_SECONDS) expired.push(brand);
       return [brand, Array.isArray(rows) ? rows.length > 0 : null];
     }));
-    res.status(200).json(Object.fromEntries(entries));
+    res.status(200).json({ ...Object.fromEntries(entries), expired });
   } catch (err) {
     console.error('device-status error', err);
     await reportError(err, { endpoint: 'device-status' });
