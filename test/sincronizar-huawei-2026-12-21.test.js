@@ -17,3 +17,10 @@ test('las carreras de Huawei se piden solas al abrir la app y al deslizar para a
   const p = APP.slice(APP.indexOf('async function doPullRefresh(){'), APP.indexOf('function updateCoachFabVisibility'));
   assert.match(p, /await autoSyncHuawei\(true\);/);
 });
+
+test('si falta vincular HUAWEI Health, la tarjeta ofrece la página oficial de Huawei', () => {
+  assert.match(APP, /client_id=106804381/);
+  assert.match(APP, /privacyManage\.html/);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /id="huawei-link-note"[\s\S]{0,300}openHuaweiHealthLink\(\)/);
+});
