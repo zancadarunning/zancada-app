@@ -6,7 +6,7 @@ const path = require('path');
 
 const CRONS = {
   'send-reminders': '*/30 * * * *', 'usage-alert': '0 13 * * *', 'coros-sync': '*/15 * * * *', 'wahoo-sync': '*/15 * * * *',
-  'polar-sync': '*/15 * * * *', 'suunto-sync': '0 6 * * *', 'suunto-guides-cron': '20 * * * *', 'wahoo-plans-cron': '40 * * * *'
+  'polar-sync': '*/15 * * * *', 'suunto-sync': '0 6 * * *', 'suunto-guides-cron': '20 * * * *', 'wahoo-plans-cron': '40 * * * *', 'coros-plans-cron': '50 * * * *'
 };
 
 test('cada cron de vercel.json (salvo Strava, apagado) está envuelto en withCron con su mismo horario', () => {

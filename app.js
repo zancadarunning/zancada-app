@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-21T22:00:00Z';
+const APP_VERSION = '2026-12-21T23:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -2964,6 +2964,7 @@ async function refreshDeviceConnections(){
     const pick = (brand, direct) => (srv && typeof srv[brand] === 'boolean') ? srv[brand] : !!direct;
     deviceConnections = { strava: pick('strava', s.data), polar: pick('polar', p.data), wahoo: pick('wahoo', w.data), coros: pick('coros', c.data), suunto: pick('suunto', su.data), garmin: pick('garmin', g.data), huawei: HUAWEI_ENABLED ? pick('huawei', false) : false };
     scheduleWatchSync();
+    autoSyncHuawei();
   }catch(e){ console.error(e); }
   deviceConnectionsLoaded = true;
   try{ refreshDeviceRows(); }catch(e){}
@@ -3360,7 +3361,7 @@ async function finishPendingProviderLink(){
       showToast(t('link_done_toast'), 'success');
       try{ await refreshDeviceConnections(); }catch(e){}
       // Suunto no trae carreras al vincular (lo hace su sincronización): se la pide ahora. Después se refresca el estado para que aparezcan las carreras importadas.
-      try{ if(link.p === 'suunto') await callSyncEndpoint('/api/suunto-sync-now', session); await refreshStateFromServer(); renderAll(); renderHistory(); }catch(e){}
+      try{ if(link.p === 'huawei') warnHuaweiPermission(await callSyncEndpoint('/api/huawei-sync-now', session)); if(link.p === 'suunto') await callSyncEndpoint('/api/suunto-sync-now', session); await refreshStateFromServer(); renderAll(); renderHistory(); }catch(e){}
     } else if(res.status === 403){
       showToast(t('link_mismatch_toast'), 'error');
     } else {
@@ -3851,7 +3852,7 @@ async function syncPlanToCoros(force){
     const zones = state.profile.hrZones, labels = suuntoLabels();
     const ctx = JSON.stringify([zones, labels, 'coros4']);   // 'coros2': versión del envío; cambiarla vuelve a mandar todo (la primera versión marcaba como enviado lo que COROS no había confirmado)
     const sigOf = d => suuntoHash(JSON.stringify(d) + ctx);
-    let dirty = false;
+    let dirty = storeWatchPlanCopy(buildWatchPlanDays(), zones, labels);   // de acá lee el cron de COROS (coros-plans-cron.js) la semana nueva
     const sent = state.corosSent || {};
     const keep = win.map(d => d.date);
     const changed = win.filter(d => force || sent[d.date] !== sigOf(d));
@@ -8202,19 +8203,34 @@ async function callSyncEndpoint(path, session){
 // las dos conectadas, o solo una; cada endpoint devuelve {synced:false,
 // reason:'not_connected'} solito si esa cuenta en particular no está
 // vinculada, así que no hace falta chequear antes cuál está activa.
+// Huawei deja conectar la cuenta aunque la app HUAWEI Health no comparta los datos: sin este aviso parecía que simplemente no había carreras.
+function warnHuaweiPermission(result){
+  if(result && result.reason === 'not_authorized_in_health_app') showToast(t('huawei_health_permission'),'error');
+}
+// Huawei no nos avisa de carreras nuevas ni hay una tarea periódica: se le piden al abrir la app y al deslizar para actualizar (el servidor limita la frecuencia).
+async function autoSyncHuawei(){
+  if(!deviceConnections.huawei) return;
+  try{
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if(!session) return;
+    const result = await callSyncEndpoint('/api/huawei-sync-now', session);
+    if(result && result.synced){ await refreshStateFromServer(); renderAll(); renderHistory(); }
+  }catch(e){ console.error(e); }
+}
 async function syncTodayNow(){
   const btn = document.getElementById('sync-today-btn');
   if(btn){ btn.disabled = true; btn.innerHTML = `<span class="icon-sq spin-icon" style="width:14px; height:14px;">${ICONS.refresh}</span> ${t('plan_syncing')}`; }
-  let stravaResult = null, polarResult = null, wahooResult = null, corosResult = null, suuntoResult = null;
+  let stravaResult = null, polarResult = null, wahooResult = null, corosResult = null, suuntoResult = null, huaweiResult = null;
   try{
     const { data: { session } } = await supabaseClient.auth.getSession();
     if(session && session.access_token){
-      [stravaResult, polarResult, wahooResult, corosResult, suuntoResult] = await Promise.all([
+      [stravaResult, polarResult, wahooResult, corosResult, suuntoResult, huaweiResult] = await Promise.all([
         callSyncEndpoint('/api/strava-sync-now', session),
         callSyncEndpoint('/api/polar-sync-now', session),
         callSyncEndpoint('/api/wahoo-sync-now', session),
         callSyncEndpoint('/api/coros-sync-now', session),
-        callSyncEndpoint('/api/suunto-sync-now', session)
+        callSyncEndpoint('/api/suunto-sync-now', session),
+        callSyncEndpoint('/api/huawei-sync-now', session)
       ]);
     }
   }catch(e){ console.error('sync-now error', e); }
@@ -8228,13 +8244,14 @@ async function syncTodayNow(){
   if(state.healthConnectConnected) hcResult = await syncHealthConnectNow();
   if(relinkTodayRun() || (hcResult && hcResult.synced)) persist();
   renderPlan(); renderHome(); renderHistory();
-  const anySynced = (stravaResult && stravaResult.synced) || (polarResult && polarResult.synced) || (wahooResult && wahooResult.synced) || (corosResult && corosResult.synced) || (suuntoResult && suuntoResult.synced) || (hcResult && hcResult.synced);
-  const allDisconnected = (!stravaResult || stravaResult.reason==='not_connected') && (!polarResult || polarResult.reason==='not_connected') && (!wahooResult || wahooResult.reason==='not_connected') && (!corosResult || corosResult.reason==='not_connected') && (!suuntoResult || suuntoResult.reason==='not_connected') && !state.healthConnectConnected;
+  const anySynced = (stravaResult && stravaResult.synced) || (polarResult && polarResult.synced) || (wahooResult && wahooResult.synced) || (corosResult && corosResult.synced) || (suuntoResult && suuntoResult.synced) || (huaweiResult && huaweiResult.synced) || (hcResult && hcResult.synced);
+  const allDisconnected = (!stravaResult || stravaResult.reason==='not_connected') && (!polarResult || polarResult.reason==='not_connected') && (!wahooResult || wahooResult.reason==='not_connected') && (!corosResult || corosResult.reason==='not_connected') && (!suuntoResult || suuntoResult.reason==='not_connected') && (!huaweiResult || huaweiResult.reason==='not_connected') && !state.healthConnectConnected;
   if(!anySynced){
-    const anyError = (stravaResult && stravaResult.error) || (polarResult && polarResult.error) || (wahooResult && wahooResult.error) || (corosResult && corosResult.error) || (suuntoResult && suuntoResult.error) || (hcResult && hcResult.error);
+    const anyError = (stravaResult && stravaResult.error) || (polarResult && polarResult.error) || (wahooResult && wahooResult.error) || (corosResult && corosResult.error) || (suuntoResult && suuntoResult.error) || (huaweiResult && huaweiResult.error) || (hcResult && hcResult.error);
     const reasonMsg = allDisconnected ? t('plan_sync_none_connected') : anyError ? t('plan_sync_error', {e: anyError}) : t('plan_sync_nothing_new');
     showToast(reasonMsg,'error');
   }
+  warnHuaweiPermission(huaweiResult);
   if(btn){ btn.disabled = false; btn.innerHTML = `<span class="icon-sq" style="width:14px; height:14px;">${ICONS.refresh}</span> ${t('plan_sync_button')}`; }
   setTimeout(checkPendingRating, 300);
 }
@@ -14700,6 +14717,7 @@ async function doPullRefresh(){
   if(updating) return;
   await refreshStateFromServer();
   await autoSyncHealthConnect(true);
+  await autoSyncHuawei();
   autoSkipPastDays();
   repairSkippedDaysWithMatchingRuns();
   softenQualityAfterMisses();

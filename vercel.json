@@ -24,7 +24,8 @@
     { "path": "/api/polar-sync", "schedule": "*/15 * * * *" },
     { "path": "/api/suunto-sync", "schedule": "0 6 * * *" },
     { "path": "/api/suunto-guides-cron", "schedule": "20 * * * *" },
-    { "path": "/api/wahoo-plans-cron", "schedule": "40 * * * *" }
+    { "path": "/api/wahoo-plans-cron", "schedule": "40 * * * *" },
+    { "path": "/api/coros-plans-cron", "schedule": "50 * * * *" }
   ],
   "headers": [
     {
