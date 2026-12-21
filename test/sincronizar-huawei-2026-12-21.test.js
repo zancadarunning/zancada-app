@@ -89,3 +89,13 @@ test('se piden ubicación y actividad, y el ritmo sale del GPS si no hay velocid
   assert.ok(run.series.paceMin.some(v => v > 4.5 && v < 5.5));
   assert.equal(run.points.length, 121);
 });
+
+test('la técnica de carrera se guarda solo si el valor es lógico para su unidad', () => {
+  const { recordToRun } = require('../api/_lib/huawei-activity-helpers');
+  const value = o => Object.entries(o).map(([fieldName, floatValue]) => ({ fieldName, floatValue }));
+  const rec = { id: '11', startTime: 1797762760000, endTime: 1797763360000, activityType: 56, activitySummary: { dataSummary: [
+    { dataTypeName: 'com.huawei.continuous.run.posture.statistics', value: value({ avg_ground_contact_time: 265, avg_vertical_oscillation: 87, avg_gc_time_balance: 0, fore_foot_strike_pattern: 10, whole_foot_strike_pattern: 30, hind_foot_strike_pattern: 60 }) },
+    { dataTypeName: 'com.huawei.continuous.steps.rate.statistics', value: value({ avg: 152, max: 178 }) }] } };
+  assert.deepEqual(recordToRun(rec).form, { contactMs: 265, oscillationCm: 8.7, foreFoot: 10, midFoot: 30, rearFoot: 60, maxCadence: 178 });
+  assert.equal(recordToRun({ ...rec, activitySummary: {} }).form, null);
+});

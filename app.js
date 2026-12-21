@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T02:00:00Z';
+const APP_VERSION = '2026-12-22T02:30:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -20402,6 +20402,27 @@ function renderRDDetalles(panel){
   else if(r.elevationGain!=null) tiles.push([t('rd_ascent'), elevConv(r.elevationGain) + ' ' + elevUnit]);
   else if(r.elevationLoss!=null) tiles.push([t('rd_descent'), elevConv(r.elevationLoss) + ' ' + elevUnit]);
 
+  // técnica de carrera y otros datos que mandan algunos relojes (hoy, Huawei): solo aparecen los que la carrera trae
+  const form = r.form || {}, formTiles = [];
+  const formTile = (key, label, unit, conv) => { const v = Number(form[key]); if(form[key] != null && Number.isFinite(v)) formTiles.push([t(label), decimalText(String(conv ? conv(v) : v)) + (unit === '°' ? unit : unit ? ' ' + unit : '')]); };
+  formTile('contactMs', 'rd_form_contact', 'ms');
+  formTile('flightMs', 'rd_form_flight', 'ms');
+  formTile('flightRatio', 'rd_form_flight_ratio', '');
+  formTile('oscillationCm', 'rd_form_oscillation', 'cm');
+  formTile('verticalRatio', 'rd_form_vertical_ratio', '%');
+  formTile('balance', 'rd_form_balance', '%');
+  formTile('swingDeg', 'rd_form_swing', '°');
+  formTile('eversionDeg', 'rd_form_eversion', '°');
+  formTile('impactG', 'rd_form_impact', 'g');
+  formTile('foreFoot', 'rd_form_forefoot', '%');
+  formTile('midFoot', 'rd_form_midfoot', '%');
+  formTile('rearFoot', 'rd_form_rearfoot', '%');
+  formTile('maxCadence', 'rd_form_max_cadence', 'spm');
+  formTile('steps', 'rd_form_steps', '');
+  formTile('maxAltitude', 'rd_form_max_alt', elevUnit, elevConv);
+  formTile('minAltitude', 'rd_form_min_alt', elevUnit, elevConv);
+  const tileGrid = list => `<div class="rd-stat-grid">${list.map(([lbl,val], ti)=>`<div class="rd-stat-tile${list.length % 2 === 1 && ti === list.length - 1 ? ' rd-stat-tile-wide' : ''}"><div><div class="rd-tile-val mono">${val}</div><div class="rd-tile-lbl">${lbl}</div></div></div>`).join('')}</div>`;
+
   // Selector de zapatilla con el estilo de la app (pastilla + flecha propia) en lugar del desplegable gris del sistema
   const shoeSelect = `<span class="rd-shoe-pick"><select data-on-change="changeRunShoe('${r.id}', this.value)" aria-label="${escapeHtml(t('hist_shoe'))}">
     <option value="">${t('hist_no_shoe')}</option>
@@ -20410,11 +20431,10 @@ function renderRDDetalles(panel){
 
   panel.innerHTML = `
     <div class="card">
-      <div class="rd-stat-grid">
-        ${tiles.map(([lbl,val], ti)=>`<div class="rd-stat-tile${tiles.length % 2 === 1 && ti === tiles.length - 1 ? ' rd-stat-tile-wide' : ''}"><div><div class="rd-tile-val mono">${val}</div><div class="rd-tile-lbl">${lbl}</div></div></div>`).join('')}
-      </div>
+      ${tileGrid(tiles)}
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; padding-top:16px; border-top:1px solid var(--asphalt-3); gap:8px; flex-wrap:wrap;"><span class="muted">${t('hist_shoe')}</span>${shoeSelect}</div>
     </div>
+    ${formTiles.length ? `<div class="card" style="margin-top:12px;"><h3>${t('rd_form_title')}</h3>${tileGrid(formTiles)}</div>` : ''}
     ${r.hrLog && r.hrLog.length>1 ? `<div class="hist-hrlist" style="margin-top:12px;">${r.hrLog.map(h=>`<span class="zone-chip zone-${classifyHR(Number(h.bpm) || 0)}">${Math.round(Number(h.bpm) || 0)} bpm</span>`).join('')}</div>` : ''}
   `;
 }
