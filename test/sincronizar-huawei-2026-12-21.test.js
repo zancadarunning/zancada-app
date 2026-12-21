@@ -77,3 +77,15 @@ test('con las muestras de Huawei la carrera gana mapa, gráficos y datos por par
   const empty = addDetail(recordToRun(rec), rec, { samples: {} });
   assert.deepEqual([empty.points, empty.series], [[], undefined]);
 });
+
+test('se piden ubicación y actividad, y el ritmo sale del GPS si no hay velocidad', () => {
+  assert.match(APP, /healthkit\/location\.read'/);
+  assert.match(APP, /healthkit\/activity\.read'/);
+  const { recordToRun, addDetail } = require('../api/_lib/huawei-activity-helpers');
+  const start = 1797762760000;
+  const rec = { id: '10', startTime: start, endTime: start + 600000, activityType: 56, activitySummary: { dataSummary: [{ dataTypeName: 'com.huawei.continuous.distance.total', value: [{ fieldName: 'distance', floatValue: 2000 }] }] } };
+  const location = Array.from({ length: 121 }, (_, i) => ({ at: start + i * 5000, values: { latitude: -35.65 + i * 0.00015, longitude: -63.75 } }));
+  const run = addDetail(recordToRun(rec), rec, { samples: { location } });
+  assert.ok(run.series.paceMin.some(v => v > 4.5 && v < 5.5));
+  assert.equal(run.points.length, 121);
+});

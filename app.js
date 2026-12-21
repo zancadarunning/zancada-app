@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T01:30:00Z';
+const APP_VERSION = '2026-12-22T02:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -3215,7 +3215,7 @@ async function disconnectWahooNow(){
    Las carreras de Huawei NO llegan a Zonda (ver AI_RESTRICTED_SOURCES). El detalle del protocolo está en api/_lib/huawei-activity-helpers.js. */
 const HUAWEI_ENABLED = true;
 const HUAWEI_CLIENT_ID = '119871625';   // "ID de la aplicación" del producto de servidor en HUAWEI ID: no es un secreto (el secreto vive solo en el servidor)
-const HUAWEI_SCOPES = ['openid', 'https://www.huawei.com/healthkit/activityrecord.read', 'https://www.huawei.com/healthkit/distance.read', 'https://www.huawei.com/healthkit/historydata.open.month'];
+const HUAWEI_SCOPES = ['openid', 'https://www.huawei.com/healthkit/activityrecord.read', 'https://www.huawei.com/healthkit/distance.read', 'https://www.huawei.com/healthkit/location.read', 'https://www.huawei.com/healthkit/activity.read', 'https://www.huawei.com/healthkit/historydata.open.month'];
 async function connectHuawei(){
   if(!HUAWEI_ENABLED) return;
   if(!(await confirmMultiDeviceConnect('Huawei'))) return;

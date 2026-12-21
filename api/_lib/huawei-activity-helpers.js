@@ -197,6 +197,19 @@ function addDetail(run, record, detail) {
   const rows = [...bySec.values()].sort((a, b) => a.sec - b.sec);
   if (rows.length < 2) return run;
 
+  // sin permiso de velocidad, sale de las posiciones (tramos de al menos 10 s, para que el ruido del GPS no la dispare)
+  if (!rows.some(r => r.speed != null)) {
+    let from = null;
+    for (const r of rows) {
+      if (r.lat == null) continue;
+      if (!from) { from = r; continue; }
+      const dt = r.sec - from.sec;
+      if (dt < 10) continue;
+      const v = meters(from, r) / dt;
+      if (v < 15) r.speed = v;
+      from = r;
+    }
+  }
   // distancia acumulada: por las posiciones; sin ellas, por la velocidad. Se ajusta al total que informa el reloj.
   const useGps = rows.filter(r => r.lat != null).length > 1;
   const hasSpeed = rows.some(r => r.speed != null);
