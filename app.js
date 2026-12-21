@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-21T23:00:00Z';
+const APP_VERSION = '2026-12-21T23:30:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -8208,12 +8208,13 @@ function warnHuaweiPermission(result){
   if(result && result.reason === 'not_authorized_in_health_app') showToast(t('huawei_health_permission'),'error');
 }
 // Huawei no nos avisa de carreras nuevas ni hay una tarea periódica: se le piden al abrir la app y al deslizar para actualizar (el servidor limita la frecuencia).
-async function autoSyncHuawei(){
+async function autoSyncHuawei(warn){
   if(!deviceConnections.huawei) return;
   try{
     const { data: { session } } = await supabaseClient.auth.getSession();
     if(!session) return;
     const result = await callSyncEndpoint('/api/huawei-sync-now', session);
+    if(warn) warnHuaweiPermission(result);
     if(result && result.synced){ await refreshStateFromServer(); renderAll(); renderHistory(); }
   }catch(e){ console.error(e); }
 }
@@ -14717,7 +14718,7 @@ async function doPullRefresh(){
   if(updating) return;
   await refreshStateFromServer();
   await autoSyncHealthConnect(true);
-  await autoSyncHuawei();
+  await autoSyncHuawei(true);
   autoSkipPastDays();
   repairSkippedDaysWithMatchingRuns();
   softenQualityAfterMisses();

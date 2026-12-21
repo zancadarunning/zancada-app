@@ -14,7 +14,7 @@ const { safeConvert } = require('./_lib/safe-convert');
 const { knownRunIds } = require('./_lib/known-run-ids');
 
 const SYNC_COOLDOWN_MS = 20000;
-const WINDOW_MS = 14 * 24 * 3600 * 1000;   // las carreras de las últimas 2 semanas alcanzan para "sincronizar ahora"
+const WINDOW_MS = 30 * 24 * 3600 * 1000;   // 30 días, igual que al conectar: si el permiso en HUAWEI Health se activa después, no se pierde nada
 
 module.exports = withSentry(async (req, res) => {
   applyCors(req, res);
@@ -52,6 +52,8 @@ module.exports = withSentry(async (req, res) => {
       console.error('huawei-sync-now: records fetch failed', found.status);
       return res.status(200).json({ synced: false, reason: found.status === 401 ? 'token_expired' : 'no_new_activity' });
     }
+    // Diagnóstico sin datos personales: permiso en HUAWEI Health (1 sí, 2 no, 3 no es usuario), cuántos registros llegaron y de qué tipo de actividad.
+    console.log('huawei-sync-now: privacy', found.privacy, 'records', found.records.length, 'types', [...new Set(found.records.map(r => Number(r && r.activityType)))].join(','), 'importable', found.records.filter(isImportableRecord).length);
     if (found.privacy === 2) return res.status(200).json({ synced: false, reason: 'not_authorized_in_health_app' });   // la persona no aceptó el permiso en la app Huawei Health
     const runRecords = (found.records || []).filter(isImportableRecord);
     if (!runRecords.length) {
