@@ -3852,7 +3852,7 @@ async function syncPlanToCoros(force){
     const zones = state.profile.hrZones, labels = suuntoLabels();
     const ctx = JSON.stringify([zones, labels, 'coros4']);   // 'coros2': versión del envío; cambiarla vuelve a mandar todo (la primera versión marcaba como enviado lo que COROS no había confirmado)
     const sigOf = d => suuntoHash(JSON.stringify(d) + ctx);
-    let dirty = false;
+    let dirty = storeWatchPlanCopy(buildWatchPlanDays(), zones, labels);   // de acá lee el cron de COROS (coros-plans-cron.js) la semana nueva
     const sent = state.corosSent || {};
     const keep = win.map(d => d.date);
     const changed = win.filter(d => force || sent[d.date] !== sigOf(d));
