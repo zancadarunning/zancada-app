@@ -16,7 +16,7 @@ const { refreshHuaweiToken } = require('./_lib/huawei-activity-helpers');
 const { buildHuaweiWorkout } = require('./_lib/huawei-workout-builder');
 const { withSentry, reportError } = require('./_lib/sentry');
 
-const WORKOUTS_URL = 'https://health-api.cloud.huawei.com/healthkit/v1/trainingplan/workouts';
+const WORKOUTS_URL = 'https://health-api.cloud.huawei.com/healthkit/v2/trainingplan/workouts';
 
 async function sendWorkout(accessToken, workout) {
   const h = { 'Content-Type': 'application/json; charset=UTF-8', Authorization: `Bearer ${accessToken}` };

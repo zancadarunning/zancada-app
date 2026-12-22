@@ -21,3 +21,13 @@ test('rodaje por distancia; si Huawei la rechaza, va entero por tiempo', () => {
   assert.ok(t.actionCombine.every(c => c.actionList.every(a => a.target.name === 'time')));
   assert.equal(t.actionCombine[1].actionList[0].target.value, 2400);
 });
+
+test('el envío usa el permiso y la dirección que pide Huawei (healthplan.write, v2)', () => {
+  const fs = require('fs'), path = require('path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  const api = fs.readFileSync(path.join(__dirname, '..', 'api', 'huawei-push-plan.js'), 'utf8');
+  const scopes = app.match(/const HUAWEI_SCOPES = \[[^\]]*\]/)[0];
+  assert.ok(scopes.includes('/healthkit/healthplan.write'));
+  assert.ok(!scopes.includes('location.write'));
+  assert.ok(api.includes('/healthkit/v2/trainingplan/workouts'));
+});
