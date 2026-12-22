@@ -90,7 +90,7 @@ async function syncHuaweiPlan({ base, headers, userId, accessToken, days, zones,
   if (!out.authError) {
     for (const s of free.filter(x => gone(x) && x.hash !== 'x').slice(0, 7)) {
       const name = String(moved || 'Zancada').slice(0, 60);
-      const r = await call(accessToken, 'PUT', s.id, { name, description: name, actionCombine: [{ actionList: [{ name, describe: name, target: { name: 'time', value: 600 } }], repeatTimes: 1 }] });
+      const r = await call(accessToken, 'PUT', s.id, { name, description: name, actionCombine: [{ actionList: [{ name: 'Run', describe: name, target: { name: 'time', value: 600 } }], repeatTimes: 1 }] });
       if (r.ok) { await save(s.date, s.id, 'x'); out.marked++; }
       else if (r.status === 404) await forget(s.id);
       else if (denied(r)) { out.authError = true; break; }

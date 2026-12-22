@@ -40,3 +40,20 @@ test('la descripción no pasa de 255 caracteres (límite de Huawei) y conserva e
   const short = buildHuaweiWorkout({ ...day, desc: 'Rodaje suave.' }, zones, labels);
   assert.equal(short.description, 'Rodaje suave. · 120-140 bpm');
 });
+
+test('los tramos usan los nombres y límites que admite Huawei, con alerta de pulso; el texto traducido va en la descripción', () => {
+  const { buildHuaweiWorkout: build } = require('../api/_lib/huawei-workout-builder');
+  const day = { ...base, typeKey: 'intervals', zone: 4, warmupMin: 10, cooldownMin: 5, interval: { reps: 5, repMeters: 30, recoveryMin: 2 } };
+  const es = { warmup: 'Calentamiento', work: 'Correr', rest: 'Recuperación', cooldown: 'Vuelta a la calma' };
+  const hr = { 1: { min: 30, max: 110 }, 2: { min: 120, max: 140 }, 4: { min: 160, max: 230 } };
+  const acts = build(day, hr, es).actionCombine.flatMap(c => c.actionList);
+  assert.deepEqual(acts.map(a => a.name), ['Warm up', 'Run', 'Have a rest', 'Relax']);
+  assert.match(acts[0].describe, /^Calentamiento/);
+  assert.deepEqual(acts[1].target, { name: 'distance', value: 50 });
+  assert.deepEqual(acts[1].strength, { name: 'heart rate', valueH: 213, valueL: 160 });
+  assert.equal(acts[2].strength.valueL, 38);
+  assert.equal(acts[3].strength, undefined);
+  // si Huawei rechaza algo, el reintento va sin distancia ni alerta de pulso
+  const plain = build(day, hr, es, { timeOnly: true }).actionCombine.flatMap(c => c.actionList);
+  assert.ok(plain.every(a => a.target.name === 'time' && !a.strength));
+});
