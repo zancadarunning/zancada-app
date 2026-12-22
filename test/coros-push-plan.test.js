@@ -187,6 +187,14 @@ test('sesiones enviadas que el plan quito se devuelven en staleDates (COROS no d
   assert.deepEqual(r.body.staleDates, ['2026-10-30']);
 });
 
+test('la sesión de hoy movida o cancelada (la app avisa con todayFree) se marca como movida', async () => {
+  const log = world({ mapping: ['2026-10-27|554'], mcp: () => mcpOk(554) });
+  const r = await post(Object.assign({ days: [], keepDates: [], todayFree: true, moved: { name: 'Zancada - Sesión movida', desc: 'x' } }, BASE));
+  assert.deepEqual(r.body.staleDates, ['2026-10-27']);
+  assert.equal(r.body.marked, 1);
+  assert.equal(log.update[0].date, '20261027');
+});
+
 test('un error de COROS se cuenta como fallo (y solo el admin ve el detalle)', async () => {
   world({ mcp: () => mcpToolError('Invalid course: sections[0].foo is required') });
   const r = await post(Object.assign({ days: [day('2026-10-28')], keepDates: ['2026-10-28'] }, BASE));
