@@ -372,6 +372,8 @@ async function refreshHuaweiToken(base, headers, userId, refreshToken) {
   if (tokenRes.status >= 500 || tokenRes.status === 429) throw new Error('huawei token refresh unavailable: ' + tokenRes.status);
   const tokenData = await tokenRes.json().catch(() => ({}));
   if (!tokenData.access_token) return null;
+  // diagnóstico sin datos personales: qué permisos concedió Huawei de verdad (los no aprobados los quita sin avisar)
+  console.log('huawei token scopes', String(tokenData.scope || '(sin dato)').replace(/https:\/\/www\.huawei\.com\/healthkit\//g, '').slice(0, 300));
   const expiresAt = Math.floor(Date.now() / 1000) + (Number(tokenData.expires_in) || 3600);
   await fetch(`${base}/rest/v1/huawei_connections?user_id=eq.${userId}`, {
     method: 'PATCH', headers,
