@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T04:00:00Z';
+const APP_VERSION = '2026-12-22T16:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -3223,7 +3223,7 @@ async function disconnectWahooNow(){
    Las carreras de Huawei NO llegan a Zonda (ver AI_RESTRICTED_SOURCES). El detalle del protocolo está en api/_lib/huawei-activity-helpers.js. */
 const HUAWEI_ENABLED = true;
 const HUAWEI_CLIENT_ID = '119871625';   // "ID de la aplicación" del producto de servidor en HUAWEI ID: no es un secreto (el secreto vive solo en el servidor)
-const HUAWEI_SCOPES = ['openid', 'https://www.huawei.com/healthkit/activityrecord.read', 'https://www.huawei.com/healthkit/distance.read', 'https://www.huawei.com/healthkit/location.read', 'https://www.huawei.com/healthkit/activity.read', 'https://www.huawei.com/healthkit/location.write', 'https://www.huawei.com/healthkit/historydata.open.month'];
+const HUAWEI_SCOPES = ['openid', 'https://www.huawei.com/healthkit/activityrecord.read', 'https://www.huawei.com/healthkit/distance.read', 'https://www.huawei.com/healthkit/location.read', 'https://www.huawei.com/healthkit/activity.read', 'https://www.huawei.com/healthkit/healthplan.write', 'https://www.huawei.com/healthkit/historydata.open.month'];
 // Plan -> HUAWEI Health (api/huawei-push-plan.js): va SOLO la próxima sesión pendiente, porque Huawei no deja borrar ni editar un curso ya enviado.
 // state.huaweiSent[fecha] = firma de lo ya enviado.
 let huaweiSyncTimer = null, huaweiSyncRunning = false, huaweiBlockedUntil = 0;

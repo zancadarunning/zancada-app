@@ -30,4 +30,4 @@ Estado: **encendida** (2026-12-21). Huawei aprobó Health Service Kit para prueb
 - Cancelar la autorización: https://developer.huawei.com/consumer/en/doc/HMSCore-References/cancel-scopes-0000001059462192
 
 ## Envío de entrenamientos
-`api/huawei-push-plan.js` manda la próxima sesión pendiente como curso de carrera (`location.write`, permiso "planes y tareas"). Huawei no documenta borrado ni edición: va de a una. No probado con `distance` como objetivo (se reintenta por tiempo).
+`api/huawei-push-plan.js` manda la próxima sesión pendiente como curso de carrera (`POST /healthkit/v2/trainingplan/workouts`, scope `healthplan.write`, en la consola "Schedule and Task Data"; verificado en la referencia oficial "Importing Running Courses One by One" el 2026-12-22). Huawei no documenta borrado ni edición: va de a una. No probado con `distance` como objetivo (se reintenta por tiempo).

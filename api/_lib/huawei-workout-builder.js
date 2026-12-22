@@ -1,7 +1,7 @@
 // api/_lib/huawei-workout-builder.js
 //
 // Convierte una sesión del plan (ya armada por la app, ver cleanDay en watch-plan-clean.js) en el "curso de carrera" que recibe HUAWEI Health
-// (POST /healthkit/v1/trainingplan/workouts, permiso "planes y tareas"). Formato según la documentación de Huawei:
+// (POST /healthkit/v2/trainingplan/workouts, scope healthplan.write). Formato según la documentación de Huawei:
 //   { name, description, actionCombine: [{ actionList: [{ name, describe, target: { name, value }, strength? }], repeatTimes }] }
 // Verificado en el ejemplo oficial: target "time" en segundos. "distance" (metros) NO figura en el ejemplo: si Huawei lo rechaza, el envío
 // se repite con { timeOnly: true }. No se manda "strength" (el nombre para pulso no está documentado): el rango de pulso va escrito en el texto.
