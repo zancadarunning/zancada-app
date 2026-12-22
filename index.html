@@ -5073,6 +5073,18 @@ body{overflow-wrap:break-word;}
           <button class="btn btn-primary btn-sm" style="width:100%;" data-on-click="openHuaweiHealthLink()" data-i18n="huawei_link_btn"></button>
         </div>
         <button class="btn btn-outline btn-sm" id="huawei-connect-btn" style="margin-top:10px; width:100%;" data-on-click="connectHuawei()"></button>
+        <div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--asphalt-3);">
+          <button type="button" class="small-link" style="display:flex; align-items:center; gap:6px; font-weight:700; color:var(--chalk);" data-on-click="toggleRememberList(event,'huawei')" aria-expanded="false" aria-controls="huawei-remember-list">
+            <span data-i18n="perfil_remember_title"></span>
+            <span class="icon-sq" id="huawei-remember-chevron" style="width:13px; height:13px; flex-shrink:0; transition:transform .2s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </button>
+          <ul id="huawei-remember-list" style="display:none; margin:10px 0 0; padding-left:18px; color:var(--mist); font-size:13px; line-height:1.7;">
+            <li data-i18n="remember_send_manual"></li>
+            <li data-i18n="watch_steps_huawei_1"></li>
+            <li data-i18n="watch_steps_huawei_2"></li>
+            <li data-i18n="perfil_remember_generic_check_app"></li>
+          </ul>
+        </div>
         </div>
       </div>
 
