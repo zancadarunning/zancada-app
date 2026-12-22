@@ -37,10 +37,9 @@ test('withinDailyCap: respeta lo que devuelve el contador y falla cerrado/abiert
 });
 
 test('los endpoints que gastan cuota compartida o mandan mails tienen tope diario y cooldowns largos', () => {
-  for (const [f, scope] of [['api/strava-sync-now.js', 'strava-sync-now'], ['api/suunto-sync-now.js', 'suunto-sync-now'], ['api/wahoo-sync-plan.js', 'wahoo-plan'], ['api/suunto-push-plan.js', 'suunto-plan'], ['api/send-feedback.js', 'feedback-global'], ['api/login-alert.js', 'login-alert-global']]) {
+  for (const [f, scope] of [['api/suunto-sync-now.js', 'suunto-sync-now'], ['api/wahoo-sync-plan.js', 'wahoo-plan'], ['api/suunto-push-plan.js', 'suunto-plan'], ['api/send-feedback.js', 'feedback-global'], ['api/login-alert.js', 'login-alert-global']]) {
     assert.match(read(f), new RegExp("withinDailyCap\\([^)]*'" + scope + "'"), f);
   }
-  assert.match(read('api/strava-sync-now.js'), /SYNC_COOLDOWN_MS = 60000/);
   assert.match(read('api/suunto-sync-now.js'), /SYNC_COOLDOWN_MS = 300000/);
   assert.match(read('api/wahoo-sync-plan.js'), /const MAX_DAYS = 7;/);
   assert.match(read('api/suunto-push-plan.js'), /const MAX_DAYS = 7;/);
@@ -48,16 +47,13 @@ test('los endpoints que gastan cuota compartida o mandan mails tienen tope diari
 });
 
 test('vinculacion de relojes: cooldown en cada -init y en la confirmacion, y nada de la huella del secreto hacia el cliente', () => {
-  for (const p of ['strava', 'polar', 'wahoo', 'suunto', 'coros']) assert.match(read(`api/${p}-init.js`), new RegExp("userCooldown\\(userId, '" + p + "-init'"), p);
+  for (const p of ['polar', 'wahoo', 'suunto', 'coros']) assert.match(read(`api/${p}-init.js`), new RegExp("userCooldown\\(userId, '" + p + "-init'"), p);
   assert.match(read('api/_lib/oauth-link.js'), /userCooldown\(auth\.userId, provider \+ '-link'/);
   assert.doesNotMatch(read('api/_lib/oauth-link.js'), /dx:/, 'la respuesta no lleva dx');
   assert.doesNotMatch(read('api/suunto-auth.js'), /&dx=/, 'la URL de vuelta no lleva dx');
   assert.match(read('api/coros-init.js'), /if \(!keyIsValid\(\)\)/);
 });
 
-test('webhook de Strava: sin STRAVA_WEBHOOK_SECRET configurado se ignora el evento (falla cerrado)', () => {
-  assert.match(read('api/strava-webhook.js'), /if \(!webhookSecret \|\| !safeEqual\(/);
-});
 
 test('send-reminders: un lote de app_state que falla no tumba el recordatorio de todos', () => {
   const s = read('api/send-reminders.js');

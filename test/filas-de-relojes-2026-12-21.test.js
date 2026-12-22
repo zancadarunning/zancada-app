@@ -7,12 +7,12 @@ const APP = read('app.js');
 
 test('al refrescar las conexiones se repintan las filas de todas las marcas', () => {
   const i = APP.indexOf('async function refreshDeviceConnections(){');
-  assert.match(APP.slice(i, APP.indexOf('async function updateStravaStatusDisplay')), /refreshDeviceRows\(\)/);
+  assert.match(APP.slice(i, APP.indexOf('/* ---- Polar AccessLink')), /refreshDeviceRows\(\)/);
   const j = APP.indexOf('function refreshDeviceRows(){');
   const body = APP.slice(j, APP.indexOf('function openDevicesOverlay'));
-  for (const b of ['Strava', 'Polar', 'Wahoo', 'Coros', 'Suunto', 'Huawei', 'Garmin', 'HealthConnect']) assert.ok(body.includes(`update${b}StatusDisplay`), b);
+  for (const b of ['Polar', 'Wahoo', 'Coros', 'Suunto', 'Huawei', 'Garmin', 'HealthConnect']) assert.ok(body.includes(`update${b}StatusDisplay`), b);
 });
 
 test('todas las marcas vuelven a la app por el mismo camino', () => {
-  for (const f of ['strava-auth', 'polar-auth', 'wahoo-auth', 'coros-auth', 'suunto-auth', 'huawei-auth', 'garmin-callback']) assert.match(read(`api/${f}.js`), /withOAuthLink\(linkAccount/, f);
+  for (const f of ['polar-auth', 'wahoo-auth', 'coros-auth', 'suunto-auth', 'huawei-auth', 'garmin-callback']) assert.match(read(`api/${f}.js`), /withOAuthLink\(linkAccount/, f);
 });

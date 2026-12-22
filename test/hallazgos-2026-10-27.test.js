@@ -9,44 +9,8 @@ process.env.SUPABASE_SERVICE_KEY = 'service-key';
 
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
-test('delete-account: de verdad llama a deauthorize de Strava (antes faltaba el require y el error se tragaba)', async () => {
-  const { encToken } = require('../api/_lib/token-crypto.js');
-  const handler = require('../api/delete-account.js');
-  const calls = [];
-  const realFetch = global.fetch;
-  global.fetch = async (url, opts) => {
-    const u = String(url), method = (opts && opts.method) || 'GET';
-    calls.push(method + ' ' + u.split('?')[0]);
-    const ok = (data, status = 200) => ({ ok: status < 400, status, json: async () => data, text: async () => JSON.stringify(data) });
-    if (u.includes('/auth/v1/user')) return ok({ id: 'u1', email: 'a@b.com', email_confirmed_at: '2026-01-01', app_metadata: { provider: 'email' } });
-    if (u.includes('/rest/v1/strava_connections') && method === 'GET') return ok([{ access_token: encToken('tok'), refresh_token: encToken('ref'), expires_at: Math.floor(Date.now() / 1000) + 3600 }]);
-    if (u.includes('/rest/v1/') && method === 'GET') return ok([]);
-    return ok({});
-  };
-  try {
-    const res = { code: null, body: null, setHeader() {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; } };
-    await handler({ method: 'POST', headers: { authorization: 'Bearer h.' + Buffer.from(JSON.stringify({ amr: [{ timestamp: Math.floor(Date.now() / 1000) }] })).toString('base64url') + '.s', origin: 'https://zancada.org' }, body: { mode: 'data' } }, res);
-    assert.equal(res.code, 200, JSON.stringify(res.body));
-    assert.ok(calls.includes('POST https://www.strava.com/oauth/deauthorize'), 'no se revocó el permiso en Strava: ' + calls.join(' | '));
-  } finally { global.fetch = realFetch; }
-});
 
-test('Strava webhook: el idioma que guarda la persona no puede romper la revocación (clave propia, no heredada)', () => {
-  const src = read('api/strava-webhook.js');
-  assert.ok(src.includes("pick(REVOKED_MSGS, lang, 'es')"), 'REVOKED_MSGS[lang] con un lang controlado por el usuario (__proto__) abortaba el borrado de la conexión');
-  assert.ok(!/REVOKED_MSGS\[lang\]/.test(src));
-});
 
-test('purgeStravaRunsForUser: si armar/mandar el aviso del chat falla, NO lanza (la conexión de Strava igual se borra después)', async () => {
-  const { purgeStravaRunsForUser } = require('../api/_lib/strava-activity-helpers.js');
-  const realFetch = global.fetch;
-  global.fetch = async url => (String(url).includes('purge_provider_runs')
-    ? { ok: true, status: 200, json: async () => [{ removed_count: 3, lang: '__proto__' }], text: async () => '' }
-    : { ok: true, status: 200, json: async () => ({}), text: async () => '' });
-  try {
-    await purgeStravaRunsForUser('https://x.supabase.co', {}, 'u1', () => { throw new TypeError('mensaje roto'); });
-  } finally { global.fetch = realFetch; }
-});
 
 test('push: un endpoint que WHATWG y url.parse() leen distinto (SSRF con "{" en el host) NO se acepta', () => {
   const { isTrustedPushEndpoint } = require('../api/_lib/push-endpoint.js');

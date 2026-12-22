@@ -86,5 +86,4 @@ test('la pestaña del plan titula cada tramo y lo nombra en los 6 idiomas; ya no
     for (const k of ['sess_leg', 'sess_leg_easy', 'sess_leg_mid', 'sess_leg_hard', 'seg_sum_prog_ok', 'seg_sum_prog_flat']) assert.ok(s.includes(k + ':'), l + ' ' + k);
   }
   assert.ok(!app.includes('id="sync-today-btn"'), 'sin el botón en el ejercicio del día');
-  assert.ok(app.includes('data-on-click="syncTodayNow()"'), 'el botón del cartel de Historial (Strava) sigue');
 });

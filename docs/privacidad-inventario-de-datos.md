@@ -12,7 +12,7 @@ Base para los textos legales y para el cumplimiento de privacidad en un lanzamie
 | Fuerza y movilidad (opcional) | fecha de cada sesión y qué ejercicios se marcaron; los días elegidos de las últimas 12 semanas. No se envía a Zonda ni a ningún reloj | No (no es dato de salud por sí solo) | `app_state` |
 | Entrenamientos | cada carrera con fecha, distancia, ritmo, pulso, **ruta GPS completa**, zapatillas | **Sí (ubicación, salud)** | `app_state` |
 | Charla con Zonda | mensajes del usuario y respuestas de la IA | Puede incluir salud | `app_state` y, mientras se procesa, Anthropic |
-| Conexiones con relojes | tokens de acceso de Strava, Suunto, Wahoo, Polar y COROS (cifrados en la base) | Credencial | `*_connections` (Supabase) |
+| Conexiones con relojes | tokens de acceso de Suunto, Wahoo, Polar y COROS (cifrados en la base) | Credencial | `*_connections` (Supabase) |
 | Notificaciones | suscripción push (web) o token de Firebase (Android) | No | `push_subscriptions` |
 | Técnicos | límites de uso del chat, avisos enviados | No | `chat_usage`, `sent_notifications`, `sync_cooldowns` |
 | Dispositivos conocidos | hash de un identificador al azar de cada instalación, tipo de dispositivo ("Android · app"), **país aproximado** (sin IP) y fechas; sirve solo para avisar por correo de un inicio de sesión desde un dispositivo nuevo. Máximo 20 por cuenta; se borra con la cuenta. El servidor además lee el navegador/app (user-agent, sin IP) de los inicios de sesión de los últimos minutos (`sql/recent_auth_sessions.sql`) solo para ese mismo aviso; no lo guarda | No | `known_devices` (`sql/known_devices.sql`) |
@@ -36,7 +36,7 @@ Lo que **no** se guarda: contraseñas en claro, datos de tarjetas, documentos de
 
 Los avisos de "entrenamiento cargado" y el resumen semanal de las carreras de **Strava y Garmin** no llevan distancia, tiempo, ritmo ni comparación con el plan (solo dicen que se cargó): esas marcas no permiten compartir sus datos con terceros más allá de Supabase y Vercel. Tampoco se manda a Mapbox el recorrido de esas carreras (ni de las de Wahoo y Polar): para la miniatura del Historial se le pide solo el mapa de la zona (un centro redondeado a 4 decimales, ~10 m, y un zoom; lo mismo que ya revelan los cuadros de mapa del detalle) y el recorrido se dibuja encima en el teléfono (desde 2026-11-11).
 | **Apple** | Ingreso con Apple (cuando exista la app de iPhone) | Datos de la cuenta si elige Apple | EE. UU. |
-| **Strava, Suunto, Wahoo, Polar, COROS** | Importar carreras y enviar el plan al reloj | Tokens de acceso; carreras; plan semanal (a Suunto y Wahoo) | Según cada marca; **Strava prohíbe usar sus datos con IA y exige borrarlos a los 7 días**: ver `docs/` y la memoria del proyecto |
+| **Suunto, Wahoo, Polar, COROS** | Importar carreras y enviar el plan al reloj | Tokens de acceso; carreras; plan semanal (a Suunto y Wahoo) | Según cada marca |
 
 Falta, para cada uno: firmar o aceptar el **contrato de tratamiento de datos (DPA)** que ofrecen en sus paneles o sitios.
 
@@ -45,7 +45,7 @@ Falta, para cada uno: firmar o aceptar el **contrato de tratamiento de datos (DP
 | Derecho | Estado |
 |---|---|
 | Acceso y portabilidad | **Por correo** a `info@zancada.org` (se exporta a mano desde la base). El botón "Descargar mis datos" se sacó de la app el 2026-10-21 por decisión del dueño; la ley (RGPD, LGPD) exige poder atender el pedido, y el plazo definido en la política es de 10 días corridos para el acceso (lo ejecuta el dueño exportando a mano desde la base) |
-| Borrado | **Hecho**: Perfil → "Borrar mis datos" y "Borrar cuenta" (borra todo, revoca las conexiones con relojes donde la marca lo permite (Strava, Polar, Wahoo, COROS) y exige confirmar la contraseña) |
+| Borrado | **Hecho**: Perfil → "Borrar mis datos" y "Borrar cuenta" (borra todo, revoca las conexiones con relojes donde la marca lo permite (Polar, Wahoo, COROS) y exige confirmar la contraseña) |
 | Rectificación | **Hecho**: el perfil, el plan y las carreras se editan en la app |
 | Limitación y oposición | Por correo a `info@zancada.org`; sin automatizar |
 | Retirar el consentimiento | Desconectar cada reloj; borrar los datos |
@@ -60,4 +60,4 @@ Falta, para cada uno: firmar o aceptar el **contrato de tratamiento de datos (DP
 5. **Representante en la UE** si se ofrece el servicio allí (RGPD, art. 27), según el tamaño y la actividad.
 6. **Formularios de las tiendas**: "Seguridad de los datos" de Google Play y "Etiquetas de privacidad" de Apple (salen de las tablas de arriba).
 7. **Retención**: definir cuánto tiempo se conservan las cuentas inactivas (por ejemplo, avisar y borrar a los 24 meses).
-8. **Strava**: la regla de los 7 días contradice guardar las carreras indefinidamente; decidir si se mantiene la integración.
+8. **Strava**: integración quitada el 2026-12-22. Queda borrar la tabla `strava_connections` y decidir si las carreras ya importadas pasan a manuales (`sql/strava_sunset.sql`).

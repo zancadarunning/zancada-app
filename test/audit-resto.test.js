@@ -22,7 +22,7 @@ test('duplicado de una carrera ya guardada: mismo criterio que el cliente y el m
   assert.equal(isDuplicateOfExisting([], t0, 5, 1800), false);
   assert.equal(isDuplicateOfExisting(null, t0, 5, 1800), false);
   assert.equal(isDuplicateOfExisting(runs, NaN, 5, 1800), false);
-  for (const f of ['sync-strava', 'polar-sync', 'wahoo-sync']) assert.ok(read('api/' + f + '.js').includes('isDuplicateOfExisting('), f + ' lo usa antes de bajar streams/FIT');
+  for (const f of ['polar-sync', 'wahoo-sync']) assert.ok(read('api/' + f + '.js').includes('isDuplicateOfExisting('), f + ' lo usa antes de bajar streams/FIT');
 });
 
 test('tope por hora: cada hora UTC cuenta aparte y se pasa al limitador con ese id', async () => {
@@ -69,8 +69,8 @@ test('si falla un pedido posterior del coach con cambios ya aplicados no se mues
   assert.ok(SRC.includes('if(data.error){ if(!anyToolApplied) finalText = data.error.message || t(\'coach_connection_error\'); break; }'));
 });
 
-test('Perfil: el estado de conexión de Strava/Polar/COROS/Garmin lo dice el servidor (la consulta directa devolvió vacío sin error en el iPhone)', () => {
-  for (const k of ['strava', 'polar', 'coros', 'garmin']) assert.ok(SRC.includes(`typeof srvState.${k} === 'boolean'`), k);
+test('Perfil: el estado de conexión de Polar/COROS/Garmin lo dice el servidor (la consulta directa devolvió vacío sin error en el iPhone)', () => {
+  for (const k of ['polar', 'coros', 'garmin']) assert.ok(SRC.includes(`typeof srvState.${k} === 'boolean'`), k);
 });
 
 test('desconexión de Garmin y borrado de cuenta: solo se olvida lo que Garmin confirmó borrado, y se recorren las fechas futuras en orden', async () => {

@@ -30,7 +30,7 @@ Todas las claves viven como variables de entorno en Vercel (Settings → Environ
 | Clave de Anthropic | Consola de Anthropic (crear nueva, borrar la vieja) |
 | Clave de Resend | Resend → API Keys (y la contraseña SMTP que usa Supabase para los correos de login) |
 | Claves VAPID (notificaciones web) | Generar un par nuevo y actualizar Vercel y `app.js`; las suscripciones viejas dejan de servir |
-| Secretos de Strava, Suunto, Wahoo, Polar, COROS | Panel de desarrolladores de cada marca |
+| Secretos de Suunto, Wahoo, Polar, COROS | Panel de desarrolladores de cada marca |
 | Cuenta de servicio de Firebase | Google Cloud → IAM → Cuentas de servicio |
 | Clave de firma de Android | **No se puede rotar sin Google Play**: guardar siempre una copia fuera de la computadora |
 | Clave pública de Turnstile / secreta | Cloudflare → Turnstile; la secreta también en Supabase → Authentication → Attack Protection |

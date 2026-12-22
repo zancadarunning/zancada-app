@@ -16,23 +16,23 @@ Zancada is a running coach: personalized training plans, race/run tracking, and 
 
 ## Positioning
 
-The AI coach that adapts the plan is the core differentiator versus Strava, Nike Run Club, or Runna — ongoing conversational coaching that adjusts the plan based on how training is actually going, not a one-time static plan or pure activity logging.
+The AI coach that adapts the plan is the core differentiator versus Nike Run Club, or Runna — ongoing conversational coaching that adjusts the plan based on how training is actually going, not a one-time static plan or pure activity logging.
 
 ## Operating Context
 
 - Installed as a PWA (standalone display, portrait), also wrapped for Android/iOS app stores with native home-screen widgets (`mobile/widget-setup`).
 - Primary navigation: Inicio (Home), Plan, Correr (Run), Historial (History), Coach, Perfil (Profile).
 - Backend on Vercel (serverless functions in `api/`, cron jobs) with Supabase (Postgres + realtime) as the data layer.
-- Strava is the current run-data source: OAuth + a 15-minute polling cron (`api/sync-strava.js`) merges new activities atomically via a Postgres RPC (`sql/merge_strava_runs.sql`) to avoid race conditions. Garmin support (webhook/push-based, different architecture from Strava's polling) is planned but not yet built (see `docs/garmin-integration-plan.md`).
+- Run data comes from the app's own GPS tracking and from watch integrations (Garmin, COROS, Suunto, Wahoo, Polar, Huawei, Health Connect). The Strava integration was removed on 2026-12-22.
 - Weather via Open-Meteo and route maps via CartoDB basemaps are integrated (visible in the CSP `connect-src`/`img-src`).
 - Push notifications (web-push) drive training reminders (`api/send-reminders.js`, hourly cron).
 
 ## Capabilities and Constraints
 
 - Personalized weekly training plans that the user can ask the AI coach to adjust.
-- Run/race tracking and history, synced from Strava today.
+- Run/race tracking and history, from the built-in tracker and connected watches.
 - AI coach chat (`api/chat.js`).
-- Account deletion, push reminders, Strava connect/disconnect/resync flows.
+- Account deletion, push reminders, watch connect/disconnect flows.
 - No monetization currently implemented — no premium tier, paywall, or pricing found in the codebase; treat the product as free unless told otherwise.
 - Both `vercel.json` and `netlify.toml` exist in the repo; Vercel is the active deploy target (crons, security headers, and CSP all live in `vercel.json`) — treat Netlify config as legacy/unused unless the user says otherwise.
 
@@ -50,7 +50,7 @@ Live in production with real users (confirmed by the user). No testimonials, use
 ## Product Principles
 
 - One coherent coach, not a bundle of disconnected tools — plan, tracking, and chat should feel like one relationship, not three features.
-- The plan is alive, not a PDF — it should visibly respond to what the runner actually did (via Strava data) and to what they tell the coach.
+- The plan is alive, not a PDF — it should visibly respond to what the runner actually did (via their run data) and to what they tell the coach.
 - Speak to the runner like a person, not a dashboard — casual, direct, Argentine voseo tone throughout, in every locale's equivalent register.
 - Serve beginners and committed runners without forking the product — the same coach should feel right whether someone is on week one or training for a marathon.
 - Free today — don't design monetization gates or pricing UI that don't exist yet.

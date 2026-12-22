@@ -979,7 +979,7 @@
      del resto de las tarjetas con un borde lima tenue y un degradado interno apenas
      insinuado, no con un color de fondo sólido distinto (eso competiría demasiado). */
   /* Material de vidrio esmerilado, reservado para las cards "destacadas" (una por
-     pantalla como mucho -- próxima sesión en Inicio, Strava en Perfil) y no para
+     pantalla como mucho -- próxima sesión en Inicio, Relojes en Perfil) y no para
      cards comunes: backdrop-filter de verdad sale caro en batería/scroll si se
      aplica a las 8-15 cards que puede haber en una pantalla a la vez, así que se
      gasta solo en la única que ya se destaca por color. El resto de las cards
@@ -1001,7 +1001,7 @@
     box-shadow:0 4px 8px -2px rgba(214,255,63,.16);}
   .card-shell-clay{background:rgba(192,106,46,.04); border:1px solid rgba(192,106,46,.16);
     box-shadow:0 4px 8px -2px rgba(192,106,46,.14);}
-  /* Recuadro único de Conectividad (Strava + Polar + Wahoo + Health Connect, ver el
+  /* Recuadro único de Conectividad (Polar + Wahoo + Health Connect, ver el
      comentario grande en el HTML): el aviso de arriba resuelve "no encuentro mi
      marca" antes de que el corredor tenga que leer las 4 descripciones, y cada fila
      se separa con un divisor fino en vez de su propia card -- un solo bloque, no
@@ -1103,7 +1103,7 @@
   .stat-box .l{font-size:11px; color:var(--mist); text-transform:uppercase; letter-spacing:.05em;}
   /* Reemplaza los stat-box cuadrados por números grandes separados por divisores
      verticales finos -- mismo dato, sin cajas. Reutilizado en "Esta semana" (Inicio)
-     y en las métricas de la tarjeta de Strava (Historial). */
+     y en las métricas de la tarjeta de carrera (Historial). */
   .stat-row-divided{display:flex; align-items:stretch; margin-top:2px;}
   .stat-row-divided .stat-cell{flex:1; min-width:0; text-align:center; padding:0 6px; position:relative; display:flex; flex-direction:column; gap:4px;}
   .stat-row-divided .stat-cell:first-child{padding-left:0;}
@@ -1156,9 +1156,6 @@
   .trend-stroke.trend-rest{width:1.5px; background:var(--asphalt-4);}
   .trend-stroke.trend-today{background:var(--hivis); box-shadow:0 0 2px var(--hivis-glow);}
   .trend-lbl{font-size:11px; color:var(--mist); text-transform:uppercase; letter-spacing:.04em; flex-shrink:0;}
-  /* Insignia "STRAVA" + duración sobre la vista previa del mapa, en vez de una fila de
-     texto aparte encima de la tarjeta -- libera espacio y agrupa el origen del dato
-     (Strava) con el mapa que ya lo representa visualmente. */
   /* Peso/Altura (Perfil): en vez de dos inputs numéricos encajonados, un valor grande
      centrado con la etiqueta arriba y un divisor fino abajo -- se ve y se edita como un
      dato destacado, no como un formulario. */
@@ -3339,7 +3336,7 @@
   .hist-date{display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0;}
   .hist-top-right{flex:none;}
   .hist-date .tag{margin:0;}
-  /* La marca de origen (Strava, Garmin…) es un dato secundario: texto chico sin píldora, para no competir con la distancia y el ritmo. */
+  /* La marca de origen (Garmin, COROS…) es un dato secundario: texto chico sin píldora, para no competir con la distancia y el ritmo. */
   .hist-date .tag.tag-asfalto{background:none; border:none; padding:0; font-size:11px; font-weight:600; letter-spacing:.06em; color:var(--mist);}
   .hist-time{font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; color:var(--chalk); font-variant-numeric:tabular-nums;}
   /* Primeros pasos: cierre al completar los tres */
@@ -3560,8 +3557,6 @@ body{overflow-wrap:break-word;}
 #onboard .ob-skip, #consent-modal .btn.is-busy::before{content:""; display:inline-block; width:12px; height:12px; margin-right:8px; vertical-align:-2px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:btn-busy-spin .7s linear infinite;}
   @keyframes btn-busy-spin{to{transform:rotate(360deg);}}
   @media (prefers-reduced-motion:reduce){ .btn.is-busy::before{animation:none; border-right-color:currentColor; opacity:.5;} }
-  body.strava-sunset .conn-strava{display:none;}
-  body.strava-store .conn-strava{display:none;}
   .next-session-total{margin:8px 2px 0; font-size:13px; line-height:1.4; color:var(--mist);}
   .next-session-total:empty{display:none;}
   .watch-card h3{margin:0 0 6px;}
@@ -4952,8 +4947,7 @@ body{overflow-wrap:break-word;}
        recuadro grande arriba de todo); ahora es un botón más de la grilla, mismo patrón
        que Datos personales/Objetivos/Zapatillas. El aviso de arriba (.conn-hint) resuelve
        de entrada la duda más común ("no encuentro mi marca de reloj") sin que el corredor
-       tenga que leer las 4 descripciones para darse cuenta de que Strava cubre casi
-       cualquier reloj del mercado. Cada marca es una fila con su logo real (o, para las
+       tenga que leer las 4 descripciones para encontrar la suya. Cada marca es una fila con su logo real (o, para las
        tres que no están en ningún set de íconos de marca abierto, un glifo propio en su
        color de marca real) separada por un divisor fino, para que se lea como un solo
        bloque de "conecta tu reloj". -->
@@ -4972,34 +4966,7 @@ body{overflow-wrap:break-word;}
     <div class="card">
       <div class="conn-hint">
         <span class="icon-sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.8" r="1"/></svg></span>
-        <span id="devices-hint-text" data-i18n="perfil_connectivity_hint"></span>
-      </div>
-
-      <div class="conn-row conn-row-featured conn-strava">
-        <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
-          <span class="brand-logo-chip"><img src="img/brand-logos/strava.svg" alt="Strava" loading="lazy" decoding="async"></span>
-          <span id="strava-status" class="tag tag-asfalto" data-i18n="conn_off" style="margin-left:auto;"></span>
-        <span class="icon-sq conn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span></div>
-        <div class="conn-body">
-        <p class="muted" style="margin-bottom:8px;" data-i18n="perfil_connectivity_desc"></p>
-        <p id="strava-sync-note" class="muted" style="margin:8px 0 0; font-size:12px; display:none;"></p>
-        <button class="btn btn-outline btn-sm" id="strava-connect-btn" style="margin-top:10px; width:100%;" data-on-click="connectStrava()"></button>
-        <div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--asphalt-3);">
-          <button type="button" class="small-link" style="display:flex; align-items:center; gap:6px; font-weight:700; color:var(--chalk);" data-on-click="toggleRememberList(event,'strava')" aria-expanded="false" aria-controls="strava-remember-list">
-            <span data-i18n="perfil_remember_title"></span>
-            <span class="icon-sq" id="strava-remember-chevron" style="width:13px; height:13px; flex-shrink:0; transition:transform .2s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
-          </button>
-          <ul id="strava-remember-list" style="display:none; margin:10px 0 0; padding-left:18px; color:var(--mist); font-size:13px; line-height:1.7;">
-            <li data-i18n="perfil_remember_1"></li>
-            <li data-i18n="perfil_remember_2"></li>
-            <li data-i18n="perfil_remember_3"></li>
-            <li data-i18n="perfil_remember_4"></li>
-            <li data-i18n="perfil_remember_5"></li>
-            <li data-i18n="perfil_remember_6"></li>
-          </ul>
-        </div>
-      
-        </div>
+        <span id="devices-hint-text" data-i18n="perfil_connectivity_hint_store"></span>
       </div>
 
       <div class="conn-row">
@@ -5088,7 +5055,7 @@ body{overflow-wrap:break-word;}
         </div>
       </div>
 
-      <!-- Wahoo, a diferencia de Strava/Polar, también puede mandar la sesión de hoy AL
+      <!-- Wahoo, a diferencia de Polar, también puede mandar la sesión de hoy AL
            reloj (ver syncPlanToWahoo()). -->
       <div class="conn-row">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
@@ -5900,7 +5867,7 @@ body{overflow-wrap:break-word;}
     </div>
 
     <!-- Notificaciones push había pasado a vivir dentro de "Relojes" (mismo recuadro
-         que Strava/Polar/Wahoo) -- pero conceptualmente no es un reloj ni una marca, así
+         que Polar/Wahoo) -- pero conceptualmente no es un reloj ni una marca, así
          que vuelve a ser su propia card acá, donde estaba antes de esa consolidación. -->
     <div class="card">
       <div style="display:flex; align-items:center; justify-content:space-between;">

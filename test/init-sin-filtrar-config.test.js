@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').split(String.fromCharCode(13)).join('');
-const INITS = ['coros', 'huawei', 'polar', 'strava', 'suunto', 'wahoo'];
+const INITS = ['coros', 'huawei', 'polar', 'suunto', 'wahoo'];
 
 test('ningún *-init nombra la variable de entorno que falta en su respuesta', () => {
   for (const p of INITS) {

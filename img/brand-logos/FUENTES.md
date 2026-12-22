@@ -3,11 +3,6 @@
 Usados en `sourceBadgeHtml()` (app.js) para la insignia de marca en Historial. Todos son
 los logos oficiales reales de cada marca (no recreados a mano) — bajados de estas fuentes:
 
-- **strava.svg**: paquete oficial "Powered by Strava" (variante naranja, horizontal) de
-  `developers.strava.com/guidelines/` — descarga directa, sin necesidad de cuenta.
-  Sujeto a las [Strava API Brand Guidelines](https://developers.strava.com/guidelines/):
-  no modificar/alterar el logo, no usarlo como ícono de la app, y no implicar que Zancada
-  esté desarrollada o patrocinada por Strava.
 - **polar.svg**: logo de Polar Electro en Wikimedia Commons
   (`File:Polar_Electro_Logo.svg`) — logo de solo texto/formas simples, en dominio público
   según Commons (no alcanza el umbral de originalidad para derechos de autor), aunque

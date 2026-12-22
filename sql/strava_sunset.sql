@@ -1,7 +1,7 @@
 -- ============================================================================
--- strava_sunset: pasa TODAS las carreras que llegaron por la API de Strava a carga manual, para las cuentas que no vuelven a abrir la app (el cliente lo hace solo para quien sí la abre).
+-- strava_sunset: pasa TODAS las carreras que llegaron por la API de Strava a carga manual. La integración con Strava se quitó del código el 2026-12-22.
 --
--- Cuándo: al lanzar, con STRAVA_SUNSET=1 ya puesto en Vercel y ANTES de revocar las conexiones de Strava (el borrado por revocación quita las carreras con source = 'strava').
+-- Cuándo: es opcional y se corre una sola vez. ANTES de revocar o borrar cualquier cosa del lado de Strava.
 -- Qué hace: a cada carrera con source = 'strava' le saca source y stravaId y le pone origin = 'strava' y aiExcluded = true, igual que "Conservar mis carreras" al desconectar un reloj:
 -- queda en el Historial como carga manual y NUNCA llega a Zonda (la IA). No toca otras carreras ni otros campos.
 -- Cómo correrlo: pegar este archivo en el SQL Editor de Supabase. Primero el SELECT de control (cuántas cuentas y carreras), después el UPDATE.

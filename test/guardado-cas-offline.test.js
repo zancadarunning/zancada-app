@@ -17,15 +17,14 @@ test('mergeRemoteIntoLocal: suma lo nuevo del servidor, respeta lo borrado acá,
   assert.equal(out.runs.find(r => r.id === 'a').name, 'editada acá', 'la versión local de una carrera común se conserva');
 });
 
-test('mergeRemoteIntoLocal: el chat une por hora, el plan toma el día que el servidor vinculó a una carrera y stravaSync es del servidor', () => {
+test('mergeRemoteIntoLocal: el chat une por hora, el plan toma el día que el servidor vinculó a una carrera', () => {
   const app = loadApp();
   const local = { runs: [run('a')], weekStart: '2026-11-30', plan: [{ day: 'mon', status: null }, { day: 'tue', status: null }], chat: [{ role: 'user', text: 'hola', ts: 100 }, { role: 'coach', text: 'ok', ts: 300 }] };
-  const remote = { runs: [run('a'), run('S')], weekStart: '2026-11-30', plan: [{ day: 'mon' }, { day: 'tue', status: 'done', linkedRunId: 'S' }], chat: [{ role: 'user', text: 'hola', ts: 100 }, { role: 'coach', text: 'importamos tu carrera', ts: 200 }], stravaSync: { at: 5 } };
+  const remote = { runs: [run('a'), run('S')], weekStart: '2026-11-30', plan: [{ day: 'mon' }, { day: 'tue', status: 'done', linkedRunId: 'S' }], chat: [{ role: 'user', text: 'hola', ts: 100 }, { role: 'coach', text: 'importamos tu carrera', ts: 200 }] };
   const out = app.mergeRemoteIntoLocal(local, remote, new Set(['a']));
   assert.deepEqual(out.chat.map(m => m.ts), [100, 200, 300]);
   assert.equal(out.plan[1].status, 'done');
   assert.equal(out.plan[1].linkedRunId, 'S');
-  assert.deepEqual(JSON.parse(JSON.stringify(out.stravaSync)), { at: 5 });
   assert.equal(out.plan[0].linkedRunId, undefined, 'un día sin vínculo en el servidor no cambia');
 });
 

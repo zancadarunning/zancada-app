@@ -120,7 +120,7 @@ test('Health Connect: al conectar durante el alta la fila del reloj pasa a "Cone
   const src = read('app.js');
   const fn = src.slice(src.indexOf('async function connectHealthConnect()'), src.indexOf('let hcAutoSyncAt'));
   assert.match(fn, /refreshObConnectRows\(\)/, 'sin esto la fila del alta seguía diciendo "Conectar" y parecía que no pasó nada');
-  assert.match(fn, /showToast\(t\('perfil_strava_connected'\)\)/);
+  assert.match(fn, /showToast\(t\('watch_connected'\)\)/);
   assert.ok(fn.indexOf('refreshObConnectRows()') > fn.indexOf('state.healthConnectConnected = true'), 'se refresca después de marcarlo como conectado');
 });
 
