@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T16:00:00Z';
+const APP_VERSION = '2026-12-22T19:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -3224,39 +3224,64 @@ async function disconnectWahooNow(){
 const HUAWEI_ENABLED = true;
 const HUAWEI_CLIENT_ID = '119871625';   // "ID de la aplicación" del producto de servidor en HUAWEI ID: no es un secreto (el secreto vive solo en el servidor)
 const HUAWEI_SCOPES = ['openid', 'https://www.huawei.com/healthkit/activityrecord.read', 'https://www.huawei.com/healthkit/distance.read', 'https://www.huawei.com/healthkit/location.read', 'https://www.huawei.com/healthkit/activity.read', 'https://www.huawei.com/healthkit/healthplan.write', 'https://www.huawei.com/healthkit/historydata.open.month'];
-// Plan -> HUAWEI Health (api/huawei-push-plan.js): va SOLO la próxima sesión pendiente, porque Huawei no deja borrar ni editar un curso ya enviado.
-// state.huaweiSent[fecha] = firma de lo ya enviado.
-let huaweiSyncTimer = null, huaweiSyncRunning = false, huaweiBlockedUntil = 0;
-function scheduleHuaweiSync(){
-  if(!deviceConnections.huawei || !watchSyncReady() || Date.now() < huaweiBlockedUntil) return;
+// Plan -> HUAWEI Health (api/huawei-push-plan.js): va la semana, igual que COROS. Una sesión que cambia se actualiza en el lugar y, como Huawei no deja borrar,
+// el servidor reutiliza los entrenamientos viejos o movidos. state.huaweiSent[fecha] = firma de lo ya enviado (null = conexión nueva: se reescribe todo).
+let huaweiSyncTimer = null, huaweiSyncRunning = false, huaweiSyncAgain = false, huaweiBlockedUntil = 0;
+function scheduleHuaweiSync(delayMs){
+  if(!deviceConnections.huawei || !watchSyncReady()) return;
+  if(!delayMs && Date.now() < huaweiBlockedUntil) return;   // con una demora explícita (reintento) sí se programa aunque haya bloqueo
   clearTimeout(huaweiSyncTimer);
-  huaweiSyncTimer = setTimeout(()=>{ syncPlanToHuawei(false).catch(e=>console.error('huawei plan', e)); }, 4000);
+  huaweiSyncTimer = setTimeout(()=>{ syncPlanToHuawei(false).catch(e=>console.error('huawei plan', e)); }, delayMs || 4000);
 }
 async function syncPlanToHuawei(force){
-  if(!deviceConnections.huawei || !watchSyncReady() || (Date.now() < huaweiBlockedUntil && !force) || huaweiSyncRunning) return null;
+  if(!deviceConnections.huawei || !watchSyncReady() || (Date.now() < huaweiBlockedUntil && !force)) return null;
+  if(huaweiSyncRunning){ huaweiSyncAgain = true; return null; }
   huaweiSyncRunning = true;
   try{
-    const day = buildWatchPlanDays()[0];
-    if(!day) return null;
+    const { win } = watchWindow();
     const zones = state.profile.hrZones, labels = suuntoLabels();
-    const sig = suuntoHash(JSON.stringify([day, zones, labels]));
-    if(!force && state.huaweiSent && state.huaweiSent[day.date] === sig) return null;
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if(!session) return null;
-    const res = await fetch(apiUrl('/api/huawei-push-plan'), {
-      method:'POST',
-      headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`},
-      body: JSON.stringify({ days:[day], zones, labels, force:!!force })
-    });
-    const result = await res.json().catch(()=>null);
-    if(res.ok && result && !result.error && !result.reason && !result.failed){
-      state.huaweiSent = { [day.date]: sig };
-      markWatchSent('huawei');
-      persist();
-      renderWatchCard();
-    } else huaweiBlockedUntil = Date.now() + (result && result.reason === 'cooldown' ? 6 : 60) * 60 * 1000;
+    const sigOf = d => suuntoHash(JSON.stringify([d, zones, labels, 'huawei2']));
+    let dirty = storeWatchPlanCopy(buildWatchPlanDays(), zones, labels);   // de acá lee el cron (huawei-plans-cron.js) la semana nueva
+    const full = !!force || !state.huaweiSent;
+    const sent = state.huaweiSent || {};
+    const keep = win.map(d => d.date);
+    const changed = win.filter(d => full || sent[d.date] !== sigOf(d));
+    const dropped = Object.keys(sent).filter(dt => !keep.includes(dt));
+    let result = null;
+    if(changed.length || dropped.length){
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if(session){
+        const res = await fetch(apiUrl('/api/huawei-push-plan'), {
+          method:'POST',
+          headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`},
+          body: JSON.stringify({ days:changed, keepDates:keep, today:todayLocalISO(), zones, labels, force:full, moved:{ name:t('coros_moved_name') } })
+        });
+        result = await res.json().catch(()=>null);
+        if(!result) huaweiBlockedUntil = Date.now() + 15*60*1000;
+        else{
+          const ok = res.ok && !result.error && !result.reason && !result.failed;
+          if(ok){ markWatchSent('huawei'); dirty = true; }
+          if(result.reason === 'cooldown'){
+            // el servidor deja un envío cada 5 minutos: un cambio que cae en esa espera se reintenta solo apenas termina
+            huaweiBlockedUntil = Date.now() + 6*60*1000;
+            scheduleHuaweiSync(6*60*1000 + 2000);
+          }
+          else if(!ok) huaweiBlockedUntil = Date.now() + 15*60*1000;
+          const pushed = result.pushedDates || [];
+          const next = {};
+          keep.forEach(dt => { if(sent[dt] && !changed.some(c=>c.date===dt)) next[dt] = sent[dt]; });
+          changed.forEach(d => { if(pushed.includes(d.date)) next[d.date] = sigOf(d); else if(sent[d.date]) next[d.date] = sent[d.date]; });
+          if((ok || pushed.length) && JSON.stringify(next) !== JSON.stringify(state.huaweiSent)){ state.huaweiSent = next; dirty = true; }
+          renderWatchCard();
+        }
+      }
+    }
+    if(dirty) persist();
     return result;
-  }finally{ huaweiSyncRunning = false; }
+  }finally{
+    huaweiSyncRunning = false;
+    if(huaweiSyncAgain){ huaweiSyncAgain = false; scheduleHuaweiSync(); }
+  }
 }
 /* ---- conexión vencida: la marca ya no deja renovar el permiso y las carreras dejan de llegar. Se avisa con un cartel (una vez por sesión) y la fila queda con "Volver a conectar". ---- */
 const EXPIRABLE_LINKS = {

@@ -30,4 +30,8 @@ Estado: **encendida** (2026-12-21). Huawei aprobó Health Service Kit para prueb
 - Cancelar la autorización: https://developer.huawei.com/consumer/en/doc/HMSCore-References/cancel-scopes-0000001059462192
 
 ## Envío de entrenamientos
-`api/huawei-push-plan.js` manda la próxima sesión pendiente como curso de carrera (`POST /healthkit/v2/trainingplan/workouts`, scope `healthplan.write`, en la consola "Schedule and Task Data"; verificado en la referencia oficial "Importing Running Courses One by One" el 2026-12-22). Huawei no documenta borrado ni edición: va de a una. No probado con `distance` como objetivo (se reintenta por tiempo).
+Igual que COROS: la app manda las sesiones de la semana cada vez que cambia el plan (`api/huawei-push-plan.js`) y `api/huawei-plans-cron.js` manda la semana nueva los lunes. Scope `healthplan.write` (en la consola, "Schedule and Task Data"), `POST` y `PUT /healthkit/v2/trainingplan/workouts` (referencia oficial, verificada el 2026-12-22). La descripción admite hasta 255 caracteres.
+
+Huawei no tiene calendario (los cursos van en una lista, con la fecha en el nombre) y no documenta borrado. Por eso cada curso creado se reutiliza (`api/_lib/huawei-plan-sync.js`): cambio de sesión = actualizar; sesión movida = pasar el mismo curso al día nuevo; semana nueva = reescribir los de días pasados; sesión quitada = reescribir como "sesión movida"; curso borrado por la persona = crear otro.
+
+Sin verificar: que una actualización llegue sola a un reloj que ya había recibido el curso.
