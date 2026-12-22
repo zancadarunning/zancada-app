@@ -31,3 +31,12 @@ test('el envío usa el permiso y la dirección que pide Huawei (healthplan.write
   assert.ok(!scopes.includes('location.write'));
   assert.ok(api.includes('/healthkit/v2/trainingplan/workouts'));
 });
+
+test('la descripción no pasa de 255 caracteres (límite de Huawei) y conserva el rango de pulso', () => {
+  const day = { ...base, typeKey: 'easy', zone: 2, interval: null, desc: 'Rodaje suave y cómodo. '.repeat(40) };
+  const w = buildHuaweiWorkout(day, zones, labels);
+  assert.ok(w.description.length <= 255);
+  assert.match(w.description, /… · 120-140 bpm$/);
+  const short = buildHuaweiWorkout({ ...day, desc: 'Rodaje suave.' }, zones, labels);
+  assert.equal(short.description, 'Rodaje suave. · 120-140 bpm');
+});

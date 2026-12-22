@@ -6,6 +6,7 @@
 // Verificado en el ejemplo oficial: target "time" en segundos. "distance" (metros) NO figura en el ejemplo: si Huawei lo rechaza, el envío
 // se repite con { timeOnly: true }. No se manda "strength" (el nombre para pulso no está documentado): el rango de pulso va escrito en el texto.
 
+const MAX_TEXT = 255;          // Huawei rechaza textos más largos (400 "[description]size must be between 0 and 255")
 const SEC_PER_METER = 0.36;   // 6:00 por km, solo para pasar metros a tiempo cuando no hay duración de la repetición
 
 function int(n, min, max, fallback) {
@@ -25,7 +26,7 @@ function buildHuaweiWorkout(day, zones, labels, opts) {
   const hr = noTarget ? '' : hrText(zones, int(day.zone, 1, 5, 2));
   const action = (name, seconds, meters, text) => ({
     name,
-    describe: [name, text].filter(Boolean).join(' · '),
+    describe: [name, text].filter(Boolean).join(' · ').slice(0, MAX_TEXT),
     target: meters && !timeOnly ? { name: 'distance', value: int(meters, 20, 200000, 1000) }
       : { name: 'time', value: int(seconds || meters * SEC_PER_METER, 10, 36000, 600) }
   });
@@ -53,7 +54,11 @@ function buildHuaweiWorkout(day, zones, labels, opts) {
   if (cool) combine.push(once(action(L.cooldown || 'Cool down', cool * 60, 0, '')));
   const date = `${day.date.slice(8, 10)}/${day.date.slice(5, 7)}`;
   const name = `Zancada ${date} ${day.name || ''}`.trim().slice(0, 60);
-  const description = [String(day.desc || '').trim(), hr].filter(Boolean).join(' · ').slice(0, 400) || name;
+  // se acorta el texto de la sesión, no el rango de pulso del final
+  const room = MAX_TEXT - (hr ? hr.length + 3 : 0);
+  const full = String(day.desc || '').trim();
+  const desc = full.length > room ? `${full.slice(0, room - 1).trimEnd()}…` : full;
+  const description = [desc, hr].filter(Boolean).join(' · ') || name;
   return { name, description, actionCombine: combine };
 }
 
