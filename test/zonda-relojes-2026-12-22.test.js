@@ -6,13 +6,14 @@ const SRC = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8').replac
 
 const start = SRC.indexOf('function coachWatchInfo(){');
 const code = SRC.slice(start, SRC.indexOf('\nfunction buildCoachSystem(ctx){'));
-const info = platform => new Function('window', code + '\nreturn coachWatchInfo();')(platform === 'web' ? {} : { Capacitor: { getPlatform: () => platform } });
+const info = platform => new Function('window', 't', code + '\nreturn coachWatchInfo();')(platform === 'web' ? {} : { Capacitor: { getPlatform: () => platform } }, key => '[' + key + ']');
 const receiveOnly = text => text.split('\n').find(l => l.startsWith('- No reciben'));
 
 test('Zonda distingue envío automático, manual y sin envío', () => {
   const t = info('ios');
   assert.match(t, /automáticamente[^\n]*Garmin, COROS, Suunto y Wahoo/);
   assert.match(t, /Huawei: [^\n]*a mano/);
+  assert.match(t, /\[watch_steps_huawei_1\] \[watch_steps_huawei_2\]/);
   assert.match(receiveOnly(t), /Polar/);
 });
 

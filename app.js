@@ -23455,9 +23455,9 @@ function coachWatchInfo(){
   const receiveOnly = ['Polar'];
   if(platform === 'web') receiveOnly.push('Strava');
   if(platform === 'android') receiveOnly.push('Health Connect (Samsung, Xiaomi, Amazfit y otras marcas: activar en la app del reloj la opción de compartir con Health Connect)');
-  return `Relojes (úsalo solo si te preguntan por conectar un reloj o por los entrenamientos en el reloj). Todos se conectan desde Perfil → Relojes y conectividad, tocando la marca y después el botón de conectar, y autorizando con la cuenta de esa marca; para desconectar, el mismo lugar. Las carreras llegan solas, a veces tardan hasta 15 minutos.
+  return `Relojes (úsalo solo si te preguntan por conectar un reloj o por los entrenamientos en el reloj). Todos se conectan desde ${t('nav_profile')} → ${t('perfil_devices_title')}, tocando la marca y después el botón de conectar, y autorizando con la cuenta de esa marca; para desconectar, el mismo lugar. Las carreras llegan solas, a veces tardan hasta 15 minutos.
 - Envían los entrenamientos del plan al reloj automáticamente (no hay que enviar nada a mano; basta con sincronizar el reloj con la app de su marca): Garmin, COROS, Suunto y Wahoo. El día de la sesión: en Garmin y COROS se elige Correr y se acepta el entrenamiento de hoy; en Suunto se elige Correr y la guía «Zancada» (SuuntoPlus); en Wahoo, los entrenamientos planificados.
-- Huawei: llega solo a la app HUAWEI Health pero al reloj hay que enviarlo a mano. En el celular: HUAWEI Health → Ejercicio → Mis rutinas de carrera → Personalizadas, tocar el ejercicio y tocar arriba a la derecha para enviarlo. En el reloj: Ejercicio → Rutinas y planes → Rutinas de carreras → Rutinas personalizadas. Al conectar hay que vincular también HUAWEI Health (botón «Vincular HUAWEI Health»).
+- Huawei: llega solo a la app HUAWEI Health pero al reloj hay que enviarlo a mano. ${t('watch_steps_huawei_1')} ${t('watch_steps_huawei_2')} Al conectar hay que vincular también HUAWEI Health (botón «${t('huawei_link_btn')}»). Da estos nombres de menús tal como están escritos aquí.
 - No reciben entrenamientos (solo traen las carreras): ${receiveOnly.join(', ')}.
 - Otras marcas que no están en la lista no se pueden conectar directamente; no inventes pasos ni funciones.`;
 }
