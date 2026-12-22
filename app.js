@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T21:00:00Z';
+const APP_VERSION = '2026-12-22T22:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -3251,10 +3251,13 @@ async function syncPlanToHuawei(force){
     if(changed.length || dropped.length){
       const { data: { session } } = await supabaseClient.auth.getSession();
       if(session){
+        // hoy sin correr ni saltear: si la sesión de hoy ya no está es porque se movió o canceló, y su entrenamiento en HUAWEI Health se puede reutilizar
+        const todayDay = (state.plan||[]).find((d,i) => addDaysToIsoLocal(state.weekStart, i) === todayLocalISO());
+        const todayFree = !(todayDay && (todayDay.status==='done' || todayDay.status==='skipped'));
         const res = await fetch(apiUrl('/api/huawei-push-plan'), {
           method:'POST',
           headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`},
-          body: JSON.stringify({ days:changed, keepDates:keep, today:todayLocalISO(), zones, labels, force:full, moved:{ name:t('coros_moved_name') } })
+          body: JSON.stringify({ days:changed, keepDates:keep, today:todayLocalISO(), todayFree, zones, labels, force:full, moved:{ name:t('coros_moved_name') } })
         });
         result = await res.json().catch(()=>null);
         if(!result) huaweiBlockedUntil = Date.now() + 15*60*1000;

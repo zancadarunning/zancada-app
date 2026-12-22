@@ -31,7 +31,8 @@ module.exports = withSentry(async (req, res) => {
   const today = DATE_RE.test(String(body.today || '')) ? body.today : new Date().toISOString().slice(0, 10);
   const moved = String((body.moved && body.moved.name) || '').slice(0, 60);
   const zones = cleanZones(body.zones), labels = cleanLabels(body.labels);
-  if (!days.length && !keepDates.size) { res.status(200).json({ pushed: 0, pushedDates: [] }); return; }
+  const todayFree = body.todayFree === true;
+  if (!days.length && !keepDates.size && !todayFree) { res.status(200).json({ pushed: 0, pushedDates: [] }); return; }
 
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
@@ -53,7 +54,7 @@ module.exports = withSentry(async (req, res) => {
       accessToken = refreshed.accessToken;
     }
 
-    const out = await syncHuaweiPlan({ base, headers, userId, accessToken, days, zones, labels, keepDates, today, moved, force: body.force === true });
+    const out = await syncHuaweiPlan({ base, headers, userId, accessToken, days, zones, labels, keepDates, today, moved, force: body.force === true, todayFree });
     res.status(200).json({
       pushed: out.created + out.updated, created: out.created, updated: out.updated, skipped: out.skipped, failed: out.failed, marked: out.marked, pushedDates: out.pushedDates,
       // 401/403: la conexión no tiene el permiso de planes (se conectó antes de pedirlo) -> hay que volver a conectar

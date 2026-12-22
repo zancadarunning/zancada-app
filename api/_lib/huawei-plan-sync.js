@@ -42,7 +42,7 @@ async function send(accessToken, method, id, day, zones, labels) {
   return call(accessToken, method, id, buildHuaweiWorkout(day, zones, labels, { timeOnly: true }));
 }
 
-async function syncHuaweiPlan({ base, headers, userId, accessToken, days, zones, labels, keepDates, today, moved, force }) {
+async function syncHuaweiPlan({ base, headers, userId, accessToken, days, zones, labels, keepDates, today, moved, force, todayFree }) {
   const filter = `${base}/rest/v1/sent_notifications?user_id=eq.${userId}&kind=eq.huawei_slot`;
   const res = await fetch(`${filter}&select=period&limit=200`, { headers });
   // sin saber qué hay en HUAWEI Health no se envía: se duplicaría todo (y no se puede borrar)
@@ -58,8 +58,8 @@ async function syncHuaweiPlan({ base, headers, userId, accessToken, days, zones,
   const wanted = new Set(days.map(d => d.date));
   const byDate = new Map();
   const free = [];
-  // una sesión de HOY que ya no está suele ser una hecha: no se toca
-  const gone = s => keepDates.size > 0 && s.date > today && !keepDates.has(s.date) && !wanted.has(s.date);
+  // una sesión de HOY que ya no está suele ser una hecha: solo se toca si la app avisa que hoy no se corrió ni se salteó (todayFree: se movió o se canceló)
+  const gone = s => (s.date > today ? keepDates.size > 0 || !!todayFree : s.date === today && !!todayFree) && !keepDates.has(s.date) && !wanted.has(s.date);
   for (const s of slots.sort((a, b) => a.date.localeCompare(b.date))) {
     if (wanted.has(s.date) && !byDate.has(s.date)) byDate.set(s.date, s);
     else if (s.date < today || gone(s)) free.push(s);
