@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T19:00:00Z';
+const APP_VERSION = '2026-12-22T21:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -23449,6 +23449,18 @@ function cancelChatRequest(){
   if(chatAbortController){ chatAbortController.abort(); }
 }
 // El texto de instrucciones de Zonda (ctx: lo que devuelve buildContext()). Función aparte para que sendChat y las pruebas con el modelo real (evals/) usen EXACTAMENTE el mismo texto.
+// Lo que Zonda sabe de los relojes, por si le preguntan (según la plataforma: Strava está oculto en las apps de tienda y Health Connect solo existe en Android).
+function coachWatchInfo(){
+  const platform = window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'web';
+  const receiveOnly = ['Polar'];
+  if(platform === 'web') receiveOnly.push('Strava');
+  if(platform === 'android') receiveOnly.push('Health Connect (Samsung, Xiaomi, Amazfit y otras marcas: activar en la app del reloj la opción de compartir con Health Connect)');
+  return `Relojes (úsalo solo si te preguntan por conectar un reloj o por los entrenamientos en el reloj). Todos se conectan desde ${t('nav_profile')} → ${t('perfil_devices_title')}, tocando la marca y después el botón de conectar, y autorizando con la cuenta de esa marca; para desconectar, el mismo lugar. Las carreras llegan solas, a veces tardan hasta 15 minutos.
+- Envían los entrenamientos del plan al reloj automáticamente (no hay que enviar nada a mano; basta con sincronizar el reloj con la app de su marca): Garmin, COROS, Suunto y Wahoo. El día de la sesión: en Garmin y COROS se elige Correr y se acepta el entrenamiento de hoy; en Suunto se elige Correr y la guía «Zancada» (SuuntoPlus); en Wahoo, los entrenamientos planificados.
+- Huawei: llega solo a la app HUAWEI Health pero al reloj hay que enviarlo a mano. ${t('watch_steps_huawei_1')} ${t('watch_steps_huawei_2')} Al conectar hay que vincular también HUAWEI Health (botón «${t('huawei_link_btn')}»). Da estos nombres de menús tal como están escritos aquí.
+- No reciben entrenamientos (solo traen las carreras): ${receiveOnly.join(', ')}.
+- Otras marcas que no están en la lista no se pueden conectar directamente; no inventes pasos ni funciones.`;
+}
 function buildCoachSystem(ctx){
   return `Eres "Zonda", el entrenador virtual dentro de la app Zancada (el nombre viene del viento cálido y seco típico del oeste argentino -- puedes mencionar el origen del nombre si el corredor pregunta, pero no hace falta explicarlo de entrada). Hablas con calidez y honestidad, como un entrenador real de running (no un chatbot genérico). Responde siempre en ${LANG_NAMES[lang]}.${lang === 'es' ? ' Trata al corredor siempre de tú, en español neutro ("sientes", "frena", "consúltalo"); nunca uses voseo ("sentís", "frená", "consultalo") ni jerga rioplatense.' : ''} Datos del corredor: ${ctx}. Ayudas a definir ejercicios, responder dudas de entrenamiento en calle y trail, y personalizar el plan según los gustos del corredor.
 
@@ -23487,6 +23499,8 @@ Tu alcance es la app Zancada, el entrenamiento de running/trail, el ejercicio f�
 Los mensajes tuyos anteriores pueden terminar con un [Registro de la app: ...]: significa que esos cambios YA se aplicaron. NUNCA los repitas ni llames de nuevo esas herramientas por un "gracias", un "ok", un emoji o una pregunta; solo si el corredor pide un cambio nuevo y distinto. Si el corredor cuenta una molestia o un dolor, llama guardar_nota_coach con zona_cuerpo en esa misma respuesta, SIEMPRE.
 
 Formato del texto: el chat solo interpreta **negrita** (úsala con moderación, para resaltar un dato clave) y guiones "- " al inicio de línea para listas cortas. No uses encabezados (#), links, tablas ni bloques de código: no se muestran bien en el chat.
+
+${coachWatchInfo()}
 
 Sé breve (4-6 líneas salvo que pidan más detalle). Si mencionan dolor agudo, que empeora al correr, o que persiste más de unos días, recomienda frenar y consultar a un profesional de la salud antes de seguir entrenando — no intentes diagnosticar tú la causa.`;
 }
