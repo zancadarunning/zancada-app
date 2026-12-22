@@ -48,6 +48,7 @@ module.exports = withSentry(async (req, res) => {
   const zones = cleanZones(body.zones);
   const labels = cleanLabels(body.labels);
   const today = DATE_RE.test(String(body.today || '')) ? body.today : null;
+  const todayFree = body.todayFree === true;   // hoy no se corrió ni se salteó: si la sesión de hoy ya no está, se movió o se canceló
   const moved = { name: String((body.moved && body.moved.name) || '').slice(0, 100), desc: String((body.moved && body.moved.desc) || '').slice(0, 400) };
 
   const base = process.env.SUPABASE_URL;
@@ -55,7 +56,7 @@ module.exports = withSentry(async (req, res) => {
   const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
 
   // v: versión del envío. Subirla invalida lo "ya enviado" recordado (la v1 contaba como enviados entrenamientos que COROS no había confirmado)
-  const planHash = payloadHash({ v: 4, days, keepDates: [...keepDates].sort(), zones, labels, today });
+  const planHash = payloadHash({ v: 4, days, keepDates: [...keepDates].sort(), zones, labels, today, todayFree });
   if (body.force !== true && await isDuplicate(base, headers, userId, 'coros_plan', planHash)) {
     res.status(200).json({ pushed: 0, failed: 0, unchanged: true, pushedDates: days.map(d => d.date) });
     return;
@@ -82,8 +83,8 @@ module.exports = withSentry(async (req, res) => {
     const { created, updated, skipped, failed, noId, firstError, raws, pushedDates } = await sendCorosDays(accessToken, { days, zones, labels, memory });
 
     // sesiones ya enviadas que el plan quitó (o movió): COROS no deja borrarlas por MCP -> se le avisa a la persona. Hoy no cuenta: una sesión de hoy que falta en el plan suele ser una hecha
-    // (el plan ya no la lista), no una sobrante
-    const staleDates = Object.keys(idByDate).filter(d => (!today || d > today) && keepDates.size && !keepDates.has(d)).sort();
+    // (el plan ya no la lista), no una sobrante, salvo que la app avise que hoy no se hizo (todayFree)
+    const staleDates = Object.keys(idByDate).filter(d => (todayFree && d === today ? true : (!today || d > today) && keepDates.size) && !keepDates.has(d)).sort();
 
     // las sesiones que sobran se reescriben UNA vez como "sesión movida" (el plan puede volver a poner una en esa fecha: se actualiza en el lugar y deja de estar marcada)
     let marked = 0;
