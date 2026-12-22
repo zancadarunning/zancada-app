@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T23:00:00Z';
+const APP_VERSION = '2026-12-22T23:30:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -3722,7 +3722,7 @@ function watchDayPayload(d, date){
     // los mismos minutos que dice el texto de la sesión (planLabel): calentamiento de 10 min en las sesiones de calidad y de 5 en rodajes y tiradas; vuelta a la calma 5
     warmupMin: d.dist > 0 ? (['intervals','tempo','fartlek','hills','progression','test'].includes(d.typeKey) ? 10 : 5) : 0,
     cooldownMin: d.dist > 0 ? 5 : 0,
-    repSec: repSecX || ((d.interval && d.interval.repSec>0) ? Math.round(d.interval.repSec) : ((isTimeMode() && d.interval && d.interval.repMeters) ? Math.round(repDurationSec(d.interval.repMeters)) : 0)),
+    repSec: repSecX || ((d.interval && d.interval.repSec>0) ? Math.round(d.interval.repSec) : ((isTimeMode() && d.interval && d.interval.repMeters) ? roundRepSec(repDurationSec(d.interval.repMeters)) : 0)),
     restSec: recSecX || ((d.interval && d.interval.recSec>0) ? Math.round(d.interval.recSec) : 0),
     timeBased: isLevelTest ? true : !!(d.timeBased && isTimeMode())
   };
@@ -10493,6 +10493,9 @@ function fmtDurationShort(sec){
   if(sec < 60) return `${sec} ${t('time_unit_sec')}`;
   return `${Math.max(1, Math.round(sec/60))} ${t('time_unit_min')}`;
 }
+// Las repeticiones se miden en pasos de 15 s: el texto, el reloj y la guía de la app usan este mismo número (antes el texto redondeaba a minutos enteros y el reloj no).
+function roundRepSec(sec){ return Math.max(15, Math.round(sec / 15) * 15); }
+function fmtRepDur(sec){ return fmtDurExact(roundRepSec(sec)); }
 function repDurationSec(repMeters, profile){
   const pace = estimateBasePaceMinPerKm(profile);
   return (repMeters/1000) * pace * 60;
@@ -10609,8 +10612,8 @@ function planLabelBodyRaw(d){
       // un usuario: el coach seguía escribiendo minutos para alguien que entrena por
       // distancia, aunque ya se le había pedido explícitamente que no lo hiciera.
       const timeModeNow = isTimeMode();
-      const work = timeModeNow ? fmtDurationShort(d.interval.workMin*60) : `${repMetersFromMin(d.interval.workMin, state.profile)}m`;
-      const rest = timeModeNow ? fmtDurationShort(d.interval.restMin*60) : `${repMetersFromMin(d.interval.restMin, state.profile)}m`;
+      const work = timeModeNow ? fmtRepDur(d.interval.workMin*60) : `${repMetersFromMin(d.interval.workMin, state.profile)}m`;
+      const rest = timeModeNow ? fmtRepDur(d.interval.restMin*60) : `${repMetersFromMin(d.interval.restMin, state.profile)}m`;
       body = `${d.desc}\n${t('desc_custom_reps_detail', {reps:d.interval.reps, work, rest, zone:d.zone})}`;
     }
     // Sesión de Zonda que conserva el trote y caminata del principiante: se agrega la estructura real a su texto libre (si no, el texto podía decir "ritmo cómodo de principio a fin" y contradecir la guía en vivo).
@@ -10630,11 +10633,11 @@ function planLabelBodyRaw(d){
     desc = t('desc_hills_time_native', {reps:d.interval.reps, dur:fmtDurExact(d.interval.repSec), rest:fmtDurExact(d.interval.recSec), zone:d.zone});
   } else if(d.typeKey==='intervals' && d.interval){
     desc = timeMode
-      ? t('desc_intervals_detail_time', {reps:d.interval.reps, dur:fmtDurationShort(repDurationSec(d.interval.repMeters)), rest:d.interval.recoveryMin, zone:d.zone})
+      ? t('desc_intervals_detail_time', {reps:d.interval.reps, dur:fmtRepDur(repDurationSec(d.interval.repMeters)), rest:d.interval.recoveryMin, zone:d.zone})
       : t('desc_intervals_detail', {reps:d.interval.reps, meters:d.interval.repMeters, rest:d.interval.recoveryMin, zone:d.zone});
   } else if(d.typeKey==='hills' && d.interval){
     desc = timeMode
-      ? t('desc_hills_detail_time', {reps:d.interval.reps, dur:fmtDurationShort(repDurationSec(d.interval.repMeters)), zone:d.zone})
+      ? t('desc_hills_detail_time', {reps:d.interval.reps, dur:fmtRepDur(repDurationSec(d.interval.repMeters)), zone:d.zone})
       : t('desc_hills_detail', {reps:d.interval.reps, meters:d.interval.repMeters, zone:d.zone});
   } else if(d.typeKey==='progression' && d.dist>0){
     desc = timeMode
@@ -10655,7 +10658,7 @@ function planLabelBodyRaw(d){
     // repMetersFromMin (mismo ritmo base que ya usa repDurationSec para la conversión
     // inversa).
     desc = timeMode
-      ? t('desc_fartlek_detail_time', {reps:d.interval.reps, work:fmtDurationShort(d.interval.workMin*60), rest:fmtDurationShort(d.interval.restMin*60), zone:d.zone})
+      ? t('desc_fartlek_detail_time', {reps:d.interval.reps, work:fmtRepDur(d.interval.workMin*60), rest:fmtRepDur(d.interval.restMin*60), zone:d.zone})
       : t('desc_fartlek_detail', {reps:d.interval.reps, work:repMetersFromMin(d.interval.workMin, state.profile), rest:repMetersFromMin(d.interval.restMin, state.profile), zone:d.zone});
   } else if(nativeTime && d.typeKey==='tempo' && d.durMin>0){
     desc = t('desc_tempo_time', {block:`${d.durMin} ${t('time_unit_min')}`, zone:d.zone});
@@ -15774,7 +15777,7 @@ function getTodayWorkoutStructureBase(){
     // por tiempo transcurrido (repSec) en vez de por distancia GPS (repMeters) -- ver
     // tickWorkoutGuide() y renderWorkoutGuide(). En modo distancia repSec queda undefined
     // y el comportamiento es exactamente el de siempre.
-    const repSec = today.interval.repSec>0 ? today.interval.repSec : (isTimeMode() ? repDurationSec(today.interval.repMeters) : undefined);
+    const repSec = today.interval.repSec>0 ? today.interval.repSec : (isTimeMode() ? roundRepSec(repDurationSec(today.interval.repMeters)) : undefined);
     if(today.typeKey==='intervals') return {typeKey:'intervals', reps:today.interval.reps, repMeters:today.interval.repMeters, repSec, recoveryMin:today.interval.recoveryMin};
     if(today.typeKey==='hills') return {typeKey:'hills', reps:today.interval.reps, repMeters:today.interval.repMeters, repSec, restSec: today.interval.recSec>0 ? today.interval.recSec : undefined};
     // Fartlek se completa siempre por TIEMPO en las dos fases, sea que el corredor entrene por
