@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-22T23:30:00Z';
+const APP_VERSION = '2026-12-23T00:00:00Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -1678,7 +1678,6 @@ function mergeRemoteIntoLocal(local, remote, baseIds){
     if(out.chat.length > 300) out.chat = out.chat.slice(-300);
   }
   // lo que el servidor escribe por su cuenta
-  if(remote.stravaSync !== undefined) out.stravaSync = remote.stravaSync;
   return out;
 }
 /* ---- Copia local para abrir la app sin conexión -----
@@ -2831,19 +2830,16 @@ async function handleAppleSignIn(btnId){
   }finally{ setBtnBusy(btnId, false); }
 }
 
-/* ---- Strava ---- */
-const STRAVA_CLIENT_ID = '276715';
-// Conectar más de un reloj a la vez (ej. Strava + COROS) hace que la misma carrera
+// Conectar más de un reloj a la vez (ej. Garmin + COROS) hace que la misma carrera
 // entre dos veces a Historial -- cada integración sincroniza contra su propia fuente,
 // sin enterarse de que la otra ya trajo esa carrera (el chequeo de duplicados es por
-// stravaId/polarId/wahooId/corosId, no cruza entre marcas). Antes de mandar al usuario
+// polarId/wahooId/corosId, no cruza entre marcas). Antes de mandar al usuario
 // a autorizar una marca nueva, si ya tiene otra conectada le avisamos y le pedimos
 // que confirme -- no lo bloqueamos del todo porque hay casos legítimos para tener dos
-// a la vez un rato (ej. comparar los datos de un reloj nuevo contra Strava antes de
+// a la vez un rato (ej. comparar los datos de un reloj nuevo contra el anterior antes de
 // migrar del todo).
 async function confirmMultiDeviceConnect(newBrand){
   const others = [];
-  if(deviceConnections.strava && newBrand!=='Strava') others.push('Strava');
   if(deviceConnections.polar && newBrand!=='Polar') others.push('Polar');
   if(deviceConnections.wahoo && newBrand!=='Wahoo') others.push('Wahoo');
   if(deviceConnections.coros && newBrand!=='COROS') others.push('COROS');
@@ -2858,17 +2854,16 @@ async function confirmMultiDeviceConnect(newBrand){
   return showConfirm(t('device_multi_connect_confirm', {brands: others.join(', ')}), {confirmText: t('device_multi_connect_proceed')});
 }
 // Al desconectar una marca, el backend borra de Historial las carreras que había
-// importado de ahí (ver el comentario grande en strava-disconnect.js sobre por qué --
-// en el caso de Strava, es un requisito de su acuerdo de desarrollador). Si el usuario
+// importado de ahí (Si el usuario
 // no quiere perder esos datos, le ofrecemos convertirlas a carreras "manuales" ANTES de
-// desconectar: les sacamos el source y el id propio de la marca (stravaId/polarId/etc.),
+// desconectar: les sacamos el source y el id propio de la marca (polarId/wahooId/etc.),
 // todo lo demás (distancia, duración, fecha, FC, ruta) queda igual -- así, para cuando el
 // backend hace el borrado, esas carreras ya no están marcadas como de esa marca y no las
 // toca. persist() tiene que terminar ANTES de llamar al endpoint de desconexión, si no el
 // backend puede leer los datos viejos todavía.
 /* ---- Desconectar un reloj: el botón se bloquea y dice "Desconectando…" mientras se borra la conexión (antes no mostraba nada y parecía que no pasaba nada), y al terminar avisa. ---- */
 const disconnectingNow = {};
-const DISCONNECT_REFRESH = { strava:'updateStravaStatusDisplay', polar:'updatePolarStatusDisplay', wahoo:'updateWahooStatusDisplay', suunto:'updateSuuntoStatusDisplay', coros:'updateCorosStatusDisplay', huawei:'updateHuaweiStatusDisplay', garmin:'updateGarminStatusDisplay', healthconnect:'updateHealthConnectStatusDisplay' };
+const DISCONNECT_REFRESH = { polar:'updatePolarStatusDisplay', wahoo:'updateWahooStatusDisplay', suunto:'updateSuuntoStatusDisplay', coros:'updateCorosStatusDisplay', huawei:'updateHuaweiStatusDisplay', garmin:'updateGarminStatusDisplay', healthconnect:'updateHealthConnectStatusDisplay' };
 function setDisconnecting(key, on){
   const btn = document.getElementById(key + '-connect-btn');
   if(!btn) return;
@@ -2909,40 +2904,7 @@ async function confirmKeepDataInner(brand, sourceKey, idField){
   if(hasPendingBackup()){ showToast(t('save_failed_retry'), 'error'); return false; }
   return true;
 }
-async function connectStrava(){
-  if(!(await confirmMultiDeviceConnect('Strava'))) return;
-  // Pedimos un "state" firmado por el backend antes de mandar al usuario a
-  // Strava, en vez de mandar el user_id suelto — así el callback puede
-  // verificar que la conexión realmente corresponde a quien inició sesión,
-  // y no a un link armado a mano con el user_id de otra persona.
-  try{
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if(!session){ showToast(t('strava_connect_error'),'error'); return; }
-    const res = await fetch(apiUrl('/api/strava-init'), {
-      method:'POST',
-      headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`}
-    });
-    if(!res.ok) throw new Error('strava-init failed');
-    const { state } = await res.json();
-    // El redirect_uri tiene que ser SIEMPRE este link fijo a zancada.org -- nunca algo
-    // armado con window.location.origin. Strava solo acepta un redirect_uri cuyo dominio
-    // coincida exactamente con el "Authorization Callback Domain" configurado en el panel
-    // de la app (zancada.org), y window.location.origin puede ser cualquier otra cosa
-    // según desde dónde se haya cargado la página: capacitor://localhost o
-    // https://localhost en la app nativa, o el dominio crudo de Vercel
-    // (zancada-app.vercel.app) si alguien entra por ahí en vez de por zancada.org -- en
-    // cualquiera de esos casos Strava rechazaba todo con "redirect_uri invalid". Como el
-    // backend (api/strava-auth.js) vive en el mismo proyecto sin importar qué dominio usó
-    // el usuario para llegar hasta acá, no hace falta que coincida con el origin real.
-    const redirectUri = 'https://zancada.org/api/strava-auth';
-    const url = `https://www.strava.com/oauth/authorize?client_id=${STRAVA_CLIENT_ID}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=activity:read_all&state=${encodeURIComponent(state)}&approval_prompt=force`;
-    window.location.href = url;
-  }catch(e){
-    console.error(e);
-    showToast(t('strava_connect_error'),'error');
-  }
-}
-// Estado de "hay algún reloj/app conectada" (Strava/Polar/Wahoo -- Health Connect
+// Estado de "hay algún reloj/app conectada" (Polar/Wahoo/etc. -- Health Connect
 // se lee directo de state.healthConnectConnected, no hace falta cachearlo acá) para
 // poder decidir si mostrar el botón "Sincronizar" (y "Enviar a mi reloj", solo Wahoo)
 // en Plan sin tener que volver a consultar Supabase en cada render. Arranca todo en
@@ -2950,13 +2912,12 @@ async function connectStrava(){
 // confirme una conexión real, que mostrarlo de entrada y tener que ocultarlo después
 // (ver refreshDeviceConnections(), llamada una vez al entrar a la app).
 let deviceConnectionsLoaded = false;
-let deviceConnections = { strava:false, polar:false, wahoo:false, coros:false, suunto:false, garmin:false, huawei:false };
+let deviceConnections = { polar:false, wahoo:false, coros:false, suunto:false, garmin:false, huawei:false };
 async function refreshDeviceConnections(){
   if(!currentUserId) return;
   invalidateServerConnections(); // se llama justo después de conectar/desconectar: tiene que ver el estado nuevo, no el cacheado
   try{
-    const [s, p, w, c, su, g] = await Promise.all([
-      supabaseClient.from('strava_connections').select('user_id').eq('user_id', currentUserId).maybeSingle(),
+    const [p, w, c, su, g] = await Promise.all([
       supabaseClient.from('polar_connections').select('user_id').eq('user_id', currentUserId).maybeSingle(),
       supabaseClient.from('wahoo_connections').select('user_id').eq('user_id', currentUserId).maybeSingle(),
       supabaseClient.from('coros_connections').select('user_id').eq('user_id', currentUserId).maybeSingle(),
@@ -2965,7 +2926,7 @@ async function refreshDeviceConnections(){
     ]);
     const srv = await fetchServerConnections();
     const pick = (brand, direct) => (srv && typeof srv[brand] === 'boolean') ? srv[brand] : !!direct;
-    deviceConnections = { strava: pick('strava', s.data), polar: pick('polar', p.data), wahoo: pick('wahoo', w.data), coros: pick('coros', c.data), suunto: pick('suunto', su.data), garmin: pick('garmin', g.data), huawei: HUAWEI_ENABLED ? pick('huawei', false) : false };
+    deviceConnections = { polar: pick('polar', p.data), wahoo: pick('wahoo', w.data), coros: pick('coros', c.data), suunto: pick('suunto', su.data), garmin: pick('garmin', g.data), huawei: HUAWEI_ENABLED ? pick('huawei', false) : false };
     scheduleWatchSync();
     autoSyncHuawei();
     if(srv && Array.isArray(srv.expired)){
@@ -2977,86 +2938,14 @@ async function refreshDeviceConnections(){
   try{ refreshDeviceRows(); }catch(e){}
   try{ renderWatchCard(); }catch(e){}
   try{ renderFirstSteps(); }catch(e){}   // ahora se sabe si hay un reloj conectado
-  try{ stravaSunsetDisconnect(); }catch(e){}
   renderPlan();
   if(document.getElementById('perfil-devices-summary')) renderPerfil();
 }
-async function updateStravaStatusDisplay(){
-  const el = document.getElementById('strava-status');
-  const btn = document.getElementById('strava-connect-btn');
-  const note = document.getElementById('strava-sync-note');
-  if(!el || !currentUserId) return;
-  try{
-    let { data, error: connErr } = await supabaseClient.from('strava_connections').select('athlete_id').eq('user_id', currentUserId).maybeSingle();
-    // La verdad la dice el SERVIDOR (/api/device-status): en el iPhone la consulta directa llegó a devolver vacío SIN error y se mostraba "desconectado" estando conectado (ya lo hacían Wahoo y Suunto).
-    const srvState = await fetchServerConnections();
-    const srvKnown = !!(srvState && typeof srvState.strava === 'boolean');
-    if(srvKnown) data = srvState.strava ? (data || {}) : null;
-    else if(connErr) return;   // sin servidor y con error de la consulta: se deja lo que ya se mostraba en vez de pisarlo con "desconectado"
-    deviceConnections.strava = !!data;
-    if(data){
-      el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
-      if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectStrava()'); }
-      // Mismo aviso que el cartel de Historial (ver getStravaSyncIssue), pero acá como
-      // nota corta -- este es justo el lugar donde ya está el botón para reconectar.
-      const issue = getStravaSyncIssue();
-      if(note){
-        if(issue){ note.textContent = issue.title; note.style.color = issue.severity==='error' ? 'var(--danger)' : 'var(--clay)'; note.style.display = 'block'; }
-        else { note.style.display = 'none'; }
-      }
-    } else {
-      el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
-      if(btn){ btn.textContent = t('perfil_strava_connect'); btn.setAttribute('data-on-click', 'connectStrava()'); }
-      if(note) note.style.display = 'none';
-    }
-    renderPlan();
-  }catch(e){}
-}
-async function disconnectStrava(){ return runDisconnect('strava', 'Strava', disconnectStravaNow); }
-async function disconnectStravaNow(){
-  if(!currentUserId) return;
-  if(!(await confirmKeepDataBeforeDisconnect('Strava', 'strava', 'stravaId'))) return;
-  try{
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if(session){
-      // le pedimos al backend que revoque el permiso del lado de Strava, no solo
-      // que borre la conexión de nuestra base (si esto falla, borramos igual la
-      // fila local desde acá para no dejar al usuario con el botón trabado).
-      const res = await fetch(apiUrl('/api/strava-disconnect'), {
-        method:'POST',
-        headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`}
-      });
-      if(!res.ok) throw new Error('strava-disconnect failed');
-    } else {
-      await supabaseClient.from('strava_connections').delete().eq('user_id', currentUserId);
-    }
-  }catch(e){
-    console.error(e);
-    try{ await supabaseClient.from('strava_connections').delete().eq('user_id', currentUserId); }catch(e2){}
-  }
-  // El backend ya borró las carreras importadas de Strava de app_state.data.runs --
-  // pero acá en memoria seguían estando. Si no las sacamos también de state.runs,
-  // el próximo persist() (por cualquier otra acción del usuario) las manda de
-  // vuelta al servidor y deshace el borrado. Recalculamos el km de las zapatillas
-  // igual que hace el backend, sumando solo las carreras que quedan.
-  if(state.runs && state.runs.some(r=>r.source==='strava')){
-    state.runs = state.runs.filter(r=>r.source!=='strava');
-    if(state.shoes){
-      state.shoes.forEach(shoe=>{
-        shoe.km = state.runs.filter(r=>String(r.shoeId)===String(shoe.id)).reduce((a,r)=>a+(r.distanceKm||0),0);
-      });
-      checkShoeWearAlerts(); // si el km bajó del umbral, hay que soltar wearAlerted para que pueda re-avisar más adelante
-    }
-    renderHistory(); renderHome(); renderPerfil(); persist();
-  }
-  await updateStravaStatusDisplay();
-}
-
 /* ---- Polar AccessLink -----
-   Mismo patrón que Strava arriba: authorize -> callback firma+intercambia
+   OAuth clásico: authorize -> callback firma+intercambia
    token -> el backend trae las últimas carreras. La diferencia real está
    toda del lado del backend (ver api/polar-auth.js) -- acá el front es
-   prácticamente un calco de connectStrava/disconnectStrava. */
+   solo el ida y vuelta. */
 const POLAR_CLIENT_ID = 'a4236422-03d7-4814-b772-09c51e50ecba';
 async function connectPolar(){
   if(!(await confirmMultiDeviceConnect('Polar'))) return;
@@ -3092,8 +2981,8 @@ async function updatePolarStatusDisplay(){
     else if(connErr) return;   // sin servidor y con error de la consulta: se deja lo que ya se mostraba en vez de pisarlo con "desconectado"
     deviceConnections.polar = !!data;
     if(data){
-      el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
-      if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectPolar()'); }
+      el.textContent = t('watch_connected'); el.className = 'tag tag-mixto';
+      if(btn){ btn.textContent = t('watch_disconnect'); btn.setAttribute('data-on-click', 'disconnectPolar()'); }
     } else {
       el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('perfil_polar_connect'); btn.setAttribute('data-on-click', 'connectPolar()'); }
@@ -3172,8 +3061,8 @@ async function updateWahooStatusDisplay(){
     deviceConnections.wahoo = wahooConnected;
     if(wahooConnected) scheduleWahooSync(); // recién conectada (o al abrir Perfil): deja la semana en Wahoo
     if(wahooConnected){
-      el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
-      if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectWahoo()'); }
+      el.textContent = t('watch_connected'); el.className = 'tag tag-mixto';
+      if(btn){ btn.textContent = t('watch_disconnect'); btn.setAttribute('data-on-click', 'disconnectWahoo()'); }
     } else {
       el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('wahoo_connect'); btn.setAttribute('data-on-click', 'connectWahoo()'); }
@@ -3356,8 +3245,8 @@ async function updateHuaweiStatusDisplay(){
     deviceConnections.huawei = connected;
     if(connected) scheduleHuaweiSync();
     if(connected){
-      el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
-      if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectHuawei()'); }
+      el.textContent = t('watch_connected'); el.className = 'tag tag-mixto';
+      if(btn){ btn.textContent = t('watch_disconnect'); btn.setAttribute('data-on-click', 'disconnectHuawei()'); }
     } else {
       el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('huawei_connect'); btn.setAttribute('data-on-click', 'connectHuawei()'); }
@@ -3440,7 +3329,7 @@ function parseLinkReturn(urlStr){
     if(u.origin !== location.origin && u.origin !== 'https://www.zancada.org' && u.origin !== 'https://zancada.org') return null;
     if(!/^\/conectar\/?$/.test(u.pathname)) return null;
     const p = u.searchParams.get('p'), code = u.searchParams.get('code'), state = u.searchParams.get('state');
-    if(!/^(strava|polar|wahoo|suunto|coros|garmin|huawei)$/.test(p || '') || !code || !state) return null;
+    if(!/^(polar|wahoo|suunto|coros|garmin|huawei)$/.test(p || '') || !code || !state) return null;
     return { p, code, state };
   }catch(e){ return null; }
 }
@@ -3529,7 +3418,7 @@ async function finishPendingProviderLink(){
 })();
 // ¿Qué marcas tiene conectadas la cuenta? Lo responde el SERVIDOR (api/device-status.js): la consulta
 // directa de cada tabla desde el navegador devolvió vacío SIN error en el iPhone aunque la cuenta
-// estaba conectada. Devuelve { strava, polar, wahoo, coros, suunto } con true/false/null (null = no se
+// estaba conectada. Devuelve { polar, wahoo, coros, suunto } con true/false/null (null = no se
 // pudo saber, usar la consulta directa) o null si el servidor no respondió. Cache de unos segundos
 // para no repetir el pedido cuando varias pantallas lo piden juntas.
 let serverConnCache = { at: 0, promise: null };
@@ -3583,8 +3472,8 @@ async function updateSuuntoStatusDisplay(){
     if(connected) scheduleSuuntoSync(); // recién conectada (o al abrir Perfil): deja la semana en Suunto
 
     if(connected){
-      el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
-      if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectSuunto()'); }
+      el.textContent = t('watch_connected'); el.className = 'tag tag-mixto';
+      if(btn){ btn.textContent = t('watch_disconnect'); btn.setAttribute('data-on-click', 'disconnectSuunto()'); }
     } else {
       el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('suunto_connect'); btn.setAttribute('data-on-click', 'connectSuunto()'); }
@@ -4051,8 +3940,8 @@ async function updateCorosStatusDisplay(){
     deviceConnections.coros = !!data;
     if(data){ scheduleCorosSync(); updateCorosStaleNote(); }   // recién conectada (o al abrir Perfil): deja la semana en COROS
     if(data){
-      el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
-      if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectCoros()'); }
+      el.textContent = t('watch_connected'); el.className = 'tag tag-mixto';
+      if(btn){ btn.textContent = t('watch_disconnect'); btn.setAttribute('data-on-click', 'disconnectCoros()'); }
     } else {
       el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
       if(btn){ btn.textContent = t('coros_connect'); btn.setAttribute('data-on-click', 'connectCoros()'); }
@@ -4191,8 +4080,8 @@ async function updateGarminStatusDisplay(){
     deviceConnections.garmin = !!data;
     if(data) scheduleGarminSync();   // recién conectada (o al abrir Perfil): deja la semana en Garmin Connect
     if(data){
-      el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
-      if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectGarmin()'); }
+      el.textContent = t('watch_connected'); el.className = 'tag tag-mixto';
+      if(btn){ btn.textContent = t('watch_disconnect'); btn.setAttribute('data-on-click', 'disconnectGarmin()'); }
       const perms = Array.isArray(data.permissions) ? data.permissions : [];
       const note = document.getElementById('garmin-perm-note');
       if(note){ const missing = perms.length && !perms.includes('WORKOUT_IMPORT'); note.textContent = missing ? t('garmin_no_workout_permission') : ''; note.style.display = missing ? '' : 'none'; }
@@ -4241,7 +4130,7 @@ async function disconnectGarminNow(){
    lectura pasan en el propio teléfono, vía el plugin local HealthConnectBridge (ver
    mobile/healthconnect-setup/). Por eso el merge de carreras es en el cliente
    (agregar a state.runs + persist(), como cualquier edición local) en vez de una
-   función SQL como merge_strava_runs/merge_polar_runs -- no hay condición de carrera
+   función SQL como merge_polar_runs -- no hay condición de carrera
    posible con un cron de fondo, porque no hay ningún cron: solo sincroniza cuando el
    usuario lo pide, con la app abierta y state ya cargado en memoria.
    En la web (y en iOS) window.Capacitor.Plugins.HealthConnectBridge no existe, así
@@ -4511,7 +4400,7 @@ async function connectHealthConnect(){
     persist();
     updateHealthConnectStatusDisplay();
     refreshObConnectRows();   // en el alta, la fila del reloj pasa a "Conectado" (antes seguía como "Conectar" y parecía que no había pasado nada)
-    showToast(t('perfil_strava_connected'));
+    showToast(t('watch_connected'));
   }catch(e){
     console.error(e);
     showToast(t('healthconnect_error'),'error');
@@ -4586,15 +4475,10 @@ function updateHealthConnectStatusDisplay(){
   const card = document.getElementById('healthconnect-card');
   const isAndroid = !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android');
   if(card) card.style.display = isAndroid ? '' : 'none';
-  // El cartel de arriba de Relojes ("¿No ves tu reloj...") recomienda Strava en
-  // web/iOS (aplica ahí, y Health Connect ni existe en esas plataformas), pero en
-  // Android tiene más sentido recomendar Health Connect -- ya cubre cualquier marca
-  // que escriba ahí (Huawei, Samsung, Garmin, etc.) sin pasar por ninguna conexión
-  // propia, y no tiene el riesgo de duplicados de sumar Strava ENCIMA de un reloj que
-  // ya sincroniza directo. data-i18n de index.html ya puso el texto de Strava por
-  // default (ver applyStaticTranslations) -- acá solo lo pisamos en Android.
+  // El cartel de arriba de Relojes ("¿No ves tu reloj...") cambia en Android: ahí se recomienda Health Connect, que ya cubre
+  // cualquier marca que escriba en él sin pasar por una conexión propia. En web/iPhone se ofrece escribirnos.
   const hintEl = document.getElementById('devices-hint-text');
-  if(hintEl) hintEl.textContent = isAndroid ? t('perfil_connectivity_hint_android') : (isNativeApp() ? t('perfil_connectivity_hint_store') : t('perfil_connectivity_hint'));
+  if(hintEl) hintEl.textContent = isAndroid ? t('perfil_connectivity_hint_android') : t('perfil_connectivity_hint_store');
   if(!isAndroid) return;
   const more = document.getElementById('healthconnect-more-btn');
   if(more) more.style.display = state.healthConnectConnected && hcMorePermissions ? '' : 'none';
@@ -4602,8 +4486,8 @@ function updateHealthConnectStatusDisplay(){
   const btn = document.getElementById('healthconnect-connect-btn');
   if(!el) return;
   if(state.healthConnectConnected){
-    el.textContent = t('perfil_strava_connected'); el.className = 'tag tag-mixto';
-    if(btn){ btn.textContent = t('perfil_strava_disconnect'); btn.setAttribute('data-on-click', 'disconnectHealthConnect()'); }
+    el.textContent = t('watch_connected'); el.className = 'tag tag-mixto';
+    if(btn){ btn.textContent = t('watch_disconnect'); btn.setAttribute('data-on-click', 'disconnectHealthConnect()'); }
   } else {
     el.textContent = t('conn_off'); el.className = 'tag tag-asfalto';
     if(btn){ btn.textContent = t('healthconnect_connect'); btn.setAttribute('data-on-click', 'connectHealthConnect()'); }
@@ -6426,8 +6310,6 @@ async function registerLoginDevice(){
   }catch(e){ /* sin conexión o sin respuesta: se reintenta la próxima vez que se abra la app */ loginDeviceSent = false; }
 }
 function enterApp(){
-  sunsetStrava();
-  markStoreBuild();
   setTimeout(()=>{ try{ refreshNativePushRegistration(); }catch(e){} }, 1500);
   setTimeout(()=>{ try{ refreshWebPushRegistration(); }catch(e){} }, 2500);
   setTimeout(()=>{ try{ registerLoginDevice(); }catch(e){} }, 4000);   // aviso por mail si es un dispositivo nuevo (no frena la entrada)
@@ -8162,7 +8044,7 @@ function autoSkipPastDays(){
 // Strava/Polar (ya arreglado, ver esos archivos) que atribuía una carrera nocturna al día
 // siguiente y dejaba el día real "salteado" para siempre en el Plan aunque Historial sí
 // tuviera la carrera. autoMarkSessionDone() no alcanza para estos casos porque los runs
-// sincronizados se linkean del lado del servidor (merge_strava_runs.sql y equivalentes), no
+// sincronizados se linkean del lado del servidor (merge_polar_runs.sql y equivalentes), no
 // llamando a esa función -- este repaso corre del lado del cliente, sobre el estado ya
 // fusionado, cada vez que puede haber cambiado (entrar a la app, volver de segundo plano,
 // pull-to-refresh).
@@ -8311,7 +8193,7 @@ async function callSyncEndpoint(path, session){
     return await res.json().catch(()=>null);
   }catch(e){ console.error('sync-now error', path, e); return {error: e.message}; }
 }
-// Pide sincronizar tanto Strava como Polar en paralelo -- alguien puede tener
+// Pide sincronizar todas las marcas en paralelo -- alguien puede tener
 // las dos conectadas, o solo una; cada endpoint devuelve {synced:false,
 // reason:'not_connected'} solito si esa cuenta en particular no está
 // vinculada, así que no hace falta chequear antes cuál está activa.
@@ -8356,12 +8238,11 @@ async function autoSyncHuawei(warn){
 async function syncTodayNow(){
   const btn = document.getElementById('sync-today-btn');
   if(btn){ btn.disabled = true; btn.innerHTML = `<span class="icon-sq spin-icon" style="width:14px; height:14px;">${ICONS.refresh}</span> ${t('plan_syncing')}`; }
-  let stravaResult = null, polarResult = null, wahooResult = null, corosResult = null, suuntoResult = null, huaweiResult = null;
+  let polarResult = null, wahooResult = null, corosResult = null, suuntoResult = null, huaweiResult = null;
   try{
     const { data: { session } } = await supabaseClient.auth.getSession();
     if(session && session.access_token){
-      [stravaResult, polarResult, wahooResult, corosResult, suuntoResult, huaweiResult] = await Promise.all([
-        callSyncEndpoint('/api/strava-sync-now', session),
+      [polarResult, wahooResult, corosResult, suuntoResult, huaweiResult] = await Promise.all([
         callSyncEndpoint('/api/polar-sync-now', session),
         callSyncEndpoint('/api/wahoo-sync-now', session),
         callSyncEndpoint('/api/coros-sync-now', session),
@@ -8380,13 +8261,13 @@ async function syncTodayNow(){
   if(state.healthConnectConnected) hcResult = await syncHealthConnectNow();
   if(relinkTodayRun() || (hcResult && hcResult.synced)) persist();
   renderPlan(); renderHome(); renderHistory();
-  const anySynced = (stravaResult && stravaResult.synced) || (polarResult && polarResult.synced) || (wahooResult && wahooResult.synced) || (corosResult && corosResult.synced) || (suuntoResult && suuntoResult.synced) || (huaweiResult && huaweiResult.synced) || (hcResult && hcResult.synced);
-  const allDisconnected = (!stravaResult || stravaResult.reason==='not_connected') && (!polarResult || polarResult.reason==='not_connected') && (!wahooResult || wahooResult.reason==='not_connected') && (!corosResult || corosResult.reason==='not_connected') && (!suuntoResult || suuntoResult.reason==='not_connected') && (!huaweiResult || huaweiResult.reason==='not_connected') && !state.healthConnectConnected;
+  const anySynced = (polarResult && polarResult.synced) || (wahooResult && wahooResult.synced) || (corosResult && corosResult.synced) || (suuntoResult && suuntoResult.synced) || (huaweiResult && huaweiResult.synced) || (hcResult && hcResult.synced);
+  const allDisconnected = (!polarResult || polarResult.reason==='not_connected') && (!wahooResult || wahooResult.reason==='not_connected') && (!corosResult || corosResult.reason==='not_connected') && (!suuntoResult || suuntoResult.reason==='not_connected') && (!huaweiResult || huaweiResult.reason==='not_connected') && !state.healthConnectConnected;
   const expiredNow = Object.entries({coros:corosResult, wahoo:wahooResult, suunto:suuntoResult, huawei:huaweiResult}).filter(([, r]) => r && r.reason === 'token_expired').map(([b]) => b);
   expiredNow.forEach(b => warnedLinks.delete(b));   // la persona pidió sincronizar: se le vuelve a decir por qué no llega nada
   if(expiredNow.length) warnExpiredLinks(expiredNow);
   if(!anySynced && !expiredNow.length){
-    const anyError = (stravaResult && stravaResult.error) || (polarResult && polarResult.error) || (wahooResult && wahooResult.error) || (corosResult && corosResult.error) || (suuntoResult && suuntoResult.error) || (huaweiResult && huaweiResult.error) || (hcResult && hcResult.error);
+    const anyError = (polarResult && polarResult.error) || (wahooResult && wahooResult.error) || (corosResult && corosResult.error) || (suuntoResult && suuntoResult.error) || (huaweiResult && huaweiResult.error) || (hcResult && hcResult.error);
     const reasonMsg = allDisconnected ? t('plan_sync_none_connected') : anyError ? t('plan_sync_error', {e: anyError}) : t('plan_sync_nothing_new');
     showToast(reasonMsg,'error');
   }
@@ -11462,37 +11343,6 @@ function refreshHomeAlerts(){
   try{ renderLevelTestUI(); }catch(e){}   // dibuja el aviso de test salteado y aplica el tope
   limitHomeAlerts(2);
 }
-/* ---- Sacar Strava al lanzar ----
-   Interruptor (ver docs/strava-sunset.md): con STRAVA_SUNSET en true la app oculta Strava, pasa sus carreras a carga manual (origin strava + aiExcluded: nunca llegan a Zonda, igual que "Conservar mis carreras" al desconectar)
-   y desconecta la cuenta de Strava (revoca el permiso). Para quien no vuelva a abrir la app lo hace sql/strava_sunset.sql. Hoy está apagado. */
-// Decisión del dueño (2026-11-17): Strava queda SOLO en la web. En las apps de las tiendas (Android/iPhone) se oculta la conexión con Strava; no toca las carreras ni las conexiones que ya existan.
-function markStoreBuild(){ try{ if(isNativeApp()) document.body.classList.add('strava-store'); }catch(e){} }
-let STRAVA_SUNSET = false;
-let stravaSunsetBusy = false;
-function sunsetStrava(){
-  if(!STRAVA_SUNSET) return;
-  try{ document.body.classList.add('strava-sunset'); }catch(e){}
-  if(!state || !Array.isArray(state.runs)) return;
-  let changed = false;
-  state.runs.forEach(r => {
-    if(r && r.source === 'strava'){ r.origin = 'strava'; r.aiExcluded = true; delete r.source; delete r.stravaId; changed = true; }
-  });
-  if(changed){ persist(); try{ renderHistory(); renderHome(); }catch(e){} }
-}
-// Revoca el permiso de Strava de esta cuenta, DESPUÉS de que las carreras convertidas estén guardadas (el borrado por revocación quita las que sigan con source strava).
-async function stravaSunsetDisconnect(){
-  if(!STRAVA_SUNSET || stravaSunsetBusy || !deviceConnections || !deviceConnections.strava || !currentUserId) return;
-  stravaSunsetBusy = true;
-  try{
-    await waitForPendingPersist();
-    if(hasPendingBackup()) return;
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if(!session) return;
-    const res = await fetch(apiUrl('/api/strava-disconnect'), { method:'POST', headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session.access_token}`} });
-    if(res.ok) deviceConnections.strava = false;
-  }catch(e){ console.error('strava sunset', e); }
-  finally{ stravaSunsetBusy = false; }
-}
 /* ---- Hoy en tu reloj ----
    Ningún reloj arranca solo la sesión de la app de terceros al tocar "Correr": cada marca la deja en su cuenta, el reloj la baja al sincronizarse y hay que elegirla desde el reloj. Esta tarjeta hace ese camino corto y
    visible: dice si la sesión de hoy YA está en el reloj, deja enviarla con un toque si no, y muestra los 2 pasos para empezarla en cada marca. */
@@ -13528,7 +13378,6 @@ function renderPerfil(){
   const devicesSummaryEl = document.getElementById('perfil-devices-summary');
   if(devicesSummaryEl){
     const connectedNames = [];
-    if(deviceConnections.strava) connectedNames.push('Strava');
     if(deviceConnections.polar) connectedNames.push('Polar');
     if(deviceConnections.wahoo) connectedNames.push('Wahoo');
     if(deviceConnections.suunto) connectedNames.push('Suunto');
@@ -13577,15 +13426,12 @@ function openConnRow(row){
 // Repinta la etiqueta y el botón de cada marca. Sin esto, al volver de autorizar un reloj la lista abierta seguía diciendo "Sin conectar".
 function refreshDeviceRows(){
   if(!currentUserId) return;
-  [updateStravaStatusDisplay, updatePolarStatusDisplay, updateWahooStatusDisplay, updateCorosStatusDisplay, updateSuuntoStatusDisplay, updateHuaweiStatusDisplay, updateGarminStatusDisplay, updateHealthConnectStatusDisplay].forEach(f => { Promise.resolve(f()).catch(e => console.error(e)); });
+  [updatePolarStatusDisplay, updateWahooStatusDisplay, updateCorosStatusDisplay, updateSuuntoStatusDisplay, updateHuaweiStatusDisplay, updateGarminStatusDisplay, updateHealthConnectStatusDisplay].forEach(f => { Promise.resolve(f()).catch(e => console.error(e)); });
 }
 function openDevicesOverlay(){
   openOverlaySheetEl(document.getElementById('devices-overlay'));
   // Se puede abrir sin pasar por Perfil (desde Inicio): sin esto la fila de Huawei no aparecía y los estados quedaban sin actualizar.
   refreshDeviceRows();
-  // Los avisos de Strava (reconectar, sin sincronizar) viven dentro de su fila: si hay uno, esa fila se abre sola para que no pase desapercibido.
-  const note = document.getElementById('strava-sync-note');
-  if(note && note.style && note.style.display === 'block') openConnRow(note.closest ? note.closest('.conn-row') : null);
 }
 function closeDevicesOverlay(){ document.getElementById('devices-overlay').classList.remove('overlay-open'); }
 function openPersonalDataOverlay(){ openOverlaySheetEl(document.getElementById('personal-data-overlay')); }
@@ -13691,7 +13537,6 @@ function admFmtBytes(b){
 const ADMIN_HELP = {
   limits: [
     ['Qué es', 'Qué tan cerca estás de los topes de los servicios que usa la app. Verde: hasta 70 %. Naranja: 70 a 90 %. Rojo: más de 90 %.'],
-    ['Strava', 'Cuántas personas conectaron Strava contra el cupo de atletas que tiene tu app en Strava. Si se llena, nadie más puede conectarse. Se ajusta con STRAVA_ATHLETE_LIMIT.'],
     ['Base de datos', 'Tamaño real de la base de Supabase contra el máximo del plan (500 MB en el gratis). Se ajusta con SUPABASE_DB_LIMIT_MB.'],
     ['Usuarios activos', 'Personas que iniciaron sesión en los últimos 30 días contra los usuarios activos por mes que incluye tu plan de Supabase (50.000 en el gratis). Se ajusta con SUPABASE_MAU_LIMIT.'],
     ['Zonda (IA)', 'La persona que más usó el chat hoy contra el límite diario por persona (CHAT_DAILY_LIMIT). Si alguien llega al tope, deja de poder escribirle a Zonda hasta mañana.'],
@@ -13702,7 +13547,7 @@ const ADMIN_HELP = {
     ['Confirmaron el mail', 'Abrieron el link de confirmación. Si hay muchas sin confirmar, puede haber un problema con el mail o con el registro.'],
     ['Completaron el onboarding', 'Terminaron las preguntas iniciales y llegaron a la app. Es donde más gente suele abandonar.'],
     ['Tienen una carrera', 'Tienen al menos una carrera guardada, propia o traída de un reloj.'],
-    ['Conectaron un reloj', 'Tienen al menos un reloj o app de Strava, Suunto, Wahoo, Polar o COROS.']
+    ['Conectaron un reloj', 'Tienen al menos un reloj o app de Suunto, Wahoo, Polar o COROS.']
   ],
   accounts: [
     ['Registradas', 'Total de cuentas creadas.'],
@@ -13720,7 +13565,6 @@ const ADMIN_HELP = {
   watches: [
     ['Barras por reloj', 'Cuentas con ese reloj conectado y el porcentaje sobre todas las cuentas registradas.'],
     ['Con algún reloj', 'Cuentas con al menos un reloj, sin contar dos veces a quien tiene varios.'],
-    ['Con errores de sincronización', 'Cuentas de Strava cuya última sincronización falló. Si crece, hay un problema con la conexión.'],
     ['Health Connect', 'No se puede contar: esa conexión vive solo en el teléfono de cada persona.']
   ],
   push: [
@@ -13747,7 +13591,6 @@ const ADMIN_HELP = {
     ['Mapbox', 'Cargas de mapa y de imágenes por mes (los mapas del historial, del detalle y del video). El plan gratis incluye un cupo mensual; se mira en account.mapbox.com.'],
     ['Vercel', 'Invocaciones de funciones, ancho de banda y tareas programadas. Se mira en Vercel → Usage.'],
     ['Anthropic', 'Gasto de la API de IA que usa Zonda. Se mira en console.anthropic.com → Usage.'],
-    ['Strava (llamadas)', 'Strava limita las llamadas a su API por 15 minutos y por día. Se mira en strava.com/settings/api.'],
     ['Supabase (tráfico)', 'Ancho de banda mensual. Se mira en Supabase → Reports.']
   ]
 };
@@ -13765,7 +13608,7 @@ function toggleAdminHelp(btn){
   btn.classList.toggle('on', open);
 }
 function admLimitRow(l){
-  const name = { strava: 'Strava (atletas)', db: 'Base de datos', mau: 'Usuarios activos (30 d)', chat: 'Zonda: máximo por persona hoy', chat_global: 'Zonda: total de hoy (todas las cuentas)' }[l.key] || l.key;
+  const name = { db: 'Base de datos', mau: 'Usuarios activos (30 d)', chat: 'Zonda: máximo por persona hoy', chat_global: 'Zonda: total de hoy (todas las cuentas)' }[l.key] || l.key;
   const pct = Math.max(0, l.pct || 0);
   const tone = pct >= 90 ? 'hi' : (pct >= 70 ? 'mid' : 'ok');
   const unit = l.unit === 'MB' ? ' MB' : '';
@@ -13773,11 +13616,11 @@ function admLimitRow(l){
     + '<div class="track"><i style="width:' + Math.min(100, pct) + '%;"></i></div><div class="pct">' + pct + ' %' + (pct >= 90 ? ' · cerca del límite' : (pct >= 70 ? ' · atención' : '')) + '</div></div>';
 }
 function renderAdminStats(s){
-  const u = s.users || {}, a = s.app || {}, w = s.watches || {}, p = s.push || {}, f = s.funnel || {}, act = s.activity || {}, db = s.db || {}, chat = s.chat || {}, ns = s.notifications_sent || {}, se = s.sync_errors || {};
+  const u = s.users || {}, a = s.app || {}, w = s.watches || {}, p = s.push || {}, f = s.funnel || {}, act = s.activity || {}, db = s.db || {}, chat = s.chat || {}, ns = s.notifications_sent || {};
   const weeks = s.signups_by_week || [];
   const maxW = Math.max(1, ...weeks.map(x => x.n));
   const bars = weeks.map((x, i) => '<div class="b"><em>' + (x.n || '') + '</em><i style="height:' + Math.max(2, Math.round((x.n / maxW) * 56)) + 'px;"></i><span>' + (i % 3 === 0 ? escapeHtml(x.week.slice(8, 10) + '/' + x.week.slice(5, 7)) : '&nbsp;') + '</span></div>').join('');
-  const watchEntries = [['Strava', w.strava], ['Suunto', w.suunto], ['Wahoo', w.wahoo], ['Polar', w.polar], ['COROS', w.coros]].map(([k, n]) => [k, n || 0]).sort((x, y) => y[1] - x[1]);
+  const watchEntries = [['Suunto', w.suunto], ['Wahoo', w.wahoo], ['Polar', w.polar], ['COROS', w.coros]].map(([k, n]) => [k, n || 0]).sort((x, y) => y[1] - x[1]);
   const langs = Object.entries(s.languages || {}).sort((x, y) => y[1] - x[1]);
   const goals = Object.entries(s.goals || {}).sort((x, y) => y[1] - x[1]);
   const plats = Object.entries(p.by_platform || {}).sort((x, y) => y[1] - x[1]);
@@ -13796,7 +13639,7 @@ function renderAdminStats(s){
       + admStat(act.ran_7d, 'corrieron, 7 días') + admStat(act.ran_30d, 'corrieron, 30 días') + admStat(act.runs_7d, 'carreras, 7 días')
       + admStat(act.runs_30d, 'carreras, 30 días') + admStat(a.data_saved_7d, 'guardaron datos, 7 días') + admStat(a.total_runs, 'carreras en total') + '</div>')
     + admCard('watches', 'Relojes conectados', admBarRows(watchEntries, u.total)
-      + '<p class="adm-note">' + (w.users_with_any || 0) + ' cuentas con algún reloj · ' + (se.strava || 0) + ' con error de sincronización en Strava.</p>')
+      + '<p class="adm-note">' + (w.users_with_any || 0) + ' cuentas con algún reloj.</p>')
     + admCard('push', 'Notificaciones', '<div class="adm-grid">' + admStat(p.users, 'personas con push') + admStat(p.devices, 'dispositivos') + admStat(admPct(p.users || 0, u.total) + '%', 'de las cuentas') + '</div>'
       + (plats.length ? '<div style="margin-top:6px;">' + admBarRows(plats, 0) + '</div>' : '')
       + '<p class="adm-note">Resúmenes enviados: ' + (ns.last_7d || 0) + ' en 7 días · ' + (ns.last_30d || 0) + ' en 30 días.</p>')
@@ -13805,7 +13648,7 @@ function renderAdminStats(s){
       + (avg > 0 && db.size_bytes ? '<p class="adm-note">Con ' + (a.with_data || 0) + ' cuentas, cada 1.000 cuentas nuevas suman unos ' + admFmtBytes(avg * 1000) + ' de datos de usuario.</p>' : ''))
     + admCard('languages', 'Idiomas', langs.length ? admBarRows(langs, a.with_data) : '<p class="muted">Sin datos.</p>')
     + admCard('goals', 'Objetivos', goals.length ? admBarRows(goals, a.with_data) : '<p class="muted">Sin datos.</p>')
-    + admCard('external', 'Límites que hay que mirar a mano', '<p class="adm-note" style="margin-top:0;">Mapbox, Vercel, Anthropic, tráfico de Supabase y las llamadas a la API de Strava no se pueden medir desde acá. Toca la ⓘ para ver dónde mirar cada uno.</p>');
+    + admCard('external', 'Límites que hay que mirar a mano', '<p class="adm-note" style="margin-top:0;">Mapbox, Vercel, Anthropic y el tráfico de Supabase no se pueden medir desde acá. Toca la ⓘ para ver dónde mirar cada uno.</p>');
   // diagnóstico de COROS (solo admin): lee el formato de entrenamientos que publica COROS, para armar el envío de planes al reloj
   document.getElementById('admin-body').insertAdjacentHTML('beforeend', admCard('coros', 'COROS: formato de entrenamientos',
     '<p class="adm-note" style="margin-top:0;">Necesitas tener COROS conectado en Perfil → Conectividad (sirve cualquier cuenta de COROS). Toca el botón, copia el resultado y pégalo en el chat.</p>'
@@ -15023,10 +14866,10 @@ async function showView(v){
     if(devOv && devOv.classList && currentUserId){
       devOv.classList.add('conn-loading');
       const stopLoading = () => devOv.classList.remove('conn-loading');
-      Promise.allSettled([updateStravaStatusDisplay(), updatePolarStatusDisplay(), updateWahooStatusDisplay(), updateCorosStatusDisplay(), updateSuuntoStatusDisplay(), updateHuaweiStatusDisplay(), updateGarminStatusDisplay()]).then(stopLoading);
+      Promise.allSettled([updatePolarStatusDisplay(), updateWahooStatusDisplay(), updateCorosStatusDisplay(), updateSuuntoStatusDisplay(), updateHuaweiStatusDisplay(), updateGarminStatusDisplay()]).then(stopLoading);
       setTimeout(stopLoading, 8000);
     } else {
-      updateStravaStatusDisplay(); updatePolarStatusDisplay(); updateWahooStatusDisplay(); updateCorosStatusDisplay(); updateSuuntoStatusDisplay(); updateGarminStatusDisplay(); updateHuaweiStatusDisplay();
+      updatePolarStatusDisplay(); updateWahooStatusDisplay(); updateCorosStatusDisplay(); updateSuuntoStatusDisplay(); updateGarminStatusDisplay(); updateHuaweiStatusDisplay();
     }
     updateHealthConnectStatusDisplay();
   }
@@ -18157,7 +18000,7 @@ function refreshObConnectRows(){
     row.classList.toggle('on', on);
     row.disabled = on;
     const action = row.querySelector('.cw-action');
-    if(action) action.textContent = t(on ? 'perfil_strava_connected' : 'conn_connect');
+    if(action) action.textContent = t(on ? 'watch_connected' : 'conn_connect');
     if(on) any = true;
   });
   const btn = document.getElementById('cw-continue-btn');
@@ -18167,7 +18010,7 @@ async function obRefreshConnections(){
   try{
     invalidateServerConnections();
     const srv = await fetchServerConnections();
-    if(srv) ['strava','polar','wahoo','coros','suunto','garmin','huawei'].forEach(b => { if(typeof srv[b] === 'boolean') deviceConnections[b] = srv[b]; });
+    if(srv) ['polar','wahoo','coros','suunto','garmin','huawei'].forEach(b => { if(typeof srv[b] === 'boolean') deviceConnections[b] = srv[b]; });
   }catch(e){ /* sin red: se queda lo que había */ }
   refreshObConnectRows();
 }
@@ -18668,67 +18511,6 @@ function renderPaceCalcResults(){
       </div>
     </div>`;
 }
-// Antes, si la sincronización con Strava fallaba (token revocado, la API de Strava
-// caída, lo que sea) o simplemente dejaba de correr, no había NINGÚN aviso -- el cron
-// atrapaba el error en un catch y no quedaba registrado en ningún lado (ver el
-// comentario largo en set_strava_sync_status.sql). El corredor solo se enteraba el día
-// que notaba "che, no me aparecen las carreras de esta semana" -- para entonces ya
-// venía arrastrando el problema un tiempo. Este cartel usa app_state.data.stravaSync
-// (que ahora sí se guarda en cada intento, exitoso o no) para avisar apenas se detecta
-// -- ya sea un error puntual, o simplemente que hace demasiado que no se actualiza
-// (36 horas: de sobra para el cron de cada 15', así que si pasó tanto tiempo es señal
-// real de que algo viene fallando, no solo mala suerte de timing).
-// Devuelve null si no hay nada para avisar, o {severity, title, detail} -- 'error' si el
-// intento más reciente falló (detail trae el mensaje tal cual, mismo criterio que ya usa
-// syncTodayNow() al mostrarlo en un toast), 'stale' si hace 36+ horas que no hay una
-// sincronización EXITOSA (de sobra para el cron de cada 15', así que si pasó tanto tiempo
-// es señal real de que algo viene fallando, no solo mala suerte de timing). Se usa tanto
-// en el cartel de Historial (buildStravaSyncBanner) como en la nota corta de Perfil
-// (updateStravaStatusDisplay), para no repetir el mismo cálculo dos veces.
-function getStravaSyncIssue(){
-  // Sin Strava conectado (lo desconectó, o es la app de tienda, donde Strava no se ofrece) no hay nada que avisar: el estado viejo de la sincronización no cuenta.
-  if(isNativeApp() || (deviceConnectionsLoaded && !deviceConnections.strava)) return null;
-  const sync = state.stravaSync;
-  if(!sync) return null; // nunca se conectó Strava, o nunca corrió ningún intento todavía
-  // lastError es el texto crudo que devolvió Strava/el servidor (a veces un JSON entero): el corredor ve un mensaje claro, el detalle queda en Sentry
-  if(sync.lastError){
-    const raw = String(sync.lastError);
-    const detail = /403|forbidden|inactive/i.test(raw) ? t('hist_strava_unavailable') : t('hist_strava_generic_error');
-    return {severity:'error', title:t('hist_strava_sync_error_title'), detail};
-  }
-  if(sync.lastSuccessAt){
-    const hoursSince = (Date.now() - new Date(sync.lastSuccessAt).getTime()) / 3600000;
-    if(hoursSince >= 36){
-      const days = Math.floor(hoursSince/24);
-      const title = days>=1 ? t('hist_strava_stale_days', {days}) : t('hist_strava_stale_1day');
-      return {severity:'stale', title, detail:null};
-    }
-  }
-  return null;
-}
-// Antes, si la sincronización con Strava fallaba (token revocado, la API de Strava
-// caída, lo que sea) o simplemente dejaba de correr, no había NINGÚN aviso -- el cron
-// atrapaba el error en un catch y no quedaba registrado en ningún lado (ver el
-// comentario largo en set_strava_sync_status.sql). El corredor solo se enteraba el día
-// que notaba "che, no me aparecen las carreras de esta semana" -- para entonces ya
-// venía arrastrando el problema un tiempo. Este cartel avisa apenas se detecta.
-function buildStravaSyncBanner(){
-  const issue = getStravaSyncIssue();
-  if(!issue) return '';
-  const color = issue.severity==='error' ? 'var(--danger)' : 'var(--clay)';
-  const bg = issue.severity==='error' ? 'var(--danger-dim)' : 'var(--clay-dim)';
-  const detailHtml = issue.detail ? `<p class="muted" style="margin:4px 0 10px; font-size:13px;">${escapeHtml(issue.detail)}</p>` : '';
-  return `<div class="card" style="border-color:${color}; background:${bg};">
-    <div style="display:flex; align-items:flex-start; gap:10px;">
-      <span class="icon-sq" style="width:20px; height:20px; color:${color}; flex-shrink:0; margin-top:1px;">${ICONS.warn}</span>
-      <div style="min-width:0; flex:1;">
-        <p style="margin:0; font-size:14px; font-weight:700; color:${color};">${issue.title}</p>
-        ${detailHtml}
-        <button class="btn btn-outline btn-sm" style="margin-top:${issue.detail?'0':'10px'};" data-on-click="syncTodayNow()"><span class="icon-sq" style="width:14px; height:14px;">${ICONS.refresh}</span> ${t('plan_sync_button')}</button>
-      </div>
-    </div>
-  </div>`;
-}
 // state.runs queda en el orden en que se GUARDARON las carreras, no en el de su fecha: una carrera que se
 // importa tarde con fecha vieja (una sincronización que recupera historial, o una carga de varias semanas
 // atrás) queda al final del array. Todo lo que necesite "las más recientes" o mostrarlas de nueva a vieja
@@ -19060,7 +18842,6 @@ function renderHistory(){
   updateHeatmapButton();
   scheduleMapPreload();
   const el = document.getElementById('history-list');
-  const stravaSyncCard = buildStravaSyncBanner();
   const tr = computeTrends();
   const trTotals = trendTotals(trendRange);
   const daily = computeTrendSeries(trendRange);
@@ -19096,7 +18877,7 @@ function renderHistory(){
   { const hasRuns = !!(state.runs && state.runs.length);
     const s = document.getElementById('hist-search'); if(s) s.style.display = hasRuns ? '' : 'none';
     const fb = document.getElementById('hist-filters'); if(fb){ fb.style.display = hasRuns ? '' : 'none'; fb.innerHTML = hasRuns ? histFiltersHtml() : ''; } }
-  if(!state.runs || state.runs.length===0){ el.innerHTML = stravaSyncCard + trendsCard.replace(/<button class="hist-share-btn"[\s\S]*?<\/button>/, '') + `<div class="card empty-card"><div class="empty-track" aria-hidden="true"></div><h3 class="empty-title">${t('hist_empty_title')}</h3><p class="muted" style="margin:0 0 16px;">${t('hist_empty')}</p><button class="btn btn-primary" data-on-click="showView('correr')">${t('hist_empty_cta')}</button></div>`; animateHistTrendBars(); return; }
+  if(!state.runs || state.runs.length===0){ el.innerHTML = trendsCard.replace(/<button class="hist-share-btn"[\s\S]*?<\/button>/, '') + `<div class="card empty-card"><div class="empty-track" aria-hidden="true"></div><h3 class="empty-title">${t('hist_empty_title')}</h3><p class="muted" style="margin:0 0 16px;">${t('hist_empty')}</p><button class="btn btn-primary" data-on-click="showView('correr')">${t('hist_empty_cta')}</button></div>`; animateHistTrendBars(); return; }
   // Buscador simple + encabezados de mes -- con varios meses de historial cargado, una
   // lista plana se vuelve incómoda de recorrer. El buscador filtra por lo que se ve en
   // cada tarjeta (fecha, zapatilla, "manual"/Strava); los encabezados de mes se insertan
@@ -19114,7 +18895,7 @@ function renderHistory(){
     return haystack.includes(query);
   });
   if((query || anyFilter) && !filteredRuns.length){
-    el.innerHTML = stravaSyncCard + trendsCard + `<div class="card" style="text-align:center; padding:28px 18px;">${emptyZondaHtml()}<p class="muted" style="margin:0;">${t('hist_search_empty')}</p></div>`;
+    el.innerHTML = trendsCard + `<div class="card" style="text-align:center; padding:28px 18px;">${emptyZondaHtml()}<p class="muted" style="margin:0;">${t('hist_search_empty')}</p></div>`;
     animateHistTrendBars();
     return;
   }
@@ -19151,7 +18932,7 @@ function renderHistory(){
       </div>
     </div>`;
   });
-  el.innerHTML = stravaSyncCard + trendsCard + histRows.join('');
+  el.innerHTML = trendsCard + histRows.join('');
   countUpOnChange(el);   // los totales de Tendencias cuentan hacia arriba solo cuando cambian
   // Los mini-mapas de esta lista son <img> con loading="lazy" (ver buildHistMapStaticUrl()
   // más arriba) -- ya no hace falta crear/destruir mapas de Leaflet acá ni un
@@ -23458,11 +23239,10 @@ function cancelChatRequest(){
   if(chatAbortController){ chatAbortController.abort(); }
 }
 // El texto de instrucciones de Zonda (ctx: lo que devuelve buildContext()). Función aparte para que sendChat y las pruebas con el modelo real (evals/) usen EXACTAMENTE el mismo texto.
-// Lo que Zonda sabe de los relojes, por si le preguntan (según la plataforma: Strava está oculto en las apps de tienda y Health Connect solo existe en Android).
+// Lo que Zonda sabe de los relojes, por si le preguntan (según la plataforma: Health Connect solo existe en Android).
 function coachWatchInfo(){
   const platform = window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'web';
   const receiveOnly = ['Polar'];
-  if(platform === 'web') receiveOnly.push('Strava');
   if(platform === 'android') receiveOnly.push('Health Connect (Samsung, Xiaomi, Amazfit y otras marcas: activar en la app del reloj la opción de compartir con Health Connect)');
   return `Relojes (úsalo solo si te preguntan por conectar un reloj o por los entrenamientos en el reloj). Todos se conectan desde ${t('nav_profile')} → ${t('perfil_devices_title')}, tocando la marca y después el botón de conectar, y autorizando con la cuenta de esa marca; para desconectar, el mismo lugar. Las carreras llegan solas, a veces tardan hasta 15 minutos.
 - Envían los entrenamientos del plan al reloj automáticamente (no hay que enviar nada a mano; basta con sincronizar el reloj con la app de su marca): Garmin, COROS, Suunto y Wahoo. El día de la sesión: en Garmin y COROS se elige Correr y se acepta el entrenamiento de hoy; en Suunto se elige Correr y la guía «Zancada» (SuuntoPlus); en Wahoo, los entrenamientos planificados.

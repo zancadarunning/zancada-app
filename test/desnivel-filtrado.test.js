@@ -35,8 +35,8 @@ test('mismo resultado que el cálculo de las carreras grabadas en la app, y entr
   assert.deepEqual(elevationGainLoss([null, 'x', NaN, 10, 10]), { gain: 0, loss: 0 });
 });
 
-test('Strava y los archivos FIT usan ese filtro para los totales y para cada parcial', () => {
-  for (const f of ['api/_lib/strava-activity-helpers.js', 'api/_lib/fit-activity-helpers.js']) {
+test('Los archivos FIT usan ese filtro para los totales y para cada parcial', () => {
+  for (const f of ['api/_lib/fit-activity-helpers.js']) {
     const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     assert.ok(src.includes("require('./elevation')"), f + ' importa el filtro');
     assert.ok(src.includes('elevationGainLoss(altArr.slice(fromIdx, toIdx + 1))'), f + ' filtra cada parcial');

@@ -8,7 +8,7 @@
 const { keyIsValid } = require('./token-crypto');
 
 // Solo las que seguro están cargadas en producción (si se agrega una que todavía no existe, saltaría una alarma falsa).
-const ESSENTIAL = ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'CRON_SECRET', 'STRAVA_STATE_SECRET', 'STRAVA_WEBHOOK_SECRET'];
+const ESSENTIAL = ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'CRON_SECRET'];
 const ALERT_EVERY_MS = 12 * 60 * 60 * 1000;
 
 function missingConfig(env) {

@@ -9,7 +9,7 @@ const verifyUser = require('./_lib/verify-user');
 const { applyCors, isPreflight } = require('./_lib/cors');
 const { withSentry, reportError } = require('./_lib/sentry');
 
-const TABLES = { strava: 'strava_connections', polar: 'polar_connections', wahoo: 'wahoo_connections', coros: 'coros_connections', huawei: 'huawei_connections', suunto: 'suunto_connections', garmin: 'garmin_connections' };
+const TABLES = { polar: 'polar_connections', wahoo: 'wahoo_connections', coros: 'coros_connections', huawei: 'huawei_connections', suunto: 'suunto_connections', garmin: 'garmin_connections' };
 
 // COROS y Wahoo se renuevan solos cada 15 minutos (coros-sync / wahoo-sync): un token vencido hace más de un día significa que la marca
 // rechaza la renovación y hay que volver a conectar. Las demás marcas solo renuevan cuando se usan, así que su fecha no dice nada.

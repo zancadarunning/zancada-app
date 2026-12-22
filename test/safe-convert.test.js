@@ -1,4 +1,4 @@
-// Una actividad con datos rotos de Strava/Polar/Wahoo/Suunto/COROS se salta en vez de cortar la sincronización de la persona (y volver a cortarla en cada pasada del cron).
+// Una actividad con datos rotos de Polar/Wahoo/Suunto/COROS se salta en vez de cortar la sincronización de la persona (y volver a cortarla en cada pasada del cron).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -9,7 +9,6 @@ const suunto = require('../api/_lib/suunto-activity-helpers');
 const wahoo = require('../api/_lib/wahoo-activity-helpers');
 const polar = require('../api/_lib/polar-activity-helpers');
 const coros = require('../api/_lib/coros-activity-helpers');
-const strava = require('../api/_lib/strava-activity-helpers');
 
 const quiet = async fn => { const e = console.error; console.error = () => {}; try { return await fn(); } finally { console.error = e; } };
 
@@ -26,8 +25,7 @@ test('con una fecha de inicio absurda cada conversor tira (por eso hace falta la
     ['suunto', () => suunto.workoutToRun({ workoutKey: 'k', startTime: 1e30, totalTime: 100, totalDistance: 1000 }), 'sync'],
     ['wahoo', () => wahoo.workoutToRun({ id: 1, starts: 'abc', workout_summary: { distance_accum: 1000, duration_active_accum: 600 } }, null), 'async'],
     ['polar', () => polar.exerciseToRun({ id: 'x', start_time: 'abc', distance: 1000, duration: 'PT10M' }, null), 'async'],
-    ['coros', () => coros.activityToRun({ labelId: 'a', dateStr: 'abc', startTimestamp: 1790000000, distance: 1000 }), 'sync'],
-    ['strava', () => strava.activityToRun({ id: 1, start_date: 'abc', start_date_local: 'abc', distance: 1000, moving_time: 600, type: 'Run' }, null), 'async']
+    ['coros', () => coros.activityToRun({ labelId: 'a', dateStr: 'abc', startTimestamp: 1790000000, distance: 1000 }), 'sync']
   ];
   for (const [name, fn] of cases) {
     let threw = false;
@@ -42,7 +40,6 @@ test('todos los puntos donde se convierte una actividad de proveedor usan la gua
   const sites = {
     'coros-auth.js': 'activityToRun', 'coros-sync-now.js': 'activityToRun', 'coros-sync.js': 'activityToRun',
     'polar-auth.js': 'exerciseToRun', 'polar-sync-now.js': 'exerciseToRun', 'polar-sync.js': 'exerciseToRun',
-    'strava-auth.js': 'activityToRun', 'strava-sync-now.js': 'activityToRun', 'sync-strava.js': 'activityToRun',
     'suunto-sync-now.js': 'workoutToRun', 'suunto-sync.js': 'workoutToRun',
     'wahoo-auth.js': 'workoutToRun', 'wahoo-sync-now.js': 'workoutToRun', 'wahoo-sync.js': 'workoutToRun'
   };

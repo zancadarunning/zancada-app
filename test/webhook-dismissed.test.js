@@ -1,4 +1,4 @@
-// Auditoría 2026-11-03, ronda 2: las carreras que la persona borró a mano no vuelven por los webhooks (Strava, Garmin, Suunto), igual que ya no vuelven por los crons.
+// Auditoría 2026-11-03, ronda 2: las carreras que la persona borró a mano no vuelven por los webhooks (Garmin, Suunto), igual que ya no vuelven por los crons.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -36,9 +36,8 @@ test('si no hay descartadas, o la lectura falla, no se filtra nada (como antes)'
   assert.deepEqual(await withoutDismissed('https://x.test', {}, 'u1', 'strava', 'stravaId', []), []);
 });
 
-test('los tres webhooks filtran por las descartadas antes de guardar', () => {
-  const s = read('api/strava-webhook.js'), g = read('api/garmin-webhook.js'), u = read('api/suunto-webhook.js');
-  assert.ok(s.includes("withoutDismissed(base, headers, conn.user_id, 'strava', 'stravaId', [newRun])"));
+test('los webhooks filtran por las descartadas antes de guardar', () => {
+  const g = read('api/garmin-webhook.js'), u = read('api/suunto-webhook.js');
   assert.ok(u.includes("withoutDismissed(base, headers, c.user_id, 'suunto', 'suuntoId', [run])"));
   assert.equal((g.match(/withoutDismissed\(base, headers, row\.user_id, 'garmin', 'garminId', \[run\]\)/g) || []).length, 3, 'los tres caminos de Garmin (actividad, corregida a mano y detalle)');
   assert.ok(!/mergeGarminRuns\(base, headers, row\.user_id, \[run\]/.test(g), 'ningún merge de Garmin recibe la carrera sin filtrar');

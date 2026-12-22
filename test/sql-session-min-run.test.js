@@ -1,5 +1,5 @@
 // Las carreras que llegan de relojes se vinculan con el plan en la base (sql/merge_*_runs.sql). Mismo mínimo que el cliente (ver
-// test/session-min-run.test.js): la función de la base tiene que existir, tener la misma regla y estar llamada por los cinco merges.
+// test/session-min-run.test.js): la función de la base tiene que existir, tener la misma regla y estar llamada por los merges.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -8,7 +8,7 @@ const path = require('node:path');
 const sql = f => fs.readFileSync(path.join(__dirname, '..', 'sql', f), 'utf8');
 
 test('los cinco merge_*_runs.sql solo marcan el día como hecho si la carrera pasa run_counts_for_session', () => {
-  for (const b of ['strava', 'polar', 'wahoo', 'coros', 'suunto']) {
+  for (const b of ['polar', 'wahoo', 'coros', 'suunto']) {
     const s = sql(`merge_${b}_runs.sql`);
     assert.match(s, /AND public\.run_counts_for_session\(v_plan -> v_day_idx, v_run_clean\)/, b);
     assert.ok(s.indexOf('run_counts_for_session') < s.indexOf("'linkedRunId'"), b + ': el chequeo va antes de vincular');

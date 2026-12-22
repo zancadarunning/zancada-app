@@ -1,9 +1,9 @@
 // api/_lib/usage-limits.js
 //
 // Límites de uso a vigilar (los muestra el panel de administración, api/admin-stats.js, y los usa el aviso diario por correo,
-// api/usage-alert.js). Los valores por defecto son los del plan GRATIS de cada servicio y del cupo que tiene hoy la app en Strava; se
+// api/usage-alert.js). Los valores por defecto son los del plan GRATIS de cada servicio ; se
 // ajustan con variables de entorno cuando se cambia de plan (ver docs/limites-y-costos.md, que lista cada servicio con su fuente):
-//   STRAVA_ATHLETE_LIMIT (10), SUPABASE_DB_LIMIT_MB (500), SUPABASE_MAU_LIMIT (50000), CHAT_DAILY_LIMIT (60, el mismo de chat.js),
+//   SUPABASE_DB_LIMIT_MB (500), SUPABASE_MAU_LIMIT (50000), CHAT_DAILY_LIMIT (60, el mismo de chat.js),
 //   CHAT_GLOBAL_DAILY_LIMIT (2000), RESEND_DAILY_LIMIT (100), SUPABASE_AUTH_EMAILS_HOUR (30)
 //
 // Lo que NO se puede medir desde adentro (hay que mirarlo en el panel de cada servicio, con sus propias alertas): el tráfico de salida
@@ -16,7 +16,6 @@ function buildLimits(s) {
   const u = s.users || {}, w = s.watches || {}, db = s.db || {}, chat = s.chat || {};
   const chatLimit = num(process.env.CHAT_DAILY_LIMIT, 60);
   return [
-    { key: 'strava', used: w.strava || 0, limit: num(process.env.STRAVA_ATHLETE_LIMIT, 10), unit: 'atletas' },
     { key: 'db', used: Math.round((db.size_bytes || 0) / MB), limit: num(process.env.SUPABASE_DB_LIMIT_MB, 500), unit: 'MB' },
     { key: 'mau', used: u.signed_in_30d || 0, limit: num(process.env.SUPABASE_MAU_LIMIT, 50000), unit: 'personas' },
     { key: 'chat', used: chat.max_user_today || 0, limit: chatLimit, unit: 'mensajes' },
@@ -38,7 +37,6 @@ function alertLevel(pct) {
 }
 
 const NAMES = {
-  strava: 'Strava (atletas conectados)',
   db: 'Supabase: tamaño de la base de datos',
   mau: 'Supabase: personas activas por mes',
   chat: 'Zonda: mensajes de la persona que más escribió hoy',
@@ -47,7 +45,6 @@ const NAMES = {
   resend_day: 'Resend: correos enviados en las últimas 24 horas'
 };
 const ADVICE = {
-  strava: 'Strava tiene un tope de atletas por aplicación (y Zancada va a sacar Strava de las apps de las tiendas).',
   db: 'Pasar Supabase al plan Pro (más espacio, copias diarias).',
   mau: 'Pasar Supabase al plan Pro.',
   chat: 'Una persona está usando mucho a Zonda: revisar que no sea abuso.',

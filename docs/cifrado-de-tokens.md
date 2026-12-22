@@ -1,6 +1,6 @@
 # Cifrado de los tokens de relojes en la base
 
-Los tokens de acceso de Strava, Suunto, Wahoo, Polar y COROS se guardan **cifrados** (AES-256-GCM) en las tablas `*_connections`. La clave vive solo en Vercel (`TOKEN_ENCRYPTION_KEY`), nunca en la base ni en el repositorio. Si se filtrara un volcado de la base, los tokens serían ilegibles sin esa clave.
+Los tokens de acceso de Suunto, Wahoo, Polar y COROS se guardan **cifrados** (AES-256-GCM) en las tablas `*_connections`. La clave vive solo en Vercel (`TOKEN_ENCRYPTION_KEY`), nunca en la base ni en el repositorio. Si se filtrara un volcado de la base, los tokens serían ilegibles sin esa clave.
 
 Código: `api/_lib/token-crypto.js` (`encToken` al guardar, `decToken` al usar). Una prueba (`test/token-crypto.test.js`) falla si algún lugar del servidor lee o guarda un token sin pasar por ellos.
 
@@ -14,7 +14,7 @@ Código: `api/_lib/token-crypto.js` (`encToken` al guardar, `decToken` al usar).
 4. **Cifrar los que ya estaban**: en un archivo `.env` en la raíz del repositorio (no se sube a git) poner `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` y `TOKEN_ENCRYPTION_KEY`, y correr
    `node scripts/encrypt-existing-tokens.js --dry-run` (solo cuenta) y después `node scripts/encrypt-existing-tokens.js`.
    Al terminar, borrar el `.env`.
-5. **Comprobar** que las sincronizaciones siguen andando: en Strava/Suunto/Wahoo/Polar/COROS, el botón "Sincronizar ahora" y el aviso de errores de Sentry.
+5. **Comprobar** que las sincronizaciones siguen andando: en Suunto/Wahoo/Polar/COROS, el botón "Sincronizar ahora" y el aviso de errores de Sentry.
 
 **Nunca** correr el paso 4 antes de que el paso 3 esté desplegado con la clave: el código viejo no sabe leer tokens cifrados.
 

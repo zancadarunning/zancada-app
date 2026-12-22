@@ -18,10 +18,9 @@ test('Zonda distingue envío automático, manual y sin envío', () => {
 });
 
 test('las conexiones sin envío dependen de la plataforma', () => {
-  assert.match(receiveOnly(info('web')), /Strava/);
-  assert.doesNotMatch(info('ios'), /Strava|Health Connect/);
+  for (const p of ['web', 'ios', 'android']) assert.doesNotMatch(info(p), /Strava/);
+  assert.doesNotMatch(info('ios'), /Health Connect/);
   assert.match(receiveOnly(info('android')), /Health Connect/);
-  assert.doesNotMatch(info('android'), /Strava/);
 });
 
 test('el prompt del coach incluye los relojes', () => {

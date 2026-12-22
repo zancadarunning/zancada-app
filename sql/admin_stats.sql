@@ -128,20 +128,14 @@ BEGIN
       'last_7d',  (SELECT count(*) FROM public.sent_notifications WHERE sent_at > now() - interval '7 days'),
       'last_30d', (SELECT count(*) FROM public.sent_notifications WHERE sent_at > now() - interval '30 days')
     ),
-    'sync_errors', jsonb_build_object(
-      'strava', (SELECT count(*) FROM public.app_state a JOIN public.strava_connections c ON c.user_id = a.user_id
-                  WHERE a.data->'stravaSync'->>'lastError' IS NOT NULL)
-    ),
     'watches', jsonb_build_object(
-      'strava', (SELECT count(*) FROM public.strava_connections),
       'suunto', (SELECT count(*) FROM public.suunto_connections),
       'wahoo',  (SELECT count(*) FROM public.wahoo_connections),
       'polar',  (SELECT count(*) FROM public.polar_connections),
       'coros',  (SELECT count(*) FROM public.coros_connections),
       'users_with_any', (
         SELECT count(*) FROM (
-          SELECT user_id FROM public.strava_connections
-          UNION SELECT user_id FROM public.suunto_connections
+          SELECT user_id FROM public.suunto_connections
           UNION SELECT user_id FROM public.wahoo_connections
           UNION SELECT user_id FROM public.polar_connections
           UNION SELECT user_id FROM public.coros_connections

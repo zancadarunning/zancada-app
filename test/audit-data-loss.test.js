@@ -99,7 +99,7 @@ test('el backend no vuelve a traer lo que la persona borró: knownRunIds suma la
   const polar = knownRunIds(data, 'polarId', 'polar');
   assert.ok(polar.has('abc'));
   assert.equal(knownRunIds(null, 'stravaId', 'strava').size, 0);
-  for (const f of ['coros-auth', 'coros-sync-now', 'coros-sync', 'polar-auth', 'polar-sync-now', 'polar-sync', 'strava-auth', 'strava-sync-now', 'sync-strava', 'suunto-sync-now', 'suunto-sync', 'wahoo-auth', 'wahoo-sync-now', 'wahoo-sync']) {
+  for (const f of ['coros-auth', 'coros-sync-now', 'coros-sync', 'polar-auth', 'polar-sync-now', 'polar-sync', 'suunto-sync-now', 'suunto-sync', 'wahoo-auth', 'wahoo-sync-now', 'wahoo-sync']) {
     const src = fs.readFileSync(path.join(__dirname, '..', 'api', f + '.js'), 'utf8');
     assert.ok(src.includes('knownRunIds('), f + ' usa knownRunIds');
     assert.ok(!/new Set\(\(stateRows\[0\]\.data && stateRows\[0\]\.data\.runs \|\| \[\]\)/.test(src), f + ' no arma knownIds a mano');

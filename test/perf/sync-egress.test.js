@@ -69,9 +69,7 @@ async function runCron(which, probeAnswer) {
   global.fetch = async (url, opts) => {
     url = String(url);
     const json = body => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) });
-    if (url.includes('/rest/v1/strava_connections')) return json([{ user_id: 'u1', access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600 }]);
     if (url.includes('/rest/v1/polar_connections')) return json([{ user_id: 'u1', access_token: 't' }]);
-    if (url.includes('strava.com/api/v3/athlete/activities')) return json([{ id: 111, sport_type: 'Run' }]);
     if (url.includes('polaraccesslink.com/v3/exercises')) return json({ exercises: [{ id: 'ex1', sport: 'RUNNING' }] });
     if (url.includes('/rest/v1/rpc/sync_probe')) {
       calls.probes++;
@@ -81,14 +79,14 @@ async function runCron(which, probeAnswer) {
     return json({});
   };
   try {
-    const handler = require(which === 'strava' ? '../../api/sync-strava' : '../../api/polar-sync');
+    const handler = require('../../api/polar-sync');
     const res = fakeRes();
     await handler({ headers: { authorization: 'Bearer test-secret' }, url: '/', method: 'GET' }, res);
     return { calls, body: res.body };
   } finally { global.fetch = realFetch; }
 }
 
-for (const which of ['strava', 'polar']) {
+for (const which of ['polar']) {
   test(`${which}: sin nada nuevo ni pendientes no baja el estado completo (0 lecturas, antes 2)`, async () => {
     const { calls, body } = await runCron(which, { exists: true, unknown: [], pending: false });
     assert.equal(body.synced, 1);

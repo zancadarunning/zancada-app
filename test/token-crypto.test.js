@@ -99,46 +99,6 @@ test('el servidor siempre descifra al leer y cifra al guardar los tokens de las 
 // ---- de punta a punta con el cron de Strava ----
 function fakeRes() { const r = { code: 200, body: null, headersSent: false }; r.status = c => { r.code = c; return r; }; r.json = b => { r.body = b; r.headersSent = true; return r; }; r.setHeader = () => {}; r.send = r.json; return r; }
 
-async function runStravaCron({ expiresAt }) {
-  setKeys(KEY_A);
-  process.env.CRON_SECRET = 'test-secret'; process.env.SUPABASE_URL = 'https://x.test'; process.env.SUPABASE_SERVICE_KEY = 'k';
-  process.env.STRAVA_CLIENT_ID = '1'; process.env.STRAVA_CLIENT_SECRET = 's';
-  const seen = { activitiesAuth: null, refreshBody: null, patchBody: null };
-  const realFetch = global.fetch;
-  const conn = { user_id: 'u1', access_token: encToken('ACCESS-EN-CLARO'), refresh_token: encToken('REFRESH-EN-CLARO'), expires_at: expiresAt };
-  global.fetch = async (url, opts) => {
-    url = String(url);
-    const json = body => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) });
-    if (url.includes('/rest/v1/strava_connections') && (!opts || !opts.method || opts.method === 'GET')) return json([conn]);
-    if (url.includes('/rest/v1/strava_connections') && opts && opts.method === 'PATCH') { seen.patchBody = JSON.parse(opts.body); return json({}); }
-    if (url.includes('strava.com/oauth/token')) { seen.refreshBody = JSON.parse(opts.body); return json({ access_token: 'NUEVO-ACCESS', refresh_token: 'NUEVO-REFRESH', expires_at: 9999999999 }); }
-    if (url.includes('strava.com/api/v3/athlete/activities')) { seen.activitiesAuth = opts.headers.Authorization; return json([]); }
-    return json({});
-  };
-  try {
-    const handler = require('../api/sync-strava');
-    const res = fakeRes();
-    await handler({ headers: { authorization: 'Bearer test-secret' }, url: '/', method: 'GET' }, res);
-    return { seen, body: res.body };
-  } finally { global.fetch = realFetch; }
-}
-
-test('cron de Strava con tokens cifrados en la base: usa el token en claro contra Strava', async () => {
-  const { seen, body } = await runStravaCron({ expiresAt: Math.floor(Date.now() / 1000) + 3600 });
-  assert.equal(body.synced, 1);
-  assert.equal(seen.activitiesAuth, 'Bearer ACCESS-EN-CLARO');
-});
-
-test('cron de Strava con el token vencido: renueva con el refresh en claro y guarda los tokens nuevos cifrados', async () => {
-  const { seen, body } = await runStravaCron({ expiresAt: 1 });
-  assert.equal(body.synced, 1);
-  assert.equal(seen.refreshBody.refresh_token, 'REFRESH-EN-CLARO');
-  assert.ok(isEncrypted(seen.patchBody.access_token) && isEncrypted(seen.patchBody.refresh_token), 'lo que se guarda va cifrado');
-  assert.equal(decToken(seen.patchBody.access_token), 'NUEVO-ACCESS');
-  assert.equal(decToken(seen.patchBody.refresh_token), 'NUEVO-REFRESH');
-  assert.equal(seen.activitiesAuth, 'Bearer NUEVO-ACCESS');
-});
-
 test('keyIsValid: solo una clave de 32 bytes en base64 sirve (el script de migración se niega a seguir con otra)', () => {
   const { keyIsValid } = require('../api/_lib/token-crypto');
   setKeys(KEY_A); assert.equal(keyIsValid(), true);

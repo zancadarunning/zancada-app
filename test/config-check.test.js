@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const cc = require('../api/_lib/config-check');
 
 const GOOD = {
-  SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'k', CRON_SECRET: 'c', STRAVA_STATE_SECRET: 's', STRAVA_WEBHOOK_SECRET: 'w'
+  SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'k', CRON_SECRET: 'c'
 };
 function withEnv(env, fn) {
   const saved = {};
@@ -31,14 +31,14 @@ test('avisa una sola vez por ventana de 12 horas y solo con NOMBRES (nunca valor
   cc.resetAlertThrottle();
   const calls = [];
   const report = (msg, ctx) => { calls.push({ msg, ctx }); };
-  await withEnv({ ...GOOD, STRAVA_STATE_SECRET: '', TOKEN_ENCRYPTION_KEY: KEY }, async () => {
+  await withEnv({ ...GOOD, CRON_SECRET: '', TOKEN_ENCRYPTION_KEY: KEY }, async () => {
     const T0 = 1800000000000;   // una fecha real (Date.now() es del orden de 1.7e12)
     await cc.alertIfMisconfigured(report, T0);
     await cc.alertIfMisconfigured(report, T0 + 60 * 60 * 1000);          // 1 hora después: no repite
     await cc.alertIfMisconfigured(report, T0 + 13 * 60 * 60 * 1000);     // 13 horas después: vuelve a avisar
   });
   assert.equal(calls.length, 2);
-  assert.match(calls[0].msg, /STRAVA_STATE_SECRET/);
+  assert.match(calls[0].msg, /CRON_SECRET/);
   assert.ok(!JSON.stringify(calls).includes(GOOD.SUPABASE_SERVICE_KEY + KEY), 'no debe filtrar valores');
   assert.ok(!JSON.stringify(calls).includes(KEY));
 });

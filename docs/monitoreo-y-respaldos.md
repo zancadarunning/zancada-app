@@ -29,7 +29,7 @@ Ya existe la regla "Zancada: problemas nuevos". Falta una para los avisos de seg
 3. Acción: enviar correo a vos. Nombre: "Zancada: avisos de seguridad".
 4. Guardar.
 
-Los avisos de seguridad salen con el mensaje "Intento de acceso…", "Webhook de … forjado", "Chat: se alcanzó el tope global…", "Verificación GET del webhook de Strava rechazada".
+Los avisos de seguridad salen con el mensaje "Intento de acceso…", "Webhook de … forjado", "Chat: se alcanzó el tope global…".
 
 ## 3. Aviso si el servidor se cae
 

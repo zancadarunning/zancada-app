@@ -19,9 +19,8 @@ test('el nivel de alerta sube a 70, 90 y 100 % y vuelve a 0 por debajo del 70 %'
 });
 
 test('los límites salen de las estadísticas y se ajustan con variables de entorno (plan gratis por defecto)', () => {
-  const stats = { users: { signed_in_30d: 40000, new_7d: 700 }, watches: { strava: 9 }, db: { size_bytes: 400 * 1024 * 1024 }, chat: { max_user_today: 30, global_today: 1500 } };
+  const stats = { users: { signed_in_30d: 40000, new_7d: 700 }, db: { size_bytes: 400 * 1024 * 1024 }, chat: { max_user_today: 30, global_today: 1500 } };
   const l = Object.fromEntries(buildLimits(stats).map(x => [x.key, x]));
-  assert.equal(l.strava.pct, 90);
   assert.equal(l.db.used, 400); assert.equal(l.db.pct, 80);
   assert.equal(l.mau.pct, 80);
   assert.equal(l.chat.pct, 50);
@@ -33,12 +32,12 @@ test('los límites salen de las estadísticas y se ajustan con variables de ento
 });
 
 test('el correo de aviso nombra los límites que cambiaron y dice qué no se puede medir desde la app', () => {
-  const all = buildLimits({ users: { signed_in_30d: 10, new_7d: 0 }, watches: { strava: 9 }, db: { size_bytes: 0 }, chat: {} });
+  const all = buildLimits({ users: { signed_in_30d: 10, new_7d: 0 }, db: { size_bytes: 450 * 1024 * 1024 }, chat: {} });
   const changed = all.filter(l => alertLevel(l.pct) > 0).map(l => Object.assign({}, l, { level: alertLevel(l.pct) }));
   assert.equal(changed.length, 1);
   const mail = buildAlertEmail(changed, all);
   assert.match(mail.subject, /por llegar al tope/);
-  assert.match(mail.text, /Strava/);
+  assert.match(mail.text, /Supabase: tamaño de la base/);
   assert.match(mail.text, /tráfico de salida de Supabase/);
   assert.doesNotMatch(mail.text, /re_[A-Za-z0-9]/, 'sin claves');
 });

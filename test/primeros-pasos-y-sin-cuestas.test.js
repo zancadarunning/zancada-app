@@ -291,8 +291,8 @@ test('diseño: editar/eliminar en el menú del detalle, descansos compactos en e
 
 test('historial vacío: sin buscador, pero Tendencias siempre visible (sin el botón Compartir) y la invitación a salir a correr', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-  assert.ok(js.includes('stravaSyncCard + trendsCard.replace(/<button class="hist-share-btn"'));
-  assert.ok(js.includes("el.innerHTML = stravaSyncCard + trendsCard + histRows.join('');"), 'Tendencias arriba del todo');
+  assert.ok(js.includes('trendsCard.replace(/<button class="hist-share-btn"'));
+  assert.ok(js.includes("el.innerHTML = trendsCard + histRows.join('');"), 'Tendencias arriba del todo');
   assert.ok(js.includes('renderPerfilProgressCards') && !js.includes('const histCards'), 'Progreso y Forma física pasaron a Perfil');
   assert.ok(js.includes("if(s) s.style.display = hasRuns ? '' : 'none';"));   // el buscador y los filtros rápidos se esconden juntos si no hay carreras
 });

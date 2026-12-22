@@ -36,7 +36,6 @@ const { checkSyncCooldown } = require('./_lib/sync-cooldown');
 const { ensureFreshGarminToken, deleteGarminRegistration } = require('./_lib/garmin-activity-helpers');
 const { removeAllGarminWorkouts } = require('./_lib/garmin-plan-sync');
 const { withinDailyCap } = require('./_lib/daily-cap');
-const { revokeStravaAccess } = require('./_lib/strava-revoke');
 
 const { withSentry, reportError } = require('./_lib/sentry');
 
@@ -98,10 +97,6 @@ module.exports = withSentry(async (req, res) => {
       return (Array.isArray(rows) && rows[0]) || null;
     }
 
-    try {
-      const conn = await readConnection('strava_connections', 'access_token,refresh_token,expires_at');
-      await revokeStravaAccess(conn);
-    } catch (e) { console.error('delete-account: strava revoke failed', e); await reportError(e, { endpoint: 'delete-account', step: 'strava-revoke' }).catch(() => {}); }
 
     try {
       const conn = await readConnection('polar_connections', 'access_token,polar_user_id');
@@ -234,7 +229,7 @@ module.exports = withSentry(async (req, res) => {
     // abajo por las dudas.
     // push_subscriptions y strava_connections tienen su user_id apuntando a auth.users SIN "ON DELETE CASCADE" (ver sql/cascade_user_foreign_keys.sql):
     // mientras tengan una fila, la base NO deja borrar el usuario y el borrado de la cuenta fallaba con 500 para casi todo el mundo (notificaciones
-    // activadas o Strava conectado). Se vacían ANTES; no se pierde nada que importe, el permiso de Strava ya se revocó arriba y las notificaciones se
+    // activadas o Strava conectado). Se vacían ANTES; no se pierde nada que importe, la tabla strava_connections quedó sin uso (la integración se quitó el 2026-12-22; acá se vacía hasta que se borre la tabla) y las notificaciones se
     // vuelven a activar. Si esto falla se corta acá, sin tocar la cuenta.
     for (const table of ['push_subscriptions', 'strava_connections']) {
       const pre = await fetch(`${base}/rest/v1/${table}?user_id=eq.${userId}`, { method: 'DELETE', headers });
