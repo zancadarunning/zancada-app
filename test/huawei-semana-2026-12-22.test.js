@@ -93,6 +93,21 @@ test('la sesión de hoy que ya no está (hecha o salteada) no se toca, y sin kee
   assert.equal(w.calls.length, 0);
 });
 
+test('la sesión de hoy movida a mañana reutiliza su entrenamiento (no queda la de hoy repetida)', async () => {
+  const w = world([`${TODAY}|5|a`]);
+  const r = await run([day('2026-12-23')], { todayFree: true });
+  assert.deepEqual([r.updated, r.created], [1, 0]);
+  assert.match(w.rows()[0], /^2026-12-23\|5\|/);
+  assert.equal(w.rows().length, 1);
+});
+
+test('la sesión de hoy cancelada se marca como movida, aunque no quede ninguna otra en la semana', async () => {
+  const w = world([`${TODAY}|5|a`]);
+  const r = await run([], { keepDates: new Set(), todayFree: true });
+  assert.equal(r.marked, 1);
+  assert.deepEqual(w.rows(), [`${TODAY}|5|x`]);
+});
+
 test('si la persona borró el entrenamiento en HUAWEI Health, se crea de nuevo', async () => {
   const w = world(['2026-12-24|55|abc'], c => c.method === 'PUT' ? { status: 404 } : null);
   const r = await run([day('2026-12-24')]);
@@ -134,7 +149,7 @@ test('la app manda la semana y hay un envío automático de la semana nueva', ()
   const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
   const app = read('app.js');
   const fn = app.slice(app.indexOf('async function syncPlanToHuawei'), app.indexOf('const EXPIRABLE_LINKS'));
-  for (const s of ['watchWindow()', 'keepDates:keep', 'storeWatchPlanCopy', 'coros_moved_name', 'scheduleHuaweiSync(6*60*1000']) assert.ok(fn.includes(s), s);
+  for (const s of ['watchWindow()', 'keepDates:keep', 'storeWatchPlanCopy', 'coros_moved_name', 'todayFree', 'scheduleHuaweiSync(6*60*1000']) assert.ok(fn.includes(s), s);
   assert.ok(JSON.parse(read('vercel.json')).crons.some(c => c.path === '/api/huawei-plans-cron'));
   assert.ok(read('api/huawei-plans-cron.js').includes('requireCronSecret'));
 });
