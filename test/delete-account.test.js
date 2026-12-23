@@ -33,7 +33,7 @@ test('mode "data": borra todo lo de la persona (conexiones, push, chat, estado) 
   assert.equal(r.code, 200);
   assert.equal(log.authDeleted, false);
   const tables = log.deleted.map(d => d.split('?')[0]);
-  for (const t of ['app_state', 'strava_connections', 'suunto_connections', 'wahoo_connections', 'polar_connections', 'coros_connections', 'push_subscriptions', 'sent_notifications']) {
+  for (const t of ['app_state', 'suunto_connections', 'wahoo_connections', 'polar_connections', 'coros_connections', 'push_subscriptions', 'sent_notifications']) {
     assert.ok(tables.includes(t), 'debería borrar ' + t);
   }
   // contadores de uso (tope diario del coach, enfriamiento de sincronización): borrarlos permitía reiniciar los límites con "Borrar mis datos"
@@ -55,9 +55,9 @@ test('sin mode: se borra la cuenta entera (usuario de acceso incluido)', async (
   assert.equal(log.authDeleted, true);
 });
 
-// En producción push_subscriptions y strava_connections apuntan a auth.users SIN "ON DELETE CASCADE": mientras tengan filas la base no deja borrar el
+// En producción push_subscriptions apunta a auth.users SIN "ON DELETE CASCADE": mientras tengan filas la base no deja borrar el
 // usuario. El endpoint tiene que vaciarlas ANTES de pedir el borrado del usuario.
-test('sin mode: vacía push_subscriptions y strava_connections ANTES de borrar el usuario (la base no tiene cascada ahí)', async () => {
+test('sin mode: vacía push_subscriptions ANTES de borrar el usuario (la base no tiene cascada ahí)', async () => {
   const order = [];
   const base = global.fetch;
   setup();
@@ -71,7 +71,7 @@ test('sin mode: vacía push_subscriptions y strava_connections ANTES de borrar e
   const r = await call({});
   assert.equal(r.code, 200);
   const authAt = order.indexOf('auth-user');
-  for (const t of ['push_subscriptions', 'strava_connections']) {
+  for (const t of ['push_subscriptions']) {
     const at = order.indexOf('rest:' + t);
     assert.ok(at >= 0 && at < authAt, `${t} tiene que borrarse antes que el usuario (orden: ${order.join(' > ')})`);
   }

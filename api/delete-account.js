@@ -195,7 +195,7 @@ module.exports = withSentry(async (req, res) => {
       };
       // chat_usage y sync_cooldowns NO se borran acá: son solo contadores de uso (cuántos mensajes al coach hoy, cuándo fue la última sincronización) y existen para frenar el abuso;
       // borrarlos permitía reiniciar el tope diario del coach y el enfriamiento de la sincronización con "Borrar mis datos". Se borran igual al eliminar la cuenta entera (más abajo).
-      for (const t of ['strava_connections', 'polar_connections', 'wahoo_connections', 'coros_connections', 'huawei_connections', 'suunto_connections', 'garmin_connections', 'push_subscriptions',
+      for (const t of ['polar_connections', 'wahoo_connections', 'coros_connections', 'huawei_connections', 'suunto_connections', 'garmin_connections', 'push_subscriptions',
         'sent_notifications', 'known_devices']) {
         await wipe(t, `user_id=eq.${userId}`);
       }
@@ -212,7 +212,7 @@ module.exports = withSentry(async (req, res) => {
 
     // Borramos el usuario de autenticación ANTES que los datos de la app -- a
     // propósito, en este orden y no al revés. Antes se borraban primero
-    // app_state/push_subscriptions/strava_connections/chat_usage y recién al final
+    // app_state/push_subscriptions/chat_usage y recién al final
     // se intentaba borrar el usuario de auth: si ese último paso fallaba (un timeout,
     // un rate limit del admin API, o dos taps seguidos al botón de borrar cuenta
     // disparando dos pedidos en paralelo), la cuenta seguía existiendo y el usuario
@@ -220,18 +220,13 @@ module.exports = withSentry(async (req, res) => {
     // ningún aviso de que eso había pasado. Ahora, si este borrado falla, no se tocó
     // ninguna fila de datos todavía: el usuario puede simplemente reintentar.
     //
-    // Este es también el paso que de verdad limpia la base: strava_connections/
-    // polar_connections/wahoo_connections/coros_connections tienen su user_id con ON DELETE CASCADE
-    // hacia auth.users (ver sql/create_polar_connections.sql, sql/create_wahoo_connections.sql,
-    // sql/create_coros_connections.sql), así que este DELETE las limpia
-    // solas. app_state/push_subscriptions/strava_connections se crearon a mano (no
-    // versionadas) y también tienen cascade, pero se vuelven a borrar explícito más
-    // abajo por las dudas.
-    // push_subscriptions y strava_connections tienen su user_id apuntando a auth.users SIN "ON DELETE CASCADE" (ver sql/cascade_user_foreign_keys.sql):
-    // mientras tengan una fila, la base NO deja borrar el usuario y el borrado de la cuenta fallaba con 500 para casi todo el mundo (notificaciones
-    // activadas o Strava conectado). Se vacían ANTES; no se pierde nada que importe, la tabla strava_connections quedó sin uso (la integración se quitó el 2026-12-22; acá se vacía hasta que se borre la tabla) y las notificaciones se
-    // vuelven a activar. Si esto falla se corta acá, sin tocar la cuenta.
-    for (const table of ['push_subscriptions', 'strava_connections']) {
+    // Este es también el paso que de verdad limpia la base: las tablas *_connections tienen su user_id con ON DELETE CASCADE
+    // hacia auth.users (ver sql/create_*_connections.sql), así que este DELETE las limpia solas. app_state y push_subscriptions
+    // se crearon a mano (no versionadas) y se vuelven a borrar explícito más abajo por las dudas.
+    // push_subscriptions tiene su user_id apuntando a auth.users SIN "ON DELETE CASCADE" (ver sql/cascade_user_foreign_keys.sql):
+    // mientras tenga una fila, la base NO deja borrar el usuario. Se vacía ANTES; las notificaciones se vuelven a activar.
+    // Si esto falla se corta acá, sin tocar la cuenta.
+    for (const table of ['push_subscriptions']) {
       const pre = await fetch(`${base}/rest/v1/${table}?user_id=eq.${userId}`, { method: 'DELETE', headers });
       if (!pre.ok && pre.status !== 404) {
         console.error(`delete-account: no se pudo vaciar ${table} antes de borrar el usuario`, pre.status);
@@ -258,7 +253,7 @@ module.exports = withSentry(async (req, res) => {
     // sin REFERENCES), así que el borrado de arriba no la toca -- sin este loop
     // quedaría huérfana para siempre una fila por cada día que el usuario haya usado
     // el chat con el coach.
-    const tables = ['app_state', 'run_tracks', 'push_subscriptions', 'strava_connections', 'chat_usage', 'sent_notifications', 'sync_cooldowns', 'entitlements'];
+    const tables = ['app_state', 'run_tracks', 'push_subscriptions', 'chat_usage', 'sent_notifications', 'sync_cooldowns', 'entitlements'];
     for (const table of tables) {
       try {
         await fetch(`${base}/rest/v1/${table}?user_id=eq.${userId}`, { method: 'DELETE', headers });

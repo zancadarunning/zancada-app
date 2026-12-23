@@ -14,9 +14,9 @@ const allSql = Object.values(sql).join('\n');
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 // Tablas que se crearon a mano en Supabase (no tienen CREATE TABLE en sql/) y guardan datos de personas.
-const HAND_MADE_USER_TABLES = ['app_state', 'push_subscriptions', 'strava_connections'];
+const HAND_MADE_USER_TABLES = ['app_state', 'push_subscriptions'];
 // Tablas que el navegador consulta directo con la sesión de la persona (`.from('...')` en app.js). Cada una necesita RLS por usuario.
-const CLIENT_TABLES = ['app_state', 'push_subscriptions', 'strava_connections', 'polar_connections', 'wahoo_connections', 'coros_connections', 'huawei_connections', 'suunto_connections', 'garmin_connections', 'run_tracks'];
+const CLIENT_TABLES = ['app_state', 'push_subscriptions', 'polar_connections', 'wahoo_connections', 'coros_connections', 'huawei_connections', 'suunto_connections', 'garmin_connections', 'run_tracks'];
 
 function createdTables() {
   const out = [];
@@ -64,10 +64,10 @@ test('las claves a auth.users sin ON DELETE CASCADE se vacían ANTES de borrar e
   const del = read('api/delete-account.js');
   const pre = (del.match(/for \(const table of \[([^\]]*)\]\) \{\s*\n\s*const pre/) || [])[1] || '';
   const sinCascada = createdTables().filter(t => /user_id[^,]*references\s+auth\.users\s*\(\s*id\s*\)(?![^,]*on\s+delete\s+cascade)/i.test(t.body)).map(t => t.name);
-  for (const t of [...sinCascada, 'push_subscriptions', 'strava_connections']) assert.ok(pre.includes(`'${t}'`), `${t} apunta a auth.users sin cascada y delete-account.js no la vacía antes de borrar el usuario`);
+  for (const t of [...sinCascada, 'push_subscriptions']) assert.ok(pre.includes(`'${t}'`), `${t} apunta a auth.users sin cascada y delete-account.js no la vacía antes de borrar el usuario`);
   // y el arreglo definitivo en la base queda a mano para volver a correrlo
   const fix = sql['cascade_user_foreign_keys.sql'] || '';
-  for (const t of ['push_subscriptions', 'strava_connections']) assert.match(fix, new RegExp(`alter\\s+table\\s+public\\.${t}[\\s\\S]*?on\\s+delete\\s+cascade`, 'i'));
+  for (const t of ['push_subscriptions']) assert.match(fix, new RegExp(`alter\\s+table\\s+public\\.${t}[\\s\\S]*?on\\s+delete\\s+cascade`, 'i'));
 });
 
 test('el navegador solo consulta tablas conocidas, y cada una tiene reglas de acceso por usuario (RLS)', () => {

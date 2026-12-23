@@ -17,7 +17,7 @@ const TABLES = [
   'app_state', 'run_tracks', 'entitlements', 'push_subscriptions', 'known_devices',
   'chat_usage', 'sent_notifications', 'sync_cooldowns', 'withdrawal_requests'
 ];
-const TOKEN_TABLES = ['strava_connections', 'polar_connections', 'wahoo_connections', 'coros_connections', 'huawei_connections', 'suunto_connections', 'garmin_connections'];
+const TOKEN_TABLES = ['polar_connections', 'wahoo_connections', 'coros_connections', 'huawei_connections', 'suunto_connections', 'garmin_connections'];
 // No se copian a propósito: usage_alert_state solo recuerda qué avisos de consumo ya se mandaron, y zonda_costs es el registro de
 // cuánto costó cada respuesta de Claude (ninguna de las dos tiene datos de personas; perderlas solo pierde ese historial).
 const EXCLUDED_TABLES = ['usage_alert_state', 'zonda_costs'];
