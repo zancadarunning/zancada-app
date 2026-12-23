@@ -19,8 +19,7 @@ select jsonb_pretty(jsonb_build_object(
   'limites_de_sincronizacion', (select coalesce(jsonb_agg(jsonb_build_object('servicio', y.provider, 'ultima_vez_ms', y.last_ms)), '[]'::jsonb) from public.sync_cooldowns y join u on y.user_id = u.id),
   'conexiones', (
     select coalesce(jsonb_agg(x.fila), '[]'::jsonb) from (
-      select jsonb_build_object('marca', 'strava', 'identificador_en_la_marca', t.athlete_id, 'desde', t.created_at) as fila from public.strava_connections t join u on t.user_id = u.id
-      union all select jsonb_build_object('marca', 'garmin', 'identificador_en_la_marca', t.garmin_user_id, 'desde', t.created_at) from public.garmin_connections t join u on t.user_id = u.id
+      select jsonb_build_object('marca', 'garmin', 'identificador_en_la_marca', t.garmin_user_id, 'desde', t.created_at) from public.garmin_connections t join u on t.user_id = u.id
       union all select jsonb_build_object('marca', 'huawei', 'identificador_en_la_marca', t.huawei_user_id, 'desde', t.created_at) from public.huawei_connections t join u on t.user_id = u.id
       union all select jsonb_build_object('marca', 'polar', 'identificador_en_la_marca', t.polar_user_id, 'desde', t.created_at) from public.polar_connections t join u on t.user_id = u.id
       union all select jsonb_build_object('marca', 'wahoo', 'identificador_en_la_marca', t.wahoo_user_id, 'desde', t.created_at) from public.wahoo_connections t join u on t.user_id = u.id

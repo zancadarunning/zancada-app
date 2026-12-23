@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const CREADAS_FUERA_DE_SQL = { app_state: ['user_id'], push_subscriptions: [], strava_connections: ['user_id'] };
+const CREADAS_FUERA_DE_SQL = { app_state: ['user_id'], push_subscriptions: [] };
 
 function readAll(dir, ext) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {

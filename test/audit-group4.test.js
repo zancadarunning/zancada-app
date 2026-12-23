@@ -50,7 +50,7 @@ test('borrado de cuenta: las revocaciones de Polar y Wahoo tienen tope de tiempo
 test('el script de rotación de la clave de cifrado cubre TODAS las tablas de conexiones que guardan tokens cifrados (Garmin se había olvidado)', () => {
   const script = read('scripts/encrypt-existing-tokens.js');
   const tables = [...script.matchAll(/^\s*([a-z_]+_connections):/gm)].map(m => m[1]);
-  for (const t of ['strava_connections', 'polar_connections', 'wahoo_connections', 'suunto_connections', 'coros_connections', 'garmin_connections']) assert.ok(tables.includes(t), t + ' en el script');
+  for (const t of ['polar_connections', 'wahoo_connections', 'suunto_connections', 'coros_connections', 'garmin_connections']) assert.ok(tables.includes(t), t + ' en el script');
   // toda tabla *_connections que el backend consulta con tokens tiene que estar en el script
   const used = new Set();
   for (const f of fs.readdirSync(path.join(__dirname, '..', 'api'))) {
