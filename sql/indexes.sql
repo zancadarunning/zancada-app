@@ -34,3 +34,6 @@ END $$;
 -- WHERE schemaname = 'public' AND tablename IN ('app_state','strava_connections','push_subscriptions',
 --   'suunto_connections','polar_connections','wahoo_connections','coros_connections')
 -- ORDER BY tablename, indexname;
+
+-- Desconexión de relojes de suscripciones vencidas (api/_lib/lapsed-watches.js)
+CREATE INDEX IF NOT EXISTS entitlements_source_idx ON public.entitlements (source, expires_at);
