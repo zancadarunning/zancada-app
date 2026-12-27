@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-27T19:44:54Z';
+const APP_VERSION = '2026-12-27T21:29:24Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -3059,6 +3059,8 @@ async function updateWahooStatusDisplay(){
     const { data } = await supabaseClient.from('wahoo_connections').select('user_id').eq('user_id', currentUserId).maybeSingle();
     const wahooConnected = await fetchWahooConnected(!!data);
     deviceConnections.wahoo = wahooConnected;
+    const card = el.closest ? el.closest('.conn-row') : null;
+    if(card) card.classList.toggle('is-connected', !!wahooConnected);   // con Wahoo oculta, quien ya la tiene conectada la sigue viendo para desconectarla
     if(wahooConnected) scheduleWahooSync(); // recién conectada (o al abrir Perfil): deja la semana en Wahoo
     if(wahooConnected){
       el.textContent = t('watch_connected'); el.className = 'tag tag-mixto';
@@ -19238,6 +19240,8 @@ function isNativeApp(){
    Solo en la app instalada (Android): la web no cobra. La compra la hace Google Play a través de RevenueCat; quien decide si una cuenta tiene plan es el SERVIDOR (api/entitlement.js, que lee lo que
    escribe api/revenuecat-webhook.js): acá nunca se confía en que el teléfono diga "pagué". Si no se puede consultar (sin conexión), no se bloquea a nadie por eso. */
 const PAYWALL_ENABLED = false;
+// Wahoo no contestó si permite cobrar (sección 7 de su acuerdo): con el cobro prendido no se ofrece a quien no la tiene conectada (ver index.html, html.hide-wahoo, y api/wahoo-init.js)
+if(PAYWALL_ENABLED && typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) document.documentElement.classList.add('hide-wahoo');
 const REVENUECAT_ANDROID_KEY = 'goog_hilNGdfcwEjMBqGkOpyinPDBHpy';   // clave pública del SDK de Android (empieza con goog_): RevenueCat > API keys
 let billingConfigured = false, billingUser = null, paywallPackages = [], paywallSelected = 0, paywallBusy = false, lastPlanCheckAt = 0, planPollTimer = null;
 function purchasesPlugin(){

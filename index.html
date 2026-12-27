@@ -1982,6 +1982,7 @@
   nav.tabbar button.nav-btn-primary .nav-primary-circle{width:56px; height:56px; border-radius:50%; background:var(--hivis);
     display:flex; align-items:center; justify-content:center; border:4px solid var(--asphalt);
     box-shadow:var(--neon); transition:transform .13s var(--ease-out), box-shadow .13s var(--ease-out);}
+  html.hide-wahoo [data-conn="wahoo"], html.hide-wahoo .conn-row[data-brand="wahoo"]:not(.is-connected){display:none !important;}
   nav.tabbar button.nav-btn-primary svg{width:37px; height:37px; padding:0; color:var(--ink); background:none !important; box-shadow:none !important;}
   nav.tabbar button.nav-btn-primary.active .nav-primary-circle{box-shadow:var(--neon), 0 0 0 5px var(--hivis-dim);}
   nav.tabbar button.nav-btn-primary:active .nav-primary-circle{transform:scale(.92);}
@@ -5057,7 +5058,7 @@ body{overflow-wrap:break-word;}
 
       <!-- Wahoo, a diferencia de Polar, también puede mandar la sesión de hoy AL
            reloj (ver syncPlanToWahoo()). -->
-      <div class="conn-row">
+      <div class="conn-row" data-brand="wahoo">
         <div class="conn-row-head" role="button" tabindex="0" aria-expanded="false" data-on-click="toggleConnRow(this)">
           <span class="brand-logo-chip"><img src="img/brand-logos/wahoo.svg" alt="Wahoo" loading="lazy" decoding="async"></span>
           <span id="wahoo-status" class="tag tag-asfalto" data-i18n="conn_off" style="margin-left:auto;"></span>
