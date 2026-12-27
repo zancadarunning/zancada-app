@@ -13,6 +13,7 @@
 //   SENTRY_DSN
 
 const Sentry = require('@sentry/node');
+const { recordRun, checkStale } = require('./cron-health');
 
 // Los pedidos salientes (a Supabase, Strava, etc.) llevan secretos en la query string: el token del calendario de una persona, access_token de Strava,
 // filtros con datos. El SDK los agregaba como breadcrumbs a cualquier error reportado. Acá se sacan antes de enviar nada a Sentry.
@@ -69,17 +70,22 @@ function withSentry(handler) {
   };
 }
 
-// Monitor de procesos automáticos (cron de Vercel): cada corrida le avisa a Sentry "empecé" y "terminé bien / mal". Si una corrida no llega a la hora
-// esperada (el proceso se paró) o termina con error (respuesta 5xx o excepción), Sentry manda el correo. Las llamadas rechazadas (401, sin la clave del cron)
-// no cuentan: no son corridas reales. El monitor se crea solo la primera vez que llega un aviso. Sin SENTRY_DSN no hace nada.
+// Monitor de procesos automáticos (cron de Vercel). Toda tarea que termina bien lo anota en la base (cron-health.js). El plan de Sentry deja un solo
+// monitor propio: lo usa CHECKER, que además revisa que las demás no estén atrasadas. Si CHECKER se detiene o falla, Sentry manda el correo.
+// Las llamadas rechazadas (401, sin la clave del cron) no cuentan: no son corridas reales. Sin SENTRY_DSN / Supabase configurados no hace nada.
+const CHECKER = 'send-reminders';
+function reportStaleCron(name, lastOk) {
+  Sentry.captureException(new Error(`Tarea automática atrasada: ${name}`), { fingerprint: ['cron-atrasado', name, String(lastOk)], extra: { ultimaCorridaBuena: lastOk } });
+}
 function withCron(slug, crontab, handler) {
   const wrapped = withSentry(handler);
   return async (req, res) => {
     ensureInit();
     const monitorConfig = { schedule: { type: 'crontab', value: crontab }, checkinMargin: 10, maxRuntime: 10, timezone: 'UTC', failureIssueThreshold: 2, recoveryThreshold: 1 };
+    const monitored = slug === CHECKER;
     const t0 = Date.now();
     let checkInId;
-    try { checkInId = Sentry.captureCheckIn({ monitorSlug: slug, status: 'in_progress' }, monitorConfig); } catch (e) {}
+    if (monitored) try { checkInId = Sentry.captureCheckIn({ monitorSlug: slug, status: 'in_progress' }, monitorConfig); } catch (e) {}
     let threw = false;
     try {
       return await wrapped(req, res);
@@ -89,7 +95,9 @@ function withCron(slug, crontab, handler) {
     } finally {
       const code = res && res.statusCode;
       if (code !== 401) {
-        try { Sentry.captureCheckIn({ checkInId, monitorSlug: slug, status: (threw || code >= 500) ? 'error' : 'ok', duration: (Date.now() - t0) / 1000 }, monitorConfig); } catch (e) {}
+        if (monitored) try { Sentry.captureCheckIn({ checkInId, monitorSlug: slug, status: (threw || code >= 500) ? 'error' : 'ok', duration: (Date.now() - t0) / 1000 }, monitorConfig); } catch (e) {}
+        if (!threw && code < 400) await recordRun(slug);
+        if (monitored) await checkStale(reportStaleCron, reportError);
         await Sentry.flush(2000).catch(() => {});
       }
     }
