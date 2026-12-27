@@ -10,7 +10,7 @@ const { refreshHuaweiToken } = require('./_lib/huawei-activity-helpers');
 const { syncHuaweiPlan } = require('./_lib/huawei-plan-sync');
 const { localDateParts, addDaysIso, mondayOfIso } = require('./_lib/suunto-guides-sync');
 const { cleanZones, cleanLabels, cleanDay } = require('./_lib/watch-plan-clean');
-const { withSentry, reportError } = require('./_lib/sentry');
+const { withCron, reportError } = require('./_lib/sentry');
 const { isDuplicate, remember } = require('./_lib/plan-dedupe');
 
 const FIRST_HOUR = 2;
@@ -47,7 +47,7 @@ async function processConnection(base, headers, conn, nowMs) {
   return 'synced';
 }
 
-module.exports = withSentry(async (req, res) => {
+module.exports = withCron('huawei-plans-cron', '55 * * * *', async (req, res) => {
   if (!(await requireCronSecret(req))) return res.status(401).json({ error: 'Unauthorized' });
 
   const base = process.env.SUPABASE_URL;
