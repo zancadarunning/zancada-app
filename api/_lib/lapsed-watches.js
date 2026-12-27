@@ -98,8 +98,8 @@ async function runCleanup(base, headers, opts) {
   const nowMs = o.nowMs == null ? Date.now() : o.nowMs;
   const lookup = o.lookup || lookupActivePlan;
   const disconnect = o.disconnect || disconnectAll;
-  const cutoff = encodeURIComponent(new Date(nowMs - GRACE_MS).toISOString());
-  const r = await fetch(`${base}/rest/v1/entitlements?select=user_id,source,status,expires_at,updated_at&source=in.(google_play,app_store)&or=(expires_at.lt.${cutoff},and(status.eq.refunded,updated_at.lt.${cutoff}))`, { headers });
+  const cutoff = new Date(nowMs - GRACE_MS).toISOString();
+  const r = await fetch(`${base}/rest/v1/entitlements?select=user_id,source,status,expires_at,updated_at&source=in.(google_play,app_store)&or=(expires_at.lt.${encodeURIComponent(cutoff)},and(status.eq.refunded,updated_at.lt.${encodeURIComponent(cutoff)}))`, { headers });
   if (!r.ok) throw new Error('entitlements HTTP ' + r.status);
   const rows = (await r.json()).filter(x => isLapsed(x, nowMs));
   const tally = { lapsed: rows.length, disconnected: 0, paid: 0, unknown: 0, error: 0, budget: 0 };
