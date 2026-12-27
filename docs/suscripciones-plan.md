@@ -75,6 +75,8 @@ Leídos el 2026-11-10; el detalle está en la carpeta privada (no se publica). R
 4. **Tabla**: correr en el SQL Editor de Supabase `sql/entitlements_billing.sql` (agrega una columna, es seguro).
 5. **Probar con testers de licencia** de Play Console: poner `REVENUECAT_ALLOW_SANDBOX=1` en Vercel mientras se prueba; comprar, renovar, cancelar y restaurar en un teléfono real. Sacar esa variable después.
 6. **Prender el cobro (el día del lanzamiento)**: (a) correr `sql/entitlements_gift_existing.sql` (regala Pro a las cuentas que ya existen; sin vencimiento), (b) poner la clave `goog_...` en `REVENUECAT_ANDROID_KEY` y `PAYWALL_ENABLED = true` en app.js, (c) `PAYWALL_ENFORCE=1` en Vercel, (d) subir la versión a Play.
+   - Con (b) Wahoo queda oculto para quien no lo tenga conectado; con (c) no se puede conectar y la limpieza diaria desconecta los relojes de suscripciones vencidas hace más de 30 días (`api/watch-cleanup-cron.js`).
+   - Antes de prenderlo: avisar esa desconexión en los términos; correr el índice `entitlements_source_idx` de `sql/indexes.sql`; si sale iPhone, poner la clave de App Store (hoy solo está la de Google: en iPhone se vería la pantalla de pago sin poder comprar).
 
 ## Hecho el 2026-11-17 (apagado con el resto)
 - Aviso al borrar la cuenta si hay suscripción paga vigente (la tienda sigue cobrando).
