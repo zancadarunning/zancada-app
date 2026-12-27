@@ -6,6 +6,7 @@
 
 const { decToken } = require('./token-crypto');
 const { fetchWithTimeout } = require('./fetch-with-timeout');
+const { freshAccessToken } = require('./fresh-token');
 const { lookupActivePlan } = require('./revenuecat-lookup');
 const { refreshWahooToken, purgeWahooRunsForUser } = require('./wahoo-activity-helpers');
 const { removeAllZancada } = require('./wahoo-plans-sync');
@@ -28,16 +29,6 @@ function isLapsed(row, nowMs) {
   return Number.isFinite(exp) && exp < cutoff;
 }
 
-async function freshToken(base, headers, userId, conn, refresh) {
-  const exp = Number(conn.expires_at);
-  const refreshToken = decToken(conn.refresh_token);
-  if (refreshToken && Number.isFinite(exp) && exp < Math.floor(Date.now() / 1000) + 60) {
-    const r = await refresh(base, headers, userId, refreshToken);
-    if (r && r.accessToken) return r.accessToken;
-  }
-  return decToken(conn.access_token);
-}
-
 const revoke = {
   async garmin(base, headers, userId, conn) {
     const token = await ensureFreshGarminToken(base, headers, conn);
@@ -46,11 +37,11 @@ const revoke = {
     await deleteGarminRegistration(token);
   },
   async coros(base, headers, userId, conn) {
-    const token = await freshToken(base, headers, userId, conn, refreshCorosToken);
+    const token = await freshAccessToken(base, headers, userId, conn, refreshCorosToken);
     if (token) await fetchWithTimeout('https://mcpus.coros.com/oauth2/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token, client_id: process.env.COROS_CLIENT_ID }) }, 8000);
   },
   async huawei(base, headers, userId, conn) {
-    const token = await freshToken(base, headers, userId, conn, refreshHuaweiToken);
+    const token = await freshAccessToken(base, headers, userId, conn, refreshHuaweiToken);
     if (token) await cancelHuaweiConsent(token);
   },
   async suunto(base, headers, userId, conn) {   // Suunto no tiene endpoint para revocar: se sacan las guías que subió Zancada
@@ -67,7 +58,7 @@ const revoke = {
     if (token) await fetchWithTimeout(`https://www.polaraccesslink.com/v3/users/${conn.polar_user_id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }, 8000);
   },
   async wahoo(base, headers, userId, conn) {
-    const token = await freshToken(base, headers, userId, conn, refreshWahooToken);
+    const token = await freshAccessToken(base, headers, userId, conn, refreshWahooToken);
     if (!token) return;
     await removeAllZancada(token, userId).catch(() => {});
     await fetchWithTimeout('https://api.wahooligan.com/v1/permissions', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }, 8000);

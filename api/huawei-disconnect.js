@@ -3,7 +3,8 @@
 // Mismo rol que wahoo-disconnect.js: revoca el permiso del lado de Huawei (DELETE /healthkit/v2/consents/{appId}),
 // borra la fila de huawei_connections y purga las carreras importadas.
 
-const { decToken } = require('./_lib/token-crypto');
+const { freshAccessToken } = require('./_lib/fresh-token');
+const { refreshHuaweiToken } = require('./_lib/huawei-activity-helpers');
 const verifyUser = require('./_lib/verify-user');
 const { applyCors, isPreflight } = require('./_lib/cors');
 const { purgeHuaweiRunsForUser, cancelHuaweiConsent } = require('./_lib/huawei-activity-helpers');
@@ -26,10 +27,10 @@ module.exports = withSentry(async (req, res) => {
     const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
 
     try {
-      const connRes = await fetch(`${base}/rest/v1/huawei_connections?user_id=eq.${userId}&select=access_token`, { headers });
+      const connRes = await fetch(`${base}/rest/v1/huawei_connections?user_id=eq.${userId}&select=access_token,refresh_token,expires_at`, { headers });
       const connRows = await connRes.json();
-      const accessToken = connRows && connRows[0] && decToken(connRows[0].access_token);
-      if (accessToken) await cancelHuaweiConsent(accessToken);   // si el token ya venció la revocación falla en silencio: igual se borra todo de nuestro lado
+      const accessToken = connRows && connRows[0] && await freshAccessToken(base, headers, userId, connRows[0], refreshHuaweiToken);
+      if (accessToken) await cancelHuaweiConsent(accessToken);   // si la marca no responde igual se borra todo de nuestro lado
     } catch (e) {
       console.error('huawei-disconnect: revoke failed', e);
     }
