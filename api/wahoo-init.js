@@ -24,6 +24,9 @@ module.exports = withSentry(async (req, res) => {
   if (isPreflight(req, res)) return;
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
+  // Con el cobro prendido no se aceptan conexiones nuevas de Wahoo hasta tener su permiso para cobrar (sección 7 de su acuerdo).
+  if (process.env.PAYWALL_ENFORCE === '1') { res.status(403).json({ error: 'brand_unavailable' }); return; }
+
   const secret = process.env.WAHOO_STATE_SECRET;
   if (!secret) { console.error('wahoo-init: falta WAHOO_STATE_SECRET'); res.status(500).json({ error: 'Internal error' }); return; }
 

@@ -18,18 +18,8 @@ const { removeAllZancada } = require('./_lib/wahoo-plans-sync');
 const { refreshWahooToken } = require('./_lib/wahoo-activity-helpers');
 const { refreshCorosToken } = require('./_lib/coros-activity-helpers');
 const { refreshHuaweiToken, cancelHuaweiConsent } = require('./_lib/huawei-activity-helpers');
+const { freshAccessToken } = require('./_lib/fresh-token');
 
-// El token guardado de Wahoo/COROS dura ~2 h: si ya venció o está por vencer, revocar con él fallaba en silencio (el permiso de Zancada seguía activo en la cuenta de la marca). Se renueva antes.
-async function freshAccessToken(base, headers, userId, conn, refresh) {
-  let token = decToken(conn.access_token);
-  const exp = Number(conn.expires_at);
-  const refreshToken = decToken(conn.refresh_token);
-  if (refreshToken && Number.isFinite(exp) && exp < Math.floor(Date.now() / 1000) + 60) {
-    const refreshed = await refresh(base, headers, userId, refreshToken);
-    if (refreshed && refreshed.accessToken) token = refreshed.accessToken;
-  }
-  return token;
-}
 const { fetchWithTimeout } = require('./_lib/fetch-with-timeout');
 const { issueDeleteCode, consumeDeleteCode } = require('./_lib/delete-code');
 const { checkSyncCooldown } = require('./_lib/sync-cooldown');

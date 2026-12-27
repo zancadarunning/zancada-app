@@ -100,7 +100,8 @@ test('desconexión de Garmin y borrado de cuenta: solo se olvida lo que Garmin c
 
 test('borrado de cuenta: Wahoo y COROS se revocan con un token renovado (el guardado dura ~2 h) y con tope de tiempo', () => {
   const d = read('api/delete-account.js');
-  assert.ok(d.includes('async function freshAccessToken('));
+  assert.ok(d.includes("require('./_lib/fresh-token')") && read('api/_lib/fresh-token.js').includes('async function freshAccessToken('));
+  for (const b of ['wahoo', 'coros', 'huawei']) assert.ok(read('api/' + b + '-disconnect.js').includes('await freshAccessToken('), b + ': desconectar también renueva antes de revocar');
   assert.ok(d.includes('freshAccessToken(base, headers, userId, conn, refreshWahooToken)') && d.includes('freshAccessToken(base, headers, userId, conn, refreshCorosToken)'));
   assert.ok(d.includes("step: 'coros-revoke'"));
 });
