@@ -87,6 +87,11 @@ function withCron(slug, crontab, handler) {
     let checkInId;
     if (monitored) try { checkInId = Sentry.captureCheckIn({ monitorSlug: slug, status: 'in_progress' }, monitorConfig); } catch (e) {}
     let threw = false;
+    // La respuesta se retiene hasta terminar de anotar y revisar: Vercel puede pausar la función apenas responde y esos pedidos quedaban a medias
+    // (el 2026-12-28 la revisión se cortó con AbortError).
+    const realEnd = res && typeof res.end === 'function' ? res.end : null;
+    let held = null;
+    if (realEnd) res.end = function (...args) { held = args; return this; };
     try {
       return await wrapped(req, res);
     } catch (e) {
@@ -100,6 +105,7 @@ function withCron(slug, crontab, handler) {
         if (monitored) await checkStale(reportStaleCron, reportError);
         await Sentry.flush(2000).catch(() => {});
       }
+      if (realEnd) { res.end = realEnd; if (held) realEnd.apply(res, held); }
     }
   };
 }
