@@ -88,3 +88,25 @@ test('solo anota las corridas buenas y solo send-reminders usa el monitor de Sen
     for (const [k, v] of Object.entries(env)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
   }
 });
+
+test('la respuesta sale recién después de anotar y revisar (Vercel puede pausar la función al responder)', async () => {
+  const sentry = require('../api/_lib/sentry');
+  const orden = [];
+  const env = { SUPABASE_URL: process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: process.env.SUPABASE_SERVICE_KEY };
+  const origFetch = global.fetch;
+  process.env.SUPABASE_URL = 'https://db.test'; process.env.SUPABASE_SERVICE_KEY = 'k';
+  global.fetch = async (url, o) => { await new Promise(r => setImmediate(r)); orden.push((o && o.method) || 'GET'); return { ok: true, status: 200, json: async () => [] }; };
+  try {
+    for (const code of [200, 500, 401]) {
+      orden.length = 0;
+      const res = { statusCode: 200, headersSent: false, status(c) { this.statusCode = c; return this; }, json(b) { this.end(JSON.stringify(b)); return this; }, end(body) { orden.push('respuesta ' + body); } };
+      await sentry.withCron('send-reminders', '* * * * *', async (req, r) => { r.status(code).json({ code }); })({}, res);
+      assert.equal(orden.at(-1), `respuesta {"code":${code}}`, String(code));
+      assert.equal(orden.filter(x => x.startsWith('respuesta')).length, 1);
+      if (code === 200) assert.deepEqual(orden.slice(0, 2), ['POST', 'GET']);
+    }
+  } finally {
+    global.fetch = origFetch;
+    for (const [k, v] of Object.entries(env)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+});
