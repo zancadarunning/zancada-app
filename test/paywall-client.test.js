@@ -21,7 +21,7 @@ test('apagado por defecto: sin PAYWALL_ENABLED no se consulta nada ni se muestra
 });
 
 test('la pantalla de suscripción existe, no se cierra con el botón atrás (no es un overlay-sheet) y no usa código inline', () => {
-  const m = html.match(/<div id="paywall"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/);
+  const m = html.match(/<div id="paywall"[\s\S]*?(?=<div class="overlay overlay-sheet" id="event-overlay">)/);
   assert.ok(m, 'falta #paywall');
   assert.doesNotMatch(m[0], /class="overlay/, 'si fuera un overlay, el botón atrás de Android la cerraría');
   assert.doesNotMatch(m[0], /onclick=|onerror=|javascript:/i);
@@ -64,7 +64,7 @@ test('se revisa el plan al entrar, al volver a la app y cuando el servidor dice 
 });
 
 test('los textos de la suscripción existen en los 6 idiomas y la leyenda legal menciona renovación automática, 24 horas y cómo cancelar', () => {
-  const keys = ['paywall_kicker', 'paywall_title', 'paywall_sub', 'paywall_f1', 'paywall_f2', 'paywall_f3', 'paywall_f4', 'paywall_monthly', 'paywall_yearly', 'paywall_save', 'paywall_per_month', 'paywall_per_year', 'paywall_trial', 'paywall_legal', 'paywall_restore', 'paywall_unavailable', 'paywall_activating', 'paywall_welcome', 'paywall_pending', 'paywall_error', 'paywall_restore_none', 'paywall_in_use'];
+  const keys = ['paywall_kicker', 'paywall_title', 'paywall_sub', 'paywall_f1', 'paywall_f2', 'paywall_f3', 'paywall_f4', 'paywall_monthly', 'paywall_yearly', 'paywall_save', 'paywall_per_month', 'paywall_per_year', 'paywall_trial', 'paywall_legal', 'paywall_restore', 'paywall_unavailable', 'paywall_activating', 'paywall_welcome', 'paywall_pending', 'paywall_error', 'paywall_restore_none', 'paywall_in_use', 'paywall_title_trial', 'paywall_tl_today', 'paywall_tl_today_text', 'paywall_tl_cancel', 'paywall_tl_cancel_text', 'paywall_tl_charge_text', 'paywall_12months'];
   const I = {}; global.window = {};
   for (const l of ['es', 'en', 'pt', 'fr', 'it', 'de']) new Function('window', read('locales/' + l + '.js'))(global.window);
   Object.assign(I, global.window.I18N);
@@ -130,7 +130,7 @@ test('el título de la pestaña Plan no lo pisa un texto de suscripción: el úl
 test('los precios usan un solo formato (el del idioma de la app) con el importe y la moneda de la tienda; sin esos datos, el texto de la tienda', () => {
   const a = loadApp();
   const flat = s => s.replace(/\s/g, ' ');
-  assert.equal(flat(a.paywallPrice({ price: 16300, currencyCode: 'ARS', priceString: 'ARS 16,300.00' })), '$ 16.300,00');
+  assert.equal(flat(a.paywallPrice({ price: 16300, currencyCode: 'ARS', priceString: 'ARS 16,300.00' })), '$ 16.300');
   assert.equal(a.paywallPrice({ priceString: 'USD 9.99' }), 'USD 9.99');
   assert.equal(a.paywallPrice({ price: 5, currencyCode: 'no-es-moneda', priceString: 'x 5' }), 'x 5');
   assert.equal(app.split('.priceString').length - 1, 1, 'priceString solo como respaldo dentro de paywallPrice');
@@ -138,4 +138,24 @@ test('los precios usan un solo formato (el del idioma de la app) con el importe 
 
 test('la franja superior evita que el texto se encime con la barra de estado al desplazar', () => {
   assert.match(html, /#paywall::before\{[^}]*position:fixed;[^}]*height:var\(--safe-top\)/);
+});
+
+test('el ahorro del anual sale de los precios de la tienda; sin mensual, con otra moneda o sin ahorro no se muestra ninguna oferta', () => {
+  const a = loadApp();
+  const pk = (packageType, price, currencyCode = 'ARS') => ({ packageType, product: { price, currencyCode } });
+  const s = a.paywallSavings([pk('ANNUAL', 130000), pk('MONTHLY', 16300)]);
+  assert.equal(s.pct, 33); assert.equal(s.months, 195600); assert.equal(s.currency, 'ARS');
+  assert.equal(a.paywallSavings([pk('ANNUAL', 130000)]), null);
+  assert.equal(a.paywallSavings([pk('ANNUAL', 79.99, 'USD'), pk('MONTHLY', 16300)]), null);
+  assert.equal(a.paywallSavings([pk('ANNUAL', 200), pk('MONTHLY', 10)]), null);
+});
+
+test('línea de tiempo de la prueba: cobro a los días que dice la tienda y "cancelar antes del" el día anterior; sin prueba no hay línea', () => {
+  const a = loadApp();
+  const r = a.paywallTrial({ periodUnit: 'DAY', periodNumberOfUnits: 14, cycles: 1 }, new Date(2026, 11, 30, 15));
+  assert.equal(r.days, 14);
+  assert.deepEqual([r.charge.getMonth(), r.charge.getDate()], [0, 13]);
+  assert.deepEqual([r.cancelBefore.getMonth(), r.cancelBefore.getDate()], [0, 12]);
+  assert.equal(a.paywallTrial({ periodUnit: 'WEEK', periodNumberOfUnits: 2 }).days, 14);
+  assert.equal(a.paywallTrial(null), null);
 });

@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-30T15:57:30Z';
+const APP_VERSION = '2026-12-30T16:32:24Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -19298,19 +19298,54 @@ function hidePaywall(){ const el = document.getElementById('paywall'); if(el) el
 function setPaywallMsg(text){ const el = document.getElementById('paywall-error'); if(el) el.textContent = text || ''; }
 // Precio con el formato del idioma de la app (el texto de la tienda usa el del teléfono y quedaban dos formatos mezclados). Importe y moneda son los de la tienda.
 function paywallMoney(amount, currency){
-  return new Intl.NumberFormat(LOCALE_MAP[lang] || undefined, {style:'currency', currency}).format(amount);
+  const opts = {style:'currency', currency};
+  if(Number.isInteger(amount) || amount >= 1000) Object.assign(opts, {minimumFractionDigits:0, maximumFractionDigits:0});   // sin ",00" (ni centavos en importes grandes)
+  return new Intl.NumberFormat(LOCALE_MAP[lang] || undefined, opts).format(amount);
 }
 function paywallPrice(product){
   const n = Number(product && product.price);
   if(n > 0 && product.currencyCode){ try{ return paywallMoney(n, product.currencyCode); }catch(e){} }
   return String((product && product.priceString) || '');
 }
+// Ahorro del anual frente a 12 meses sueltos, con los precios que da la tienda (misma moneda). null si no hay con qué comparar o no se ahorra nada.
+function paywallSavings(packages){
+  const get = type => ((packages || []).find(p => p && p.packageType === type) || {}).product;
+  const y = get('ANNUAL'), m = get('MONTHLY');
+  if(!y || !m || !y.currencyCode || y.currencyCode !== m.currencyCode) return null;
+  const year = Number(y.price), months = Number(m.price) * 12;
+  if(!(year > 0) || !(months > year)) return null;
+  const pct = Math.floor((1 - year / months) * 100);
+  return pct > 0 ? {pct, months, currency: y.currencyCode} : null;
+}
+// Fechas de la prueba gratis si se empieza hoy. "Cancelar antes del" es el día anterior al cobro: así quedan más de 24 horas, como dice la leyenda legal.
+function paywallTrial(intro, now){
+  if(!intro) return null;
+  const unit = {DAY:1, WEEK:7}[String(intro.periodUnit || '').toUpperCase()];
+  const n = Number(intro.periodNumberOfUnits) * (Number(intro.cycles) || 1);
+  const days = unit && n > 0 ? unit * n : 14;
+  const d = now || new Date();
+  const at = k => new Date(d.getFullYear(), d.getMonth(), d.getDate() + k);
+  return {days, cancelBefore: at(days - 1), charge: at(days)};
+}
+// Encabezado y línea de tiempo: con prueba gratis, cuándo se cobra; sin prueba (ya la usó) o sin planes, el título común.
+function renderPaywallTrial(trial, price, period){
+  const show = (id, on) => { const el = document.getElementById(id); if(el) el.hidden = !on; };
+  const set = (id, text) => { const el = document.getElementById(id); if(el) el.textContent = text; };
+  show('paywall-title-plain', !trial); show('paywall-sub', !trial); show('paywall-title-trial', !!trial); show('paywall-timeline', !!trial);
+  if(!trial) return;
+  const day = d => d.toLocaleDateString(LOCALE_MAP[lang] || undefined, {day:'numeric', month:'long'});
+  set('paywall-title-trial', t('paywall_title_trial', {days: trial.days}));
+  set('paywall-tl-cancel', t('paywall_tl_cancel', {date: day(trial.cancelBefore)}));
+  set('paywall-tl-date', day(trial.charge));
+  set('paywall-tl-charge', t('paywall_tl_charge_text', {price, period}));
+}
 async function showPaywall(){
   const el = document.getElementById('paywall');
   if(!el) return;
-  el.style.display = 'block';
+  el.style.display = 'flex';
   setPaywallMsg('');
   const box = document.getElementById('paywall-plans');
+  renderPaywallTrial(null);
   box.innerHTML = '<div class="skel-line" style="height:84px; margin-bottom:10px;"></div><div class="skel-line" style="height:84px;"></div>';
   const P = purchasesPlugin();
   try{
@@ -19320,23 +19355,26 @@ async function showPaywall(){
     if(!paywallPackages.length) throw new Error('sin planes');
     const bi = paywallPackages.findIndex(p => p.packageType === 'ANNUAL');
     paywallSelected = bi >= 0 ? bi : 0;   // el plan anual viene elegido (es el que más conviene)
+    const saving = paywallSavings(paywallPackages);
     box.innerHTML = paywallPackages.map((p, i) => {
       const annual = p.packageType === 'ANNUAL';
-      let eq = '';
+      let eq = '', full = '';
       if(annual && Number(p.product.price) > 0 && p.product.currencyCode){
         try{ eq = t('paywall_eq', {price: paywallMoney(Number(p.product.price) / 12, p.product.currencyCode)}); }catch(e){ eq = ''; }
       }
-      return `<button type="button" role="radio" class="paywall-plan${i === paywallSelected ? ' selected' : ''}" aria-checked="${i === paywallSelected}" data-on-click="selectPaywallPlan(${i})">
-        ${annual ? `<span class="paywall-badge">${t('paywall_save')}</span>` : ''}
-        <span class="paywall-plan-main"><b>${t(annual ? 'paywall_yearly' : 'paywall_monthly')}</b></span>
-        <span class="paywall-plan-price">${escapeHtml(paywallPrice(p.product))}<small> / ${t(annual ? 'paywall_per_year' : 'paywall_per_month')}</small></span>
-        ${eq ? `<span class="paywall-plan-sub">${escapeHtml(eq)}</span>` : ''}
+      const deal = annual && saving;
+      if(deal){ try{ full = paywallMoney(saving.months, saving.currency); }catch(e){ full = ''; } }
+      return `<button type="button" role="radio" class="paywall-plan${annual ? ' annual' : ''}${deal ? ' deal' : ''}${i === paywallSelected ? ' selected' : ''}" aria-checked="${i === paywallSelected}" data-on-click="selectPaywallPlan(${i})">
+        ${deal ? `<span class="paywall-badge">${t('paywall_save', {pct: saving.pct})}</span>` : ''}
+        <span class="paywall-plan-main"><b>${t(annual ? 'paywall_yearly' : 'paywall_monthly')}</b>${eq ? `<small>${escapeHtml(eq)}</small>` : ''}</span>
+        <span class="paywall-plan-price">${escapeHtml(paywallPrice(p.product))}<small>${full ? `${t('paywall_12months')} <s>${escapeHtml(full)}</s>` : (annual ? '' : `/ ${t('paywall_per_month')}`)}</small></span>
       </button>`;
     }).join('');
     renderPaywallCta();
   }catch(e){
     console.error('paywall offers', e);
     box.innerHTML = '';
+    renderPaywallTrial(null);
     const cta0 = document.getElementById('paywall-cta'), af0 = document.getElementById('paywall-after');
     if(cta0) cta0.style.display = 'none';
     if(af0) af0.textContent = '';
@@ -19350,7 +19388,8 @@ function renderPaywallCta(){
   if(!cta || !p) return;
   const annual = p.packageType === 'ANNUAL';
   const price = paywallPrice(p.product), period = t(annual ? 'paywall_per_year' : 'paywall_per_month');
-  const trial = !!(p.product.introPrice);
+  const trial = paywallTrial(p.product.introPrice);
+  renderPaywallTrial(trial, price, period);
   cta.style.display = '';
   cta.textContent = t(trial ? 'paywall_cta_trial' : 'paywall_cta_buy');
   if(after) after.textContent = t(trial ? 'paywall_after_trial' : 'paywall_after_buy', {price, period});
