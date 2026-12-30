@@ -656,6 +656,8 @@
   /* Pantalla de suscripción (ver "SUSCRIPCIÓN" en app.js): a pantalla completa, sin cierre; solo aparece si el cobro está prendido y la cuenta no tiene plan. */
   #paywall{position:fixed; inset:0; z-index:95; overflow-y:auto; -webkit-overflow-scrolling:touch;
     background:radial-gradient(80% 36% at 50% 0%, rgba(214,255,63,.17), transparent 68%), radial-gradient(60% 30% at 100% 22%, rgba(214,255,63,.06), transparent 70%), var(--asphalt);}
+  /* Franja fija detrás de la hora y la batería: al desplazar, el texto no se encima con la barra de estado. */
+  #paywall::before{content:''; position:fixed; left:0; right:0; top:0; height:var(--safe-top); background:var(--asphalt); z-index:1;}
   .paywall-inner{max-width:480px; margin:0 auto; padding:calc(34px + var(--safe-top)) 22px calc(30px + var(--safe-bottom));}
   .paywall-kicker{display:inline-flex; align-items:center; margin:0; padding:6px 13px; border-radius:999px; background:var(--hivis-dim); color:var(--hivis-text); font-size:12px; font-weight:800; letter-spacing:.14em;}
   .paywall-inner h2{font-size:34px; line-height:1.04; letter-spacing:-.025em; margin:18px 0 10px;}

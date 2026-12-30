@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-27T21:29:24Z';
+const APP_VERSION = '2026-12-30T15:57:30Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -19296,6 +19296,15 @@ function renderPlanCard(plan){
 }
 function hidePaywall(){ const el = document.getElementById('paywall'); if(el) el.style.display = 'none'; }
 function setPaywallMsg(text){ const el = document.getElementById('paywall-error'); if(el) el.textContent = text || ''; }
+// Precio con el formato del idioma de la app (el texto de la tienda usa el del teléfono y quedaban dos formatos mezclados). Importe y moneda son los de la tienda.
+function paywallMoney(amount, currency){
+  return new Intl.NumberFormat(LOCALE_MAP[lang] || undefined, {style:'currency', currency}).format(amount);
+}
+function paywallPrice(product){
+  const n = Number(product && product.price);
+  if(n > 0 && product.currencyCode){ try{ return paywallMoney(n, product.currencyCode); }catch(e){} }
+  return String((product && product.priceString) || '');
+}
 async function showPaywall(){
   const el = document.getElementById('paywall');
   if(!el) return;
@@ -19315,12 +19324,12 @@ async function showPaywall(){
       const annual = p.packageType === 'ANNUAL';
       let eq = '';
       if(annual && Number(p.product.price) > 0 && p.product.currencyCode){
-        try{ eq = t('paywall_eq', {price: new Intl.NumberFormat(LOCALE_MAP[lang] || undefined, {style:'currency', currency:p.product.currencyCode}).format(Number(p.product.price) / 12)}); }catch(e){ eq = ''; }
+        try{ eq = t('paywall_eq', {price: paywallMoney(Number(p.product.price) / 12, p.product.currencyCode)}); }catch(e){ eq = ''; }
       }
       return `<button type="button" role="radio" class="paywall-plan${i === paywallSelected ? ' selected' : ''}" aria-checked="${i === paywallSelected}" data-on-click="selectPaywallPlan(${i})">
         ${annual ? `<span class="paywall-badge">${t('paywall_save')}</span>` : ''}
         <span class="paywall-plan-main"><b>${t(annual ? 'paywall_yearly' : 'paywall_monthly')}</b></span>
-        <span class="paywall-plan-price">${escapeHtml(String(p.product.priceString || ''))}<small> / ${t(annual ? 'paywall_per_year' : 'paywall_per_month')}</small></span>
+        <span class="paywall-plan-price">${escapeHtml(paywallPrice(p.product))}<small> / ${t(annual ? 'paywall_per_year' : 'paywall_per_month')}</small></span>
         ${eq ? `<span class="paywall-plan-sub">${escapeHtml(eq)}</span>` : ''}
       </button>`;
     }).join('');
@@ -19340,7 +19349,7 @@ function renderPaywallCta(){
   const p = paywallPackages[paywallSelected];
   if(!cta || !p) return;
   const annual = p.packageType === 'ANNUAL';
-  const price = String(p.product.priceString || ''), period = t(annual ? 'paywall_per_year' : 'paywall_per_month');
+  const price = paywallPrice(p.product), period = t(annual ? 'paywall_per_year' : 'paywall_per_month');
   const trial = !!(p.product.introPrice);
   cta.style.display = '';
   cta.textContent = t(trial ? 'paywall_cta_trial' : 'paywall_cta_buy');
