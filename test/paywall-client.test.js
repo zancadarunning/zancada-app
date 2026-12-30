@@ -126,3 +126,16 @@ test('el título de la pestaña Plan no lo pisa un texto de suscripción: el úl
     assert.ok(!/suscri|subscri|assinat|abonn|abbon|^Abo|Dein Abo/i.test(last), l + ': el título del Plan dice ' + last);
   }
 });
+
+test('los precios usan un solo formato (el del idioma de la app) con el importe y la moneda de la tienda; sin esos datos, el texto de la tienda', () => {
+  const a = loadApp();
+  const flat = s => s.replace(/\s/g, ' ');
+  assert.equal(flat(a.paywallPrice({ price: 16300, currencyCode: 'ARS', priceString: 'ARS 16,300.00' })), '$ 16.300,00');
+  assert.equal(a.paywallPrice({ priceString: 'USD 9.99' }), 'USD 9.99');
+  assert.equal(a.paywallPrice({ price: 5, currencyCode: 'no-es-moneda', priceString: 'x 5' }), 'x 5');
+  assert.equal(app.split('.priceString').length - 1, 1, 'priceString solo como respaldo dentro de paywallPrice');
+});
+
+test('la franja superior evita que el texto se encime con la barra de estado al desplazar', () => {
+  assert.match(html, /#paywall::before\{[^}]*position:fixed;[^}]*height:var\(--safe-top\)/);
+});
