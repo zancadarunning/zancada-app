@@ -37,7 +37,7 @@ const handler = withSentry(async (req, res) => {
 
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
-  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
   res.setHeader('Cache-Control', 'private, no-store');
   try {
     const r = await fetch(`${base}/rest/v1/entitlements?user_id=eq.${encodeURIComponent(auth.userId)}&select=plan,status,expires_at&limit=1`, { headers });

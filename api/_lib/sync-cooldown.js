@@ -20,7 +20,9 @@ async function checkSyncCooldown(base, headers, userId, provider, cooldownMs, op
   try {
     const res = await fetchWithTimeout(`${base}/rest/v1/rpc/check_sync_cooldown`, {
       method: 'POST',
-      headers,
+      // Content-Type siempre en JSON: sin él PostgREST toma el cuerpo como un único texto y busca check_sync_cooldown(text), que no existe (404 PGRST202).
+      // Pasó en api/entitlement.js, que arma sus headers sin Content-Type, y como falla cerrado nunca consultaba a RevenueCat.
+      headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_user_id: userId, p_provider: provider, p_cooldown_ms: cooldownMs })
     }, 5000);
     if (!res.ok) {
