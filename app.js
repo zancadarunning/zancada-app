@@ -1,4 +1,4 @@
-const APP_VERSION = '2027-01-02T00:26:09Z';
+const APP_VERSION = '2027-01-02T05:04:26Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -1707,6 +1707,9 @@ async function enterOfflineFromCache(user, cache){
     stateLoadedFor = user.id;
     loadedStateVersion = cache.v || null;
     markContentVersion(cache.v, state.runs);
+    // Lo guardado sin señal (respaldo pendiente) es más nuevo que la copia: sin unirlo acá, la carrera no se veía y el primer guardado (que falla) pisaba el respaldo con la copia vieja y la perdía.
+    const pending = readPendingBackup(user.id);
+    if(pending && pending.data && applyPendingBackup(pending, cache.v ? new Date(cache.v).getTime() : 0)) lang = state.lang || lang;
     offlineBoot = true;
     refreshPhaseNow();
     try{ await ensureLocaleLoaded(lang); }catch(e){}
@@ -5122,11 +5125,13 @@ function currentThemePref(){
   if(v==='light' || v==='dark') return v;
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
-// Barras del sistema de Android (estado y navegación): crema con íconos oscuros en claro, oscuras en oscuro.
+// Barras del sistema (estado y navegación): crema con íconos oscuros en claro, oscuras en oscuro.
 function syncSystemBars(){
   const p = (typeof displayPlugin === 'function') ? displayPlugin() : null;
-  if(!p || !p.setSystemBars) return;
-  try{ p.setSystemBars({light: isLightThemeNow()}); }catch(e){}
+  if(p && p.setSystemBars){ try{ p.setSystemBars({light: isLightThemeNow()}); }catch(e){} return; }
+  // iPhone no tiene ese plugin: sin esto la hora y la batería quedaban blancas sobre el fondo claro. Capacitor: LIGHT = fondo claro (íconos oscuros).
+  const bars = (typeof Capacitor !== 'undefined' && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios' && Capacitor.Plugins) ? Capacitor.Plugins.SystemBars : null;
+  if(bars){ try{ bars.setStyle({style: isLightThemeNow() ? 'LIGHT' : 'DARK'}); }catch(e){} }
 }
 function applyTheme(pref){
   try{ localStorage.setItem(THEME_KEY, pref); }catch(e){}
