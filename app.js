@@ -1,4 +1,4 @@
-const APP_VERSION = '2026-12-30T16:32:24Z';
+const APP_VERSION = '2027-01-02T00:26:09Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -2756,11 +2756,11 @@ function goLogin(){ document.getElementById('splash').style.display='none'; docu
 function goBackToStart(){ document.getElementById('login').style.display='none'; document.getElementById('splash').style.display=''; }
 function goSignup(){ document.getElementById('login').style.display='none'; document.getElementById('signup').style.display='block'; prefetchCaptcha('captcha-signup'); }
 function goBackToLogin(){ document.getElementById('signup').style.display='none'; document.getElementById('login').style.display='block'; prefillLoginEmail(); prefetchCaptcha('captcha-login'); }
-const GOOGLE_APP_RETURN = 'https://www.zancada.org/auth/app';
-// iPhone: el link https no abre la app sin dominio asociado (cuenta de pago de Apple) y se queda en Safari: se vuelve por un esquema propio. Es seguro porque el código solo se canjea con el verificador PKCE guardado en este teléfono.
-const GOOGLE_APP_RETURN_IOS = 'org.zancada.app://auth/app';
-function googleReturnUrl(){ if(!isNativeApp()) return window.location.origin; return window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios' ? GOOGLE_APP_RETURN_IOS : GOOGLE_APP_RETURN; }
-// Vuelta de Google a la app (App Link): termina el inicio de sesión con el código (flujo PKCE: el verificador quedó guardado en la app al empezar). Devuelve true si la URL era esta vuelta.
+// En la app (Android e iPhone) Google vuelve por el esquema propio. El link https de antes solo abría la app si el teléfono verificaba la firma contra assetlinks.json (y en iPhone hace falta
+// la cuenta de pago de Apple): si no, quedaba en zancada.org dentro del navegador. Es seguro porque el código solo se canjea con el verificador PKCE guardado en este teléfono.
+const GOOGLE_APP_RETURN = 'org.zancada.app://auth/app';
+function googleReturnUrl(){ return isNativeApp() ? GOOGLE_APP_RETURN : window.location.origin; }
+// Vuelta de Google a la app: termina el inicio de sesión con el código (flujo PKCE: el verificador quedó guardado en la app al empezar). Devuelve true si la URL era esta vuelta.
 // Navegador integrado (plugin @capacitor/browser): en iPhone es Safari en una hoja sobre la app; en Android, una pestaña personalizada de Chrome. Sin el plugin devuelve null y se usa el navegador del sistema.
 function inAppBrowserPlugin(){ return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser || null; }
 function closeInAppBrowser(){ try{ const b = inAppBrowserPlugin(); if(b && b.close) Promise.resolve(b.close()).catch(()=>{}); }catch(e){} }
@@ -2768,8 +2768,8 @@ async function finishGoogleAppReturn(url){
   let u;
   try{ u = new URL(url || ''); }catch(e){ return false; }
   const isWebLink = u.origin === 'https://www.zancada.org' && u.pathname === '/auth/app';
-  const isIosScheme = u.protocol === 'org.zancada.app:' && u.host === 'auth' && u.pathname === '/app';
-  if(!isWebLink && !isIosScheme) return false;
+  const isAppScheme = u.protocol === 'org.zancada.app:' && u.host === 'auth' && u.pathname === '/app';
+  if(!isWebLink && !isAppScheme) return false;
   closeInAppBrowser();
   const code = u.searchParams.get('code');
   if(u.searchParams.get('error') || u.searchParams.get('error_description') || !code){ showToast(t('login_err'), 'error'); return true; }
@@ -2794,7 +2794,7 @@ async function handleGoogleSignIn(btnId){
   setBtnBusy(btnId, true, t('google_loading'));
   try{
     // App nativa (Android): Google abre el navegador del teléfono, y si la vuelta fuera a https://localhost (el origen de la app) o al sitio, quedaba en el navegador y NUNCA volvía a la app (el usuario
-    // elegía la cuenta y terminaba viendo zancada.org en Chrome). Se vuelve por un App Link verificado (https://www.zancada.org/auth/app, ver AndroidManifest y vercel.json) y appUrlOpen termina el
+    // elegía la cuenta y terminaba viendo zancada.org en Chrome). Se vuelve por el esquema propio de la app (ver googleReturnUrl y AndroidManifest) y appUrlOpen termina el
     // inicio de sesión con el código (ver finishGoogleAppReturn). En la web sigue como siempre.
     const redirectTo = googleReturnUrl();
     const inAppBrowser = inAppBrowserPlugin();

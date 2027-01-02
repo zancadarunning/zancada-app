@@ -33,8 +33,16 @@
                 <data android:scheme="https" android:host="www.zancada.org" android:pathPrefix="/conectar" />
             </intent-filter>
 
-            <!-- Vuelta del inicio de sesión con Google: https://www.zancada.org/auth/app?code=.. abre ESTA app (si no, el usuario elegía la cuenta y quedaba en el navegador sin volver).
+            <!-- Vuelta del inicio de sesión con Google: org.zancada.app://auth/app?code=.. abre ESTA app sin depender de que Android verifique el dominio.
                  app.js (finishGoogleAppReturn, via appUrlOpen) termina el inicio de sesión con el codigo. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="org.zancada.app" android:host="auth" android:pathPrefix="/app" />
+            </intent-filter>
+
+            <!-- Versiones anteriores de la vuelta de Google (link https): se sigue atendiendo. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
