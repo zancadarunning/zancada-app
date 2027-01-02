@@ -1,6 +1,6 @@
 // El inicio de sesión con Google en la app de Android tiene que VOLVER a la app.
 // Antes (reportado el 2026-11-21 con un video del A33): se tocaba "Continuar con Google", se abría Chrome, se elegía la cuenta y terminaba en zancada.org
-// dentro de Chrome, sin volver nunca a la app. Ahora vuelve por un App Link (https://www.zancada.org/auth/app) y appUrlOpen termina el inicio de sesión.
+// dentro de Chrome, sin volver nunca a la app. Ahora vuelve por el esquema propio de la app (y appUrlOpen termina el inicio de sesión). El App Link https se sigue atendiendo.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,9 +10,9 @@ const { loadApp } = require('./support/load-app');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('en la app nativa Google vuelve por el App Link; en la web, al sitio de siempre', () => {
+test('en la app nativa Google vuelve por el esquema propio; en la web, al sitio de siempre', () => {
   const src = read('app.js');
-  assert.ok(src.includes("const GOOGLE_APP_RETURN = 'https://www.zancada.org/auth/app';"));
+  assert.ok(src.includes("const GOOGLE_APP_RETURN = 'org.zancada.app://auth/app';"));
   assert.ok(src.includes('const redirectTo = googleReturnUrl();'), 'redirectTo depende de la plataforma');
   assert.ok(/signInWithOAuth\(\{ provider:'google', options:\{ redirectTo,/.test(src), 'usa ese redirectTo');
 });
@@ -48,16 +48,21 @@ test('el sitio responde en /auth/app (por si la app no está instalada, el naveg
   assert.ok(v.rewrites.some(r => r.source === '/auth/app' && r.destination === '/index.html'));
 });
 
-// iPhone: sin dominio asociado (requiere la cuenta de pago de Apple) el link https abre Safari y nunca vuelve a la app. Se vuelve por un esquema propio: org.zancada.app://auth/app
-test('iOS: Google vuelve por el esquema propio de la app; Android y la web no cambian', () => {
+// El App Link https solo abre la app si Android verificó la firma contra assetlinks.json (y en iPhone hace falta la cuenta de pago de Apple): si no, la persona quedaba
+// en zancada.org dentro del navegador. El esquema propio (org.zancada.app://auth/app) abre la app siempre, en los dos sistemas.
+test('toda app nativa vuelve por el esquema propio; la web, a su origen', () => {
   const src = read('app.js');
-  assert.ok(src.includes("const GOOGLE_APP_RETURN_IOS = 'org.zancada.app://auth/app';"));
-  const fn = src.slice(src.indexOf('function googleReturnUrl()'), src.indexOf('function googleReturnUrl()') + 400);
-  assert.ok(fn.includes("getPlatform() === 'ios' ? GOOGLE_APP_RETURN_IOS : GOOGLE_APP_RETURN") && fn.includes('window.location.origin'), 'iOS -> esquema; Android -> App Link; web -> origen');
-  assert.ok(src.includes("url.indexOf('org.zancada.app://auth/app') === 0"), 'appUrlOpen también atiende el esquema');
+  const fn = src.slice(src.indexOf('function googleReturnUrl()'), src.indexOf('function googleReturnUrl()') + 200);
+  assert.ok(fn.includes('isNativeApp() ? GOOGLE_APP_RETURN : window.location.origin'));
+  assert.ok(src.includes("url.indexOf('org.zancada.app://auth/app') === 0"), 'appUrlOpen atiende el esquema');
 });
 
-test('finishGoogleAppReturn acepta la vuelta por el esquema de iOS y solo esa', async () => {
+test('Android declara el esquema propio para auth/app (sin esto el navegador no sabe abrir la app)', () => {
+  const m = read('mobile/android/app/src/main/AndroidManifest.xml');
+  assert.ok(/<data android:scheme="org\.zancada\.app" android:host="auth" android:pathPrefix="\/app" \/>/.test(m));
+});
+
+test('finishGoogleAppReturn acepta la vuelta por el esquema propio y solo esa', async () => {
   const calls = [];
   const app = loadApp({ onExchange: (c) => { calls.push(c); return { data: { user: { id: 'u1' } }, error: null }; } });
   app.showToast = () => {};
