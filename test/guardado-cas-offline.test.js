@@ -99,3 +99,48 @@ test('el arranque sin conexión y el cierre de sesión están conectados en el c
   assert.ok(src.includes('saveOfflineCache(buildUploadState().data, contentVersion || loadedStateVersion, true)'));
   assert.ok(src.includes("pending.base !== undefined && Array.isArray(pending.baseRuns)"), 'un respaldo recuerda de qué versión viene');
 });
+
+test('abrir sin conexión: una carrera guardada sin señal sigue ahí y el respaldo no se pisa con la copia vieja', async () => {
+  const app = loadApp({
+    onUpsert() { return Promise.resolve({ data: null, error: { message: 'Failed to fetch' } }); },   // sigue sin señal
+  });
+  app.setCurrentUserId('u');
+  app.document.visibilityState = 'visible';
+  const base = { onboarded: true, lang: 'es', runs: [run('vieja')], plan: [], chat: [{ role: 'coach', text: 'hola', ts: 1 }], profile: {} };
+  const version = '2026-12-01T00:00:00.000Z';
+  // como queda el teléfono: la copia es de antes de la carrera y el respaldo pendiente ya la tiene
+  app.localStorage.setItem('zancada_cache_u', JSON.stringify({ data: base, v: version, ts: Date.parse(version) }));
+  app.localStorage.setItem('zancada_pending_u', JSON.stringify({ data: Object.assign({}, base, { runs: [run('vieja'), run('sin-senal')] }), ts: Date.parse(version) + 3600000, base: version, baseRuns: ['vieja'] }));
+  await app.enterOfflineFromCache({ id: 'u' }, app.readOfflineCache('u'));
+  assert.equal(app.getState().runs.map(r => r.id).join(','), 'vieja,sin-senal', 'la carrera se ve al abrir');
+  await app.persist();
+  const pending = JSON.parse(app.localStorage.getItem('zancada_pending_u'));
+  assert.deepEqual(pending.data.runs.map(r => r.id), ['vieja', 'sin-senal'], 'un guardado que falla al abrir no la borra del respaldo');
+});
+
+test('sesión vencida sin señal: lo que se corre igual queda guardado en el teléfono', async () => {
+  const app = loadApp({ onUpsert() { return Promise.resolve({ data: null, error: { message: 'Failed to fetch' } }); } });
+  app.document.visibilityState = 'visible';
+  // sin setCurrentUserId: con la sesión vencida nadie lo puso antes de abrir la copia
+  const base = { onboarded: true, lang: 'es', runs: [run('vieja')], plan: [], chat: [{ role: 'coach', text: 'hola', ts: 1 }], profile: {} };
+  app.localStorage.setItem('zancada_cache_u', JSON.stringify({ data: base, v: '2026-12-01T00:00:00.000Z', ts: 1 }));
+  await app.enterOfflineFromCache({ id: 'u' }, JSON.parse(app.localStorage.getItem('zancada_cache_u')));
+  app.getState().runs.push(run('nueva'));
+  await app.persist();
+  const pending = JSON.parse(app.localStorage.getItem('zancada_pending_u') || 'null');
+  assert.ok(pending, 'hay respaldo');
+  assert.equal(pending.data.runs.map(r => r.id).join(','), 'vieja,nueva');
+});
+
+test('sin sesión vigente, que el servidor no devuelva la fila no borra los datos del teléfono', async () => {
+  // así responde la base a un pedido sin sesión: no cambia ninguna fila y no ve ninguna
+  const app = loadApp({ onUpsert() { return Promise.resolve({ data: [], error: null }); } });
+  app.document.visibilityState = 'visible';
+  const base = { onboarded: true, lang: 'es', runs: [run('vieja')], plan: [], chat: [{ role: 'coach', text: 'hola', ts: 1 }], profile: {} };
+  app.localStorage.setItem('zancada_cache_u', JSON.stringify({ data: base, v: '2026-12-01T00:00:00.000Z', ts: 1 }));
+  await app.enterOfflineFromCache({ id: 'u' }, JSON.parse(app.localStorage.getItem('zancada_cache_u')));
+  await app.persist();
+  await new Promise(r => setTimeout(r, 50));   // al abrir ya puede haber un guardado en marcha: este queda encolado
+  assert.ok(app.localStorage.getItem('zancada_cache_u'), 'la copia sigue');
+  assert.ok(app.localStorage.getItem('zancada_pending_u'), 'queda el respaldo para subir cuando haya sesión');
+});
