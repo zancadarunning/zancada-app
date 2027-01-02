@@ -1,4 +1,4 @@
-const APP_VERSION = '2027-01-02T05:04:26Z';
+const APP_VERSION = '2027-01-02T12:08:59Z';
 /* Se usa para detectar si hay una versión más nueva publicada y recargar sola la app
    (ver checkForAppUpdate más abajo). Un hook de pre-commit local (.git/hooks/pre-commit)
    la actualiza sola a la hora actual en cada commit que toque app.js/index.html.
@@ -1704,6 +1704,8 @@ function looksOffline(err){
 async function enterOfflineFromCache(user, cache){
   try{
     state = normalizeLoadedState(cache.data); lang = state.lang || 'es';
+    // con la sesión vencida nadie más pone currentUserId: sin él no se guardaba NADA (ni en el teléfono) y lo corrido se perdía al cerrar
+    currentUserId = user.id;
     stateLoadedFor = user.id;
     loadedStateVersion = cache.v || null;
     markContentVersion(cache.v, state.runs);
@@ -1904,6 +1906,9 @@ async function persist(){
           const head = await supabaseClient.from('app_state').select('data, updated_at').eq('user_id', currentUserId).maybeSingle();
           if(head.error) throw head.error;
           if(!head.data){
+            // Sin sesión vigente el servidor no muestra la fila aunque exista: no se borra nada, queda el respaldo en el teléfono.
+            const auth = await supabaseClient.auth.getSession();
+            if(!auth || !auth.data || !auth.data.session) throw new Error('no session');
             clearPendingBackup();
             try{ wipeLocalUserData(currentUserId); }catch(e){}
             try{ await supabaseClient.auth.signOut({ scope:'local' }); }catch(e){}
